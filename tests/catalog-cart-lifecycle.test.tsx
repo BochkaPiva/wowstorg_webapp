@@ -15,8 +15,6 @@ vi.mock("@/app/_ui/AppShell", () => ({ AppShell: ({ children }: { children: Reac
 vi.mock("@/app/cart/CartRelatedSuggestions", () => ({ CartRelatedSuggestions: () => null }));
 vi.mock("@/app/catalog/CatalogMiniCart", () => ({ CatalogMiniCart: () => null }));
 vi.mock("@/app/catalog/ItemModal", () => ({ ItemModal: () => null }));
-vi.mock("@/app/catalog/CatalogDateField", () => ({ CatalogDateField: () => null }));
-vi.mock("@/app/catalog/CatalogRentalPeriodPicker", () => ({ CatalogRentalPeriodPicker: ({ onRangeChange }: { onRangeChange: (start: string, end: string) => void }) => <button onClick={() => onRangeChange("2026-12-10", "2026-12-12")}>Change period</button> }));
 vi.mock("@/app/catalog/CatalogItemCard", () => ({ CatalogItemCard: ({ item, qtyInCart, onAdd }: { item: { id: string; name: string; pricePerDay: string }; qtyInCart: number; onAdd: (id: string, price: number) => void }) => <article><output>{item.name}:{qtyInCart}</output><button onClick={() => onAdd(item.id, Number(item.pricePerDay))}>Add {item.id}</button></article> }));
 
 type Flight = { url: string; init?: RequestInit; resolve: (r: Response) => void };
@@ -43,6 +41,12 @@ function params(f = latest()) { return Object.fromEntries(new URL(f.url, "https:
 async function respond(f: Flight, body: unknown, status = 200) { await act(async () => f.resolve(new Response(JSON.stringify(body), { status }))); }
 function click(text: string) { const button = [...document.querySelectorAll("button")].find(b => b.textContent?.trim() === text); expect(button, text).toBeDefined(); act(() => button!.click()); }
 function change(input: HTMLInputElement, value: string) { act(() => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value); input.dispatchEvent(new Event("input", { bubbles: true })); }); }
+function press(selector:string) {
+  const button=container.querySelector<HTMLButtonElement>(selector);
+  expect(button,selector).toBeTruthy();
+  act(()=>button!.click());
+}
+function pick(day:string){press('[aria-label="'+day+'"]');}
 function stored(key = "cart") { return JSON.parse(localStorage.getItem(key) ?? "[]"); }
 
 describe("catalog and cart scope ownership", () => {
@@ -82,7 +86,7 @@ describe("catalog and cart scope ownership", () => {
 
   it("debounces catalog search and discards the previous result", async () => {
     render(); const old = latest();
-    const search = container.querySelector<HTMLInputElement>('.mk-search')!;
+    const search = container.querySelector<HTMLInputElement>('input[type="search"]')!;
     change(search, " lamp "); const count = flights.length;
     act(() => vi.advanceTimersByTime(249)); expect(flights).toHaveLength(count);
     act(() => vi.advanceTimersByTime(1)); const current = latest(); expect(params().query).toBe("lamp");
@@ -96,7 +100,15 @@ describe("catalog and cart scope ownership", () => {
     const body = { project: { title: "Project", eventDateConfirmed: true, eventStartDate: "2026-12-01", eventEndDate: "2026-12-03" } };
     await respond(latest("/api/projects/p"), body);
     expect(params().startDate).toBe("2026-12-01");
-    click("Change period"); expect(params().startDate).toBe("2026-12-10");
+    press(".ed-period");
+    pick("2026-12-12");pick("2026-12-10");
+    click("Применить");
+    expect(params().startDate).toBe("2026-12-10");
+    expect(localStorage.getItem("catalog_startDate")).toBe("2026-12-01");
+    const pending=latest();
+    await respond(pending,{items:[item()]});
+    expect(latest()).toBe(pending);
+    expect(localStorage.getItem("catalog_startDate")).toBe("2026-12-10");
     await respond(latest("/api/projects/p"), body);
     expect(params().startDate).toBe("2026-12-10");
   });
@@ -177,15 +189,53 @@ describe("catalog and cart scope ownership", () => {
     await respond(mutation, {}, 409); expect(stored("cart:project-demo:p")[0].qty).toBe(3); expect(ctx.router.replace).not.toHaveBeenCalled();
   });
 
+  it("keeps dates on cancel or availability failure and supports one-day rentals",async()=>{
+    render();
+    const original=latest();
+    press(".ed-period");pick("2026-11-25");pick("Закрыть");
+    expect(latest()).toBe(original);
+    press(".ed-period");pick("2026-11-25");pick("2026-11-25");click("Применить");
+    expect(params()).toMatchObject({startDate:"2026-11-25",endDate:"2026-11-25",rentalStartPartOfDay:"MORNING",rentalEndPartOfDay:"EVENING"});
+    await respond(latest(),{},503);
+    expect(localStorage.getItem("catalog_startDate")).toBe(savedDates.startDate);
+    expect(container.querySelector("dialog[open]")).toBeTruthy();
+    click("Применить");await respond(latest(),{items:[item()]});
+    expect(localStorage.getItem("catalog_endDate")).toBe("2026-11-25");
+  });
+
+  it("requires an explicit fix for a conflicting partner readiness date",async()=>{
+    ctx.role="GREENWICH";render();
+    const before=latest();
+    press(".ed-period");pick("2026-11-15");pick("2026-11-17");click("Применить");
+    expect(latest()).toBe(before);
+    expect(container.querySelector(".ed-body [role=alert]")).toBeTruthy();
+    press(".ed-body aside button");pick("2026-11-14");click("Применить");
+    await respond(latest(),{items:[item()]});
+    expect(localStorage.getItem("catalog_readyByDate")).toBe("2026-11-14");
+    expect(localStorage.getItem("catalog_startDate")).toBe("2026-11-15");
+  });
+
+  it("sorts the entire filtered selection before taking a page",async()=>{
+    render();
+    press(".ed-filter");click("Сначала дешевле");
+    expect(params().all).toBe("true");
+    const rows=Array.from({length:34},(_,i)=>({...item(String(i),i===33?0:4),pricePerDay:String(100-i)}));
+    await respond(latest(),{items:rows});
+    expect(container.querySelector("output")?.textContent).toBe("Product 33:0");
+    expect(container.querySelectorAll("output")).toHaveLength(32);
+    press(".ed-filter");click("В наличии");
+    expect(container.querySelector("output")?.textContent).toBe("Product 32:0");
+  });
+
   it("only refreshes availability after the period is saved", async () => {
     localStorage.setItem("cart", JSON.stringify([{ itemId: "item", qty: 3 }]));
     render(CartPage);
     const original = latest();
     await respond(original, { items: [item()] });
     act(() => container.querySelector<HTMLButtonElement>(".cf-date")!.click());
-    click("Change period");
+    pick("Следующий месяц");pick("2026-12-10");pick("2026-12-12");
     expect(latest()).toBe(original);
-    click("Сохранить");
+    click("Применить");
     expect(params()).toMatchObject({ startDate: "2026-12-10", endDate: "2026-12-12" });
     await respond(latest(), {items: [item("item", 1)]});
     expect(stored()[0].qty).toBe(1);

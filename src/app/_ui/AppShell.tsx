@@ -13,8 +13,8 @@ import { useAuth } from "@/app/providers";
 import { BackLink } from "./BackLink";
 import { sectionBackHref, sectionBackLabel } from "@/lib/section-return";
 
-function Brand() {
-  return <Link href="/home" aria-label="ВАУСТОРГ, на главную"><Wordmark /></Link>;
+function Brand({partner}:{partner:boolean}) {
+  return <Link href="/home" aria-label={(partner?"Grinvich":"ВАУСТОРГ")+", на главную"}><Wordmark partner={partner}/></Link>;
 }
 
 function Navigation({ role, onNavigate }: { role: string; onNavigate?: () => void }) {
@@ -177,7 +177,7 @@ export function AppShell({
   return (
     <div className="app-shell" data-section={pathname.split("/")[1]} data-center={state.user.role==="WOWSTORG" && (/^\/(home|work|admin)(\/|$)/.test(pathname) || pathname==="/warehouse/queue") || undefined}>
       <aside className="app-sidebar" inert={navOpen}>
-        <Brand />
+        <Brand partner={state.user.role==="GREENWICH"}/>
         <Navigation role={state.user.role} />
         <div className="app-sidebar__footer">
           <span>{state.user.displayName}</span>
@@ -187,9 +187,10 @@ export function AppShell({
 
       <div className="app-workspace" inert={navOpen}>
         <header className="app-topbar">
-          <Brand />
+          <Brand partner={state.user.role==="GREENWICH"}/>
           <span className="sr-only">{title}</span>
           <div className="app-topbar__actions">
+            <WinterSwitch compact/>
             <InAppNotifications enabled />
             <button type="button" onClick={e => { restoreNavFocus.current = e.currentTarget; setNavOpen(true); }} className="pr-avatar" title={headerSubtitle} aria-label="Открыть меню" aria-expanded={navOpen}>
               {state.user.role==="WOWSTORG" ? <Icon name="menu" /> : state.user.displayName.trim().slice(0,1).toUpperCase()}
@@ -221,7 +222,7 @@ export function AppShell({
             }
           }}>
             <div className="app-drawer__head">
-              <Brand />
+              <Brand partner={state.user.role==="GREENWICH"}/>
               <button ref={drawerClose} className="app-iconButton" type="button" onClick={dismiss} aria-label="Закрыть меню">×</button>
             </div>
             <div className="pr-drawer-scroll">

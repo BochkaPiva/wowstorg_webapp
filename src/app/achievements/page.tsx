@@ -1,6 +1,7 @@
 "use client";
 
-import { Feature } from "../_ui/Playroom";
+import { Sheet } from "../_ui/Mobile";
+import Image from "next/image";
 import React from "react";
 import { useJsonResource } from "@/lib/use-json-resource";
 
@@ -9,7 +10,6 @@ import { ListSkeleton } from "@/app/_ui/Skeleton";
 import { useAuth } from "@/app/providers";
 import {
   achievementImageSrc,
-  levelBadgeTone,
   levelLabel,
   type AchievementLevelUi,
 } from "@/lib/achievements-display";
@@ -37,98 +37,48 @@ export default function AchievementsPage() {
   const isGreenwich =
     state.status === "authenticated" && state.user.role === "GREENWICH";
 
-  const { data, loading, error } = useJsonResource<AchievementSnapshot>(
+  const { data, loading, error,refresh } = useJsonResource<AchievementSnapshot>(
     isGreenwich ? "/api/greenwich/achievements" : null,
     "Ошибка загрузки достижений",
   );
 
-  return (
-    <AppShell title="Очивки Grinvich">
-      <div className="space-y-3">
-        {!isGreenwich ? (
-          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-            Раздел доступен только сотрудникам Grinvich.
-          </div>
-        ) : null}
-
-        {isGreenwich ? (
-          <div>
-            <h1 className="pr-title">Достижения</h1>
-            <p className="pr-lead">Маленькие победы большой команды.</p>
-            <Feature art="jenga" title="Ваша коллекция" description="Прогресс считается по закрытым заявкам и рекорду игры."/>
-            <div className="mt-3 rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-800 inline-flex">
-              Непрочитанных уведомлений: {data?.unreadNotifications ?? 0}
-            </div>
-
-            {loading ? <ListSkeleton className="mt-4" rows={6} /> : null}
-            {error ? (
-              <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-                {error}
-              </div>
-            ) : null}
-
-            {!loading && !error ? (
-              <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
-                {(data?.cards ?? []).map((card) => (
-                  <div key={card.code} className="rounded-2xl border border-zinc-200 bg-white p-4">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white">
-                          <img
-                            src={achievementImageSrc(card.code, card.level)}
-                            alt={card.title}
-                            className={[
-                              "h-full w-full object-cover",
-                              card.level === "NONE" ? "grayscale opacity-45" : "",
-                            ].join(" ")}
-                          />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="truncate text-sm font-semibold text-zinc-900">{card.title}</div>
-                          <div className="text-xs text-zinc-600">{card.description}</div>
-                        </div>
-                      </div>
-                      <div
-                        className={[
-                          "shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold",
-                          levelBadgeTone(card.level),
-                        ].join(" ")}
-                      >
-                        {levelLabel(card.level)}
-                      </div>
-                    </div>
-                    <div className="mt-2 text-xs text-zinc-700">
-                      Значение: <span className="font-semibold">{card.value}</span>
-                    </div>
-                    <div className="mt-1 text-[11px] text-zinc-600">
-                      Пороги: бронза {card.thresholds.bronze} · серебро {card.thresholds.silver} · золото{" "}
-                      {card.thresholds.gold}
-                    </div>
-                    {card.nextThreshold != null ? (
-                      <>
-                        <div className="mt-2 flex items-center justify-between text-[11px] text-zinc-600">
-                          <span>До следующего уровня: {card.nextThreshold}</span>
-                          <span>{card.progressPercentToNext ?? 0}%</span>
-                        </div>
-                        <div className="mt-1 h-2 overflow-hidden rounded-full border border-violet-100 bg-white">
-                          <div
-                            className="h-full bg-gradient-to-r from-violet-500 to-violet-700 transition-all"
-                            style={{ width: `${card.progressPercentToNext ?? 0}%` }}
-                          />
-                        </div>
-                      </>
-                    ) : (
-                      <div className="mt-2 rounded-full bg-emerald-50 px-2 py-0.5 text-center text-xs font-semibold text-emerald-700">
-                        Максимальный уровень достигнут
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
-    </AppShell>
-  );
+  const [unlocked,setUnlocked]=React.useState(false);
+  const [selected,setSelected]=React.useState<AchievementCardData|null>(null);
+  const cards=data?.cards??[];
+  const earned=cards.filter(card=>card.level!=="NONE");
+  const best=["GOLD","SILVER","BRONZE"].find(level=>earned.some(card=>card.level===level));
+  return <AppShell title="Мои достижения">
+    {!isGreenwich?<p>Раздел доступен только сотрудникам Grinvich.</p>:<>
+      <h1 className="pr-title">Мои достижения</h1>
+      <p className="fest-date">Ваши награды и прогресс</p>
+      {loading?<ListSkeleton rows={5}/>:error?<div role="alert">{error} <button onClick={()=>void refresh()}>Повторить</button></div>:<>
+        <div className="gv-panel gv-collection">
+          <header><h2>{earned.length} из {cards.length} получено</h2>{best && <b>{levelLabel(best as AchievementLevel)}</b>}</header>
+          <progress aria-label="Получено достижений" max={cards.length||1} value={earned.length}/>
+          {!!data?.unreadNotifications && <small>Новых уведомлений {data.unreadNotifications}</small>}
+        </div>
+        <div className="gv-tabs">{["Все","Полученные"].map((label,i)=>
+          <button key={label} aria-pressed={unlocked===!!i} onClick={()=>setUnlocked(!!i)}>{label}</button>)}</div>
+        <div className="gv-medals">
+          {(unlocked?earned:cards).map(card=><button key={card.code} className="gv-panel gv-medal" onClick={()=>setSelected(card)}>
+            <Image unoptimized width={60} height={60} src={achievementImageSrc(card.code,card.level)} alt="" className={card.level==="NONE"?"grayscale opacity-50":""}/>
+            <span><strong>{card.title}</strong><small>{card.description}</small>
+              <progress aria-label="До следующего уровня" value={card.progressPercentToNext??(card.level==="GOLD"?100:0)} max={100}/>
+              <small>{card.nextThreshold!=null?card.value+" / "+card.nextThreshold:levelLabel(card.level)}</small>
+            </span>
+          </button>)}
+          {unlocked&&!earned.length && <p>Полученных наград пока нет</p>}
+        </div>
+      </>}
+      {selected && <Sheet title={selected.title} onClose={()=>setSelected(null)}>
+        <div className="space-y-3">
+          <Image unoptimized width={112} height={112} src={achievementImageSrc(selected.code,selected.level)} alt=""/>
+          <h3>{levelLabel(selected.level)} · {selected.value}</h3>
+          <p>{selected.description}</p>
+          <p>Бронза {selected.thresholds.bronze} · Серебро {selected.thresholds.silver} · Золото {selected.thresholds.gold}</p>
+          {selected.nextThreshold!=null?<p>Следующий уровень при {selected.nextThreshold} · {selected.progressPercentToNext??0}%</p>:<p>Максимальный уровень достигнут</p>}
+        </div>
+      </Sheet>}
+    </>}
+  </AppShell>;
 }

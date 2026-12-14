@@ -1,6 +1,7 @@
 "use client";
 
-import { Feature, Wordmark } from "../_ui/Playroom";
+import {Garland,Mascot,Snow} from "../_ui/Festive";
+import { Wordmark } from "../_ui/Playroom";
 import { useRouter } from "next/navigation";
 import React from "react";
 
@@ -96,7 +97,10 @@ export default function LoginPage() {
       >
         <div className="wow-inner">
           <Wordmark />
-          <Feature art="wheel" title={<>Создаём<br />праздники</>} description="Всё для вашей команды" />
+          <div className="wow-scene">
+            <Garland/>
+            <div className="fest-banner fest-partner"><Snow/><strong>Создаём праздники</strong><Mascot scene="snowman"/></div>
+          </div>
           <h1 className="pr-title">{mode === "login" ? "С возвращением!" : "Первый вход"}</h1>
           <p className="pr-muted">{mode === "login" ? "Войдите в рабочее пространство." : "Задайте пароль для своего аккаунта."}</p>
 

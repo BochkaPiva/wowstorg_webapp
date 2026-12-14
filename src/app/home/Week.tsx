@@ -1,4 +1,5 @@
 "use client";
+import {WinterBanner} from "../_ui/Festive";
 
 import {useEffect, useState} from "react";
 import Link from "next/link";
@@ -25,7 +26,7 @@ export function DayHeader() {
       <h1>Рабочий день</h1></div>
       <button className="cc-btn cc-primary" onClick={()=>setCreate(true)}><Icon name="plus" size={17}/>Создать</button>
     </div>
-    <div className="cc-winter"><small>Зимний сезон</small><strong>Сезон больших праздников</strong></div>
+    <WinterBanner/>
     {create && <Sheet title="Создать" onClose={()=>setCreate(false)}>
       <Link href="/work?create=project">Проект</Link><Link href="/work?create=estimate">Смету</Link>
       <Link href="/work?create=proposal">Коммерческое предложение</Link><Link href="/catalog">Заявку из каталога</Link>

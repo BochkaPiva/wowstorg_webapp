@@ -24,9 +24,8 @@ import type { OrderServicePaymentMethod } from "@/lib/order-service-internal-cos
 import { billableRentalDaysFromDateOnly, type RentalPartOfDay } from "@/lib/rental-days";
 import Image from "next/image";
 import {Icon} from "../_ui/Playroom";
-import {CatalogDateField} from "../catalog/CatalogDateField";
-import {CatalogRentalPeriodPicker} from "../catalog/CatalogRentalPeriodPicker";
-import {normalizeCatalogDates} from "@/lib/catalogDates";
+import {Period} from "../catalog/Period";
+import {useAvailability} from "../catalog/useAvailability";
 import {CartComposition, CheckoutDetails, CheckoutHeader, EditRow, PeoplePicker, PriceSummary, ResponsiveAction, Services, type Service} from "./Flow";
 import "./flow.css";
 import "./cart.css";
@@ -501,17 +500,15 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
   }
   if (quickParentId) itemParams.set("excludeOrderId", quickParentId);
   const itemsUrl = `/api/catalog/items?${itemParams}`;
+  const {confirm:confirmDates,read}=useAvailability<CatalogItem>();
   const readItems = React.useCallback(async (signal?: AbortSignal) => {
-    const response = await fetch(itemsUrl, { cache: "no-store", signal });
-    const payload = (await response.json().catch(() => null)) as { items?: CatalogItem[] } | null;
-    if (!response.ok) throw new Error("Не удалось загрузить позиции корзины");
-    const loaded = payload?.items ?? EMPTY_ITEMS;
+    const loaded=(await read(itemsUrl,signal)).items;
     if (!signal?.aborted && loaded.length > 0) {
       // Apply stock caps only from this acknowledged response, never from stale items.
       dispatchCart({ type: "stock", items: loaded, demo: isProjectDemoCart });
     }
     return loaded;
-  }, [itemsUrl, isProjectDemoCart]);
+  }, [itemsUrl, isProjectDemoCart, read]);
   const itemsRead = useReadResource(cartItemIdsKey ? itemsUrl : null, readItems, "Не удалось загрузить позиции корзины");
   const items = itemsRead.data ?? EMPTY_ITEMS;
   const loading = itemsRead.loading;
@@ -1006,8 +1003,6 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
     !isProjectDemoCart && (!startDate||!endDate||!checkoutReadyByDate) ? "Ожидаем даты аренды" :
     details && needsEmployee ? "Выберите сотрудника Grinvich" :
     details && !canSubmitCustomer ? isProjectCart ? "Загружаем данные проекта" : "Укажите заказчика" : "";
-  const shortDate=new Intl.DateTimeFormat("ru-RU",{day:"numeric",month:"short",year:startDate?.slice(0,4)!==todayDateOnly().slice(0,4)||endDate?.slice(0,4)!==startDate?.slice(0,4)?"numeric":undefined,timeZone:"UTC"});
-  const period = startDate && endDate ? shortDate.formatRange(new Date(startDate),new Date(endDate))+" · "+rentalDays+" дн." : "Период аренды";
   const canEditFinance = details && isWarehouse && !isQuickSupplement && !isProjectDemoCart;
   const label = !details?"К оформлению":submitting?"Сохраняем…":isProjectDemoCart?"Сохранить подборку":isQuickSupplement?"Оформить доп. выдачу":"Создать заявку";
 
@@ -1025,12 +1020,15 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
         ) : <div className="cf-grid">
           <div className="cf-column" key={String(details)}>
             {isProjectDemoCart?<p>Подборка для проекта без бронирования</p>:
-            <EditRow title={period} icon="calendar" panelTitle="Даты аренды" variant="cf-date"
-              hint={checkoutReadyByDate?"Готовность "+shortDate.format(new Date(isQuickSupplement && readyByDate ? readyByDate : checkoutReadyByDate)):undefined}
-              disabled={isQuickSupplement}
+            <Period checkout partner={isGreenwich} disabled={isQuickSupplement}
               value={{startDate:startDate??todayDateOnly(),endDate:endDate??todayDateOnly(),readyByDate:readyByDate??todayDateOnly(),rentalStartPartOfDay,rentalEndPartOfDay}}
-              onSave={v=>{
-                const n=normalizeCatalogDates(v);
+              onApply={async (n,signal)=>{
+                const params=new URLSearchParams(itemParams);
+                params.set("startDate",n.startDate);params.set("endDate",n.endDate);
+                params.set("rentalStartPartOfDay",n.rentalStartPartOfDay);params.set("rentalEndPartOfDay",n.rentalEndPartOfDay);
+                const url="/api/catalog/items?"+params;
+                if(url!==itemsUrl)await confirmDates([url],signal);
+                if(signal.aborted)return;
                 setStartDate(n.startDate);setEndDate(n.endDate);setReadyByDate(n.readyByDate);
                 setRentalStartPartOfDay(n.rentalStartPartOfDay);setRentalEndPartOfDay(n.rentalEndPartOfDay);
                 localStorage.setItem("catalog_startDate",n.startDate);
@@ -1038,16 +1036,7 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
                 localStorage.setItem("catalog_readyByDate",n.readyByDate);
                 localStorage.setItem("catalog_rentalStartPart",n.rentalStartPartOfDay);
                 localStorage.setItem("catalog_rentalEndPart",n.rentalEndPartOfDay);
-              }}>
-              {(v,set)=><>
-                <CatalogRentalPeriodPicker {...v} minDate={todayDateOnly()}
-                  onRangeChange={(a,b)=>set(normalizeCatalogDates({...v,startDate:a,endDate:b,readyByDate:v.readyByDate>a?a:v.readyByDate}))}
-                  onStartPartChange={part=>set({...v,rentalStartPartOfDay:part})}
-                  onEndPartChange={part=>set({...v,rentalEndPartOfDay:part})}/>
-                {isGreenwich && <CatalogDateField label="Готовность к дате" inputCaption="Дата" value={v.readyByDate}
-                  min={todayDateOnly()} max={v.startDate} onChange={d=>set({...v,readyByDate:d})}/>}
-              </>}
-            </EditRow>}
+              }}/>}
             {!details ? <>
               <CartComposition count={lines.length} clear={()=>{if(window.confirm("Очистить корзину?")){clearCart(cartScope);setCart([]);}}}>
                 {lines.map(({item,line})=>{

@@ -1,14 +1,17 @@
 "use client";
+import {Garland, WinterBanner} from "../_ui/Festive";
 
 import { DayHeader, Week } from "./Week";
 
 import Image from "next/image";
 import dynamic from "next/dynamic";
+import {Sheet} from "../_ui/Mobile";
+import {achievementImageSrc,levelLabel} from "@/lib/achievements-display";
 import Link from "next/link";
 import React from "react";
 
 import { AppShell } from "@/app/_ui/AppShell";
-import { DashboardSkeleton, ListSkeleton, LoadingRegion, Skeleton } from "@/app/_ui/Skeleton";
+import { DashboardSkeleton, ListSkeleton, Skeleton } from "@/app/_ui/Skeleton";
 import { OrderStatusStepper, orderStatusLabelRu } from "@/app/_ui/OrderStatusStepper";
 import { PendingOrderFeedbackCard } from "@/app/_ui/OrderServiceFeedback";
 import { WorkEntityIcon } from "@/app/_ui/WorkEntityIcon";
@@ -26,8 +29,6 @@ const BackgroundStackGame = dynamic(
   { ssr: false, loading: () => null },
 );
 
-const DASH_SECTION_SHELL =
-  "p-0";
 const BTN_PRIMARY =
   "inline-flex items-center rounded-lg border border-zinc-950 bg-zinc-950 px-3 py-1.5 text-sm font-semibold text-white transition hover:border-yellow-400 hover:bg-yellow-400 hover:text-zinc-950";
 const BTN_WARM =
@@ -35,7 +36,7 @@ const BTN_WARM =
 const BADGE_PRIMARY = "rounded-full border border-yellow-300 bg-yellow-100 px-2.5 py-1 text-xs font-semibold text-zinc-900";
 const BADGE_NEUTRAL = "rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-semibold text-zinc-700";
 const LINK_SUBTLE = "rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 transition hover:border-zinc-950 hover:bg-zinc-950 hover:text-white";
-import { Feature, Tile } from "../_ui/Playroom";
+import { Tile } from "../_ui/Playroom";
 function ratingMessage(score: number) {
   if (score >= 100) return "Максимальная скидка действует во всём каталоге";
   if (score >= 90) return "Вы в премиум-уровне";
@@ -81,92 +82,28 @@ type GreenwichRatingSnapshot = {
 };
 
 function GreenwichRatingCard() {
-  const [snapshot, setSnapshot] = React.useState<GreenwichRatingSnapshot | null>(null);
-  const [showInfo, setShowInfo] = React.useState(false);
-  const infoRef = React.useRef<HTMLDivElement | null>(null);
-
-  React.useEffect(() => {
-    let cancelled = false;
-    void fetch("/api/greenwich/rating", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((data: Partial<GreenwichRatingSnapshot>) => {
-        if (!cancelled && typeof data.score === "number") {
-          setSnapshot(data as GreenwichRatingSnapshot);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setSnapshot({ score: 70 });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  React.useEffect(() => {
-    if (!showInfo) return;
-    const onDocPointerDown = (e: PointerEvent) => {
-      if (!infoRef.current) return;
-      const target = e.target as Node | null;
-      if (target && !infoRef.current.contains(target)) {
-        setShowInfo(false);
-      }
-    };
-    const onEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setShowInfo(false);
-    };
-    window.addEventListener("pointerdown", onDocPointerDown);
-    window.addEventListener("keydown", onEsc);
-    return () => {
-      window.removeEventListener("pointerdown", onDocPointerDown);
-      window.removeEventListener("keydown", onEsc);
-    };
-  }, [showInfo]);
-
-  const isLoading = snapshot === null;
-  const s = snapshot?.score ?? 70;
-  const monthLabel = snapshot?.month?.position
-    ? `Место №${snapshot.month.position}`
-    : "Ждём первое действие";
-  const monthDetail = snapshot?.month?.delta
-    ? `${snapshot.month.delta > 0 ? "+" : ""}${snapshot.month.delta} за месяц`
-    : "Позиция появится после первого действия";
-  const offer = snapshot?.activeOffers?.[0] ?? null;
-  const currentLevel = snapshot?.level?.name ?? "Синхронизация";
-  const discountLabel = snapshot?.level ? `${snapshot.level.discountPercent}%` : "...";
-  const nextLevelCopy = snapshot?.level?.next
-    ? `Ещё ${snapshot.level.next.pointsNeeded} баллов до уровня «${snapshot.level.next.name}»`
-    : snapshot?.level
-      ? "Вы достигли верхней границы рейтинга"
-      : "Загружаем актуальные условия";
-  const statusMessage = isLoading ? "Обновляем ваш рейтинг" : ratingMessage(s);
-
-  return (
-    <section className="relative isolate overflow-hidden rounded-2xl border border-[#ded5ef] bg-[#f7f4fc] text-[#24132f]">
-      <div className="grid lg:min-h-[352px] lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_410px]">
-        <div className="relative z-10 flex min-w-0 flex-col px-5 py-5 md:px-8 md:py-7 lg:pr-10">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h2 className="text-sm font-bold text-[#4d2763]">Рейтинг надёжности Grinvich</h2>
-              <p className="mt-1 max-w-[50ch] text-sm leading-5 text-[#725f7d]">
-                От него зависит ваша единая скидка и доступ к персональным предложениям.
-              </p>
-            </div>
-            <div ref={infoRef} className="relative shrink-0">
-              <button
-                type="button"
-                onClick={() => setShowInfo((v) => !v)}
-                className="rounded-full border border-[#c8bbdc] bg-white px-4 py-2 text-xs font-bold text-[#4d2763] transition-colors duration-200 hover:border-[#4d2763] hover:bg-[#f0eafb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd21f] motion-reduce:transition-none"
-                aria-expanded={showInfo}
-                aria-controls="rating-rules"
-              >
-                <span className="sm:hidden">Правила</span>
-                <span className="hidden sm:inline">Как это работает</span>
-              </button>
-              {showInfo ? (
-                <div
-                  id="rating-rules"
-                  className="absolute right-0 top-12 z-20 w-[330px] max-w-[calc(100vw-2rem)] rounded-xl bg-white p-4 text-zinc-950 shadow-[0_8px_24px_rgba(44,20,70,0.2)]"
-                >
+  const {data:snapshot,loading,error,refresh}=useJsonResource<GreenwichRatingSnapshot>("/api/greenwich/rating","Не удалось загрузить рейтинг");
+  const [showInfo,setShowInfo]=React.useState(false);
+  if(loading)return <div className="gv-panel"><ListSkeleton rows={2}/></div>;
+  if(error||typeof snapshot?.score!=="number")return <div className="gv-panel" role="status">Рейтинг недоступен. <button onClick={()=>void refresh()}>Повторить</button></div>;
+  const {level,score,month,activeOffers}=snapshot;
+  const offer=activeOffers?.[0];
+  return <section className="gv-panel gv-rating">
+    <header><div><h2>Ваша скидка</h2><small>Рейтинг Grinvich</small></div>{level && <b>{level.name}</b>}</header>
+    <div className="gv-score">
+      <div><strong>{level?level.discountPercent+"%":"—"}</strong><small>Единая скидка</small></div>
+      <div>
+        <header><span>{score} <small>из 100</small></span><button type="button" onClick={()=>setShowInfo(true)}>Условия</button></header>
+        <progress value={score} max={100} aria-label="Рейтинг надёжности"/>
+      </div>
+    </div>
+    <footer><small>{offer?offer.title+" · "+offer.discountPercent+"%":"Персональных предложений пока нет"}</small><Link href="/bonuses">Мои бонусы</Link></footer>
+    {showInfo && <Sheet title="Условия рейтинга" onClose={()=>setShowInfo(false)}>
+      <div className="space-y-3">
+        <h3>{score} из 100 · {level?.name}</h3>
+        <p>{ratingMessage(score)}</p>
+        {level?.next && <p>До уровня «{level.next.name}» осталось {level.next.pointsNeeded} баллов</p>}
+        {month && <p>{month.position?"Место за месяц №"+month.position:"Пока без места"} · Изменение за месяц {month.delta>0?"+":""}{month.delta}</p>}
                   <div className="text-sm font-bold">Что влияет на рейтинг</div>
                   <div className="mt-2 space-y-1.5 text-sm leading-5 text-zinc-700">
                     <div>Возвраты вовремя и без повреждений повышают результат.</div>
@@ -178,66 +115,12 @@ function GreenwichRatingCard() {
                       Сейчас восстанавливается событий: {snapshot.breakdown.recovering}.
                     </div>
                   ) : null}
-                </div>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="mt-7 grid items-end gap-5 lg:mt-8 2xl:grid-cols-[minmax(0,1fr)_180px] 2xl:gap-6">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="rounded-full bg-[#ffd21f] px-3 py-1.5 text-xs font-black text-[#24132f]">
-                  {currentLevel}
-                </span>
-                <span className="text-xs font-semibold text-[#725f7d]">{nextLevelCopy}</span>
-              </div>
-              <div className="mt-3 text-3xl font-black tracking-[-0.03em] text-[#24132f] md:text-[2.15rem] md:leading-[1.06] 2xl:text-[2.55rem] 2xl:leading-[1.05]">
-                {statusMessage}
-              </div>
-            </div>
-
-            <div className="flex items-end justify-between gap-6 border-t border-[#d7cce7] pt-4 2xl:block 2xl:border-l 2xl:border-t-0 2xl:pl-6 2xl:pt-0">
-              <div>
-                <div className="text-xs font-semibold text-[#725f7d]">Единая скидка</div>
-                <div className="mt-1 text-4xl font-black tracking-[-0.035em] text-[#4d2763]">{discountLabel}</div>
-              </div>
-              <div className="text-right 2xl:mt-3 2xl:text-left" role="meter" aria-label="Рейтинг надёжности" aria-valuemin={0} aria-valuemax={100} aria-valuenow={isLoading ? undefined : s}>
-                <span className="text-2xl font-black tabular-nums text-[#24132f]">{isLoading ? "..." : s}</span>
-                <span className="ml-1 text-xs font-bold text-[#725f7d]">из 100</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-auto grid gap-0 border-t border-[#d7cce7] pt-4 text-sm sm:grid-cols-2">
-            <div className="min-w-0 pb-3 sm:pb-0 sm:pr-6">
-              <div className="text-xs font-semibold text-[#725f7d]">Активность в этом месяце</div>
-              <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
-                <strong className="text-[#24132f]">{monthLabel}</strong>
-                <span className="text-xs text-[#725f7d]">{monthDetail}</span>
-              </div>
-            </div>
-            <div className="min-w-0 border-t border-[#d7cce7] pt-3 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
-              <div className="text-xs font-semibold text-[#725f7d]">Персональное предложение</div>
-              <div className="mt-1 truncate font-bold text-[#24132f]">
-                {offer ? `${offer.title}, скидка ${offer.discountPercent}%` : "Предложений пока нет"}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="relative min-h-[300px] overflow-hidden bg-[#ffd21f] lg:min-h-full" aria-hidden>
-          <Image
-            src="/brand/dino-rating-star-cutout.png"
-            alt=""
-            fill
-            className="object-contain object-bottom p-2 pt-3"
-            sizes="(min-width: 1536px) 410px, (min-width: 1280px) 340px, (min-width: 1024px) 300px, 100vw"
-            priority
-          />
-        </div>
+        {activeOffers?.map(o=><div key={o.id}><strong>{o.title} · {o.discountPercent}%</strong>
+          <p>{o.description}</p><small>До {fmtDateRu(o.endsAt)} · {o.itemCount} поз.</small></div>)}
+        <Link className="cc-link" href="/bonuses">Мои бонусы</Link>
       </div>
-    </section>
-  );
+    </Sheet>}
+  </section>;
 }
 
 type AchievementLevel = "NONE" | "BRONZE" | "SILVER" | "GOLD";
@@ -258,37 +141,9 @@ type AchievementSnapshot = {
   unreadNotifications: number;
 };
 
-function levelLabel(level: AchievementLevel): string {
-  if (level === "GOLD") return "Золото";
-  if (level === "SILVER") return "Серебро";
-  if (level === "BRONZE") return "Бронза";
-  return "Нет";
-}
-
-function achievementImageSrc(code: string, level: AchievementLevel): string {
-  const key =
-    code === "PERFECT_ORDERS"
-      ? "perfect_orders"
-      : code === "TOWER_SCORE"
-        ? "tower_score"
-        : code === "ORDER_VOLUME"
-          ? "order_volume"
-          : code === "BIGGEST_CHECK"
-            ? "biggest_check"
-            : code === "CLOSED_ORDERS"
-              ? "closed_orders"
-              : "no_cancel_streak";
-  const levelKey =
-    level === "NONE" || level === "BRONZE"
-      ? "bronze"
-      : level === "SILVER"
-        ? "silver"
-        : "gold";
-  return `/achievements/${key}_${levelKey}.png`;
-}
 
 function GreenwichAchievementsStrip({ isGreenwich }: { isGreenwich: boolean }) {
-  const { data, loading, error } = useJsonResource<AchievementSnapshot>(isGreenwich ? "/api/greenwich/achievements" : null, "Ошибка загрузки достижений");
+  const { data, loading, error, refresh } = useJsonResource<AchievementSnapshot>(isGreenwich ? "/api/greenwich/achievements" : null, "Ошибка загрузки достижений");
   const sortedCards = React.useMemo(() => {
     const cards = data?.cards ?? [];
     return [...cards].sort((a, b) => {
@@ -299,82 +154,14 @@ function GreenwichAchievementsStrip({ isGreenwich }: { isGreenwich: boolean }) {
     });
   }, [data?.cards]);
 
-  return (
-    <>
-      <div className="rounded-2xl bg-[linear-gradient(135deg,rgba(255,255,255,0.90),rgba(245,243,255,0.84))] p-2 sm:p-3 shadow-[0_8px_22px_rgba(109,40,217,0.08)] backdrop-blur">
-        <div className="mb-1.5 sm:mb-2 flex items-center justify-between gap-2 sm:gap-3">
-          <div>
-            <div className="text-sm font-semibold text-zinc-900">Достижения</div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link
-              href="/achievements"
-              className="rounded-lg border border-violet-200/80 bg-white/85 px-2.5 py-1 text-xs font-semibold text-violet-700 shadow-sm transition hover:bg-violet-50"
-            >
-              Подробнее
-            </Link>
-          </div>
-        </div>
-
-        {loading && !data ? (
-          <LoadingRegion className="grid grid-cols-2 gap-2 sm:grid-cols-3 2xl:grid-cols-6" label="Загрузка достижений">
-            {Array.from({ length: 6 }, (_, index) => (
-              <div className="flex items-center gap-3 px-2 py-2" key={index}>
-                <Skeleton className="h-14 w-14 shrink-0 rounded-xl" />
-                <div className="min-w-0 flex-1 space-y-2"><Skeleton className="h-3 w-full" /><Skeleton className="h-2 w-2/3" /></div>
-              </div>
-            ))}
-          </LoadingRegion>
-        ) : null}
-        {error ? (
-          <div className="mt-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-            {error}
-          </div>
-        ) : null}
-
-        {!loading && !error ? (
-          <div className="pb-1">
-            <div className="grid grid-cols-2 gap-1.5 sm:gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
-              {sortedCards.map((card) => (
-                <div
-                  key={card.code}
-                  className={[
-                    "min-w-0 rounded-xl px-2 py-1.5 sm:px-2.5 sm:py-2 transition",
-                    card.level === "NONE"
-                      ? "bg-transparent"
-                      : "bg-[linear-gradient(180deg,rgba(255,255,255,0.96),rgba(220,252,231,0.92))]",
-                  ].join(" ")}
-                >
-                  <div className="flex items-center gap-2 sm:gap-3">
-                    <div
-                      className="relative h-10 w-10 sm:h-12 sm:w-12 lg:h-14 lg:w-14 shrink-0 overflow-hidden rounded-xl sm:rounded-2xl"
-                      title={card.title}
-                    >
-                      <Image
-                        src={achievementImageSrc(card.code, card.level)}
-                        alt={card.title}
-                        fill
-                        sizes="(max-width: 640px) 40px, (max-width: 1024px) 48px, 56px"
-                        className={card.level === "NONE" ? "object-cover grayscale opacity-45" : "object-cover"}
-                      />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-[12px] sm:text-[13px] font-semibold leading-tight text-zinc-900 line-clamp-2 sm:line-clamp-none break-words">
-                        {card.title}
-                      </div>
-                      <div className="text-[10px] sm:text-[11px] text-zinc-500">
-                        {card.level === "NONE" ? "Не получено" : levelLabel(card.level)}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : null}
-      </div>
-    </>
-  );
+  return <section className="gv-panel">
+    <header><h2>Достижения</h2><Link href="/achievements">Все награды</Link></header>
+    {loading?<ListSkeleton rows={1}/>:error?<p role="alert">{error} <button onClick={()=>void refresh()}>Повторить загрузку</button></p>:
+      <div className="gv-preview">{sortedCards.slice(0,6).map(card=>
+        <Link key={card.code} href="/achievements" title={card.title+" · "+levelLabel(card.level)}>
+          <Image unoptimized width={62} height={62} src={achievementImageSrc(card.code,card.level)} alt={card.title} className={card.level==="NONE"?"grayscale opacity-50":""}/>
+        </Link>)}</div>}
+  </section>;
 }
 
 function fmtDateRu(iso: string) {
@@ -422,83 +209,40 @@ type GreenwichDashboardData = {
 };
 
 function GreenwichDashboardBlock({ isGreenwich }: { isGreenwich: boolean }) {
-  const { data, loading, error } = useJsonResource<GreenwichDashboardData>(isGreenwich ? "/api/dashboard/greenwich" : null, "Ошибка загрузки");
-
-  return (
-    <section className="greenwich-orders-panel">
-      <header className="greenwich-orders-panel__header">
-        <div>
-          <h2>Ближайшая заявка</h2>
-          <p>Текущий этап, сроки и следующее действие</p>
-        </div>
-        <div className="greenwich-orders-panel__stats" aria-label="Статистика заявок">
-          <span>
-            <strong>{data ? data.activeCount : <Skeleton className="h-3 w-4" />}</strong>
-            в работе
-          </span>
-          <span>
-            <strong>{data ? data.completedCount : <Skeleton className="h-3 w-4" />}</strong>
-            завершено
-          </span>
-        </div>
-      </header>
-
-      {loading && !data ? <div className="greenwich-orders-panel__loading"><ListSkeleton rows={3} /></div> : null}
-      {error ? <div className="greenwich-orders-panel__error">{error}</div> : null}
-
-      {!loading && !error ? (
-        data?.nearest ? (
-          <article className="greenwich-nearest" data-status={data.nearest.status}>
-            <div className="greenwich-nearest__main">
-              <div className="greenwich-nearest__icon" aria-hidden="true">
-                <WorkEntityIcon kind="ORDER" />
-              </div>
-              <div className="greenwich-nearest__identity">
-                <span>{orderStatusLabelRu[data.nearest.status]}</span>
-                <h3>{data.nearest.customerName}</h3>
-                <small>Ближайшая активная заявка</small>
-              </div>
-              <div className="greenwich-nearest__metric">
-                <span>Готовность</span>
-                <strong>{fmtDateRu(data.nearest.readyByDate)}</strong>
-              </div>
-              <div className="greenwich-nearest__metric greenwich-nearest__metric--period">
-                <span>Период аренды</span>
-                <strong>{periodLineHomeDash(data.nearest)}</strong>
-              </div>
-              <div className="greenwich-nearest__actions">
-                <div className="greenwich-nearest__amount">
-                  <span>Итого</span>
-                  <strong>{data.nearest.totalAmount.toLocaleString("ru-RU")} ₽</strong>
-                </div>
-                <Link href={`/orders/${data.nearest.id}?from=dashboard`} className="greenwich-nearest__open">
-                  Открыть заявку <span aria-hidden="true">→</span>
+  const {data,loading,error,refresh}=useJsonResource<GreenwichDashboardData>(isGreenwich?"/api/dashboard/greenwich":null,"Не удалось загрузить заявки");
+  const [show,setShow]=React.useState(false);
+  const order=data?.nearest;
+  return <section className="gv-panel">
+    <header><h2>Ближайшая заявка</h2><Link href="/orders">Все заявки</Link></header>
+    {loading?<ListSkeleton rows={1}/>:error?<p role="alert">{error} <button onClick={()=>void refresh()}>Повторить загрузку</button></p>:order?
+      <button className="gv-order" type="button" onClick={()=>setShow(true)}>
+        <WorkEntityIcon kind="ORDER"/><span><strong>{order.customerName}</strong>
+        <small>{orderStatusLabelRu[order.status]} · {fmtDateRu(order.readyByDate)}</small></span>
+      </button>:<div className="gv-order"><WorkEntityIcon kind="ORDER"/>Активных заявок пока нет</div>}
+    {data?.activeCount===0 && !loading && !error && <details className="gv-break">
+      <summary>Игра «Башня»</summary>
+      <BackgroundStackGame/>
+    </details>}
+    {show && data?.nearest && <Sheet title="Ближайшая заявка" onClose={()=>setShow(false)}>
+      <div className="space-y-3">
+        <small>В работе {data.activeCount} · Завершено {data.completedCount}</small>
+        <h3>{data.nearest.customerName} · № {data.nearest.id}</h3>
+        <p>Готовность {fmtDateRu(data.nearest.readyByDate)}</p>
+        <p>Аренда {periodLineHomeDash(data.nearest)}</p>
+        <OrderStatusStepper status={data.nearest.status} density="compact" compactWindow={4}/>
+        <strong>{data.nearest.totalAmount.toLocaleString("ru-RU")} ₽</strong>
+        <div className="flex flex-wrap gap-3">
+          <Link className="greenwich-nearest__open" href={`/orders/${data.nearest.id}?from=dashboard`}>Открыть заявку
                 </Link>
                 {data.nearest.status === "ISSUED" && !data.nearest.parentOrderId ? (
                   <Link href={`/catalog?quickParentId=${data.nearest.id}`} className="greenwich-nearest__quick">
                     Доп.-выдача
                   </Link>
                 ) : null}
-              </div>
-            </div>
-            <div className="greenwich-nearest__progress">
-              <OrderStatusStepper
-                status={data.nearest.status}
-                showSummary={false}
-                density="compact"
-                compactWindow={8}
-              />
-            </div>
-          </article>
-        ) : (
-          <div className="greenwich-orders-panel__empty">
-            <WorkEntityIcon kind="ORDER" />
-            <div><strong>Активных заявок пока нет</strong><span>Новая заявка появится здесь после оформления.</span></div>
-          </div>
-        )
-      ) : null}
-    </section>
-  );
+        </div>
+      </div>
+    </Sheet>}
+  </section>;
 }
 
 type WowstorgDashboardEndedPosition = { id: string; name: string };
@@ -975,45 +719,22 @@ export default function HomeDashboardPage() {
   const isGreenwich =
     state.status === "authenticated" && state.user.role === "GREENWICH";
 
-  const activity = useJsonResource<{ activeCount?: number }>(
-    isGreenwich ? "/api/dashboard/greenwich" : null,
-    "Ошибка загрузки",
-  );
-  const hasActiveOrders = activity.data ? (activity.data.activeCount ?? 0) > 0 : activity.error ? true : null;
-
-  const showTowerLauncher = isGreenwich && hasActiveOrders === false;
-
   return (
     <AppShell title="Главная">
       <div className="relative space-y-6">
+        <Garland/>
         <div className="relative z-10 space-y-6">
-          {isWowstorg ? <div className="cc-page"><DayHeader/><Week/></div> : isGreenwich ? <div>
-            <h1 className="pr-title">Привет, команда!</h1>
-            <Feature art="wheel" title="Праздник начинается здесь" description="Реквизит для следующего события">
-              <Link href="/catalog">Открыть каталог</Link>
-            </Feature>
-          </div> : null}
-        {isGreenwich ? (
-          <div className={DASH_SECTION_SHELL}>
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
-              <div className="md:col-span-12">
-                <GreenwichRatingCard />
-              </div>
-              <div className="md:col-span-12">
-                <PendingOrderFeedbackCard enabled={isGreenwich} />
-              </div>
-              <div className="md:col-span-12">
-                <GreenwichAchievementsStrip isGreenwich={isGreenwich} />
-              </div>
-              <div className="md:col-span-12">
-                <GreenwichDashboardBlock isGreenwich={isGreenwich} />
-              </div>
+          {isWowstorg ? <div className="cc-page"><DayHeader/><Week/></div> : isGreenwich ? <div className="gv-home">
+            <div className="gv-greeting"><h1 className="pr-title">Привет, команда!</h1>
+              <p className="fest-date">{new Date().toLocaleDateString("ru-RU",{weekday:"long", day:"numeric",month:"long",timeZone:"Asia/Omsk"})}</p>
             </div>
-            {showTowerLauncher ? (
-              <BackgroundStackGame />
-            ) : null}
-          </div>
-        ) : null}
+            <WinterBanner partner/>
+            <div className="fest-normal gv-plain"><strong>Праздник начинается здесь</strong><Link href="/catalog">Открыть каталог</Link></div>
+            <GreenwichRatingCard/>
+            <GreenwichDashboardBlock isGreenwich/>
+            <GreenwichAchievementsStrip isGreenwich/>
+            <PendingOrderFeedbackCard enabled/>
+          </div> : null}
 
         {isWowstorg ? (
           <div className="warehouse-home">
@@ -1025,7 +746,7 @@ export default function HomeDashboardPage() {
           </div>
         ) : null}
 
-        <section>
+        {!isGreenwich && <section>
           <h2 className="pr-sub">Рабочее пространство</h2>
           <div className="pr-tiles">
             {isWowstorg ? <>
@@ -1037,7 +758,7 @@ export default function HomeDashboardPage() {
             </> : <Tile href="/orders" title="Мои заявки" icon="doc"/>}
             <Tile href="/catalog" title="Каталог" icon="grid"/>
           </div>
-        </section>
+        </section>}
         </div>
       </div>
     </AppShell>

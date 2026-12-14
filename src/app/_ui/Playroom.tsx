@@ -36,8 +36,8 @@ export function Icon({name, size = 22}: {name: keyof typeof icons; size?: number
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">{icons[name]}</svg>;
 }
 
-export function Wordmark() {
-  return <span className="pr-brand"><i aria-hidden="true" />ВАУСТОРГ</span>;
+export function Wordmark({partner=false}:{partner?:boolean}) {
+  return <span className="pr-brand"><i aria-hidden="true" />{partner?"Grinvich":"ВАУСТОРГ"}</span>;
 }
 
 export function Launch({ label }: { label: string }) {

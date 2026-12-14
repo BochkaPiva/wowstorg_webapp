@@ -3,17 +3,19 @@
 import {useLayoutEffect, useRef} from "react";
 
 
-function art(name:string) {
-  if (/крафт/i.test(name)) return "jenga";
-  if (/игр|розыгр|колес/i.test(name)) return "wheel";
-  if (/фото|стенд|ширм/i.test(name)) return "stand";
-  if (/оборуд|технич|техник|лототрон/i.test(name)) return "drum";
-  if (/спорт|кольц/i.test(name)) return "rings";
-  return "rings";
+import {Snow} from "../_ui/Festive";
+
+function art(category:{id:string|null;name:string;slug?:string}) {
+  if(!category.id)return "packs";
+  const label=[category.id,category.slug,category.name].join(" ");
+  if (/крафт|craft/i.test(label))return "craft";
+  if (/технич|оборуд|sound|tech/i.test(label))return "tech";
+  if (/игр|розыгр|колес|games/i.test(label))return "games";
+  return "festive";
 }
 
 export function CategoryRail({categories,value,onChange}:{
-  categories: {id:string;name:string}[];
+  categories: {id:string;name:string;slug?:string}[];
   value:string|null;
   onChange:(value:string|null)=>void;
 }) {
@@ -51,8 +53,8 @@ export function CategoryRail({categories,value,onChange}:{
     {[...categories,{id:null,name:"Пакеты"}].map(c=>
       <button key={c.id??"packages"} type="button" className="pr-rail-item" aria-pressed={value===c.id}
         title={c.name} onClick={e=>{if(!moved.current || e.detail===0) onChange(c.id);}}
-        style={{backgroundImage:"url(/playroom/"+(c.id ? art(c.name) : "jenga")+".webp)"}}>
-        <span>{c.name}</span>
+        data-art={art(c)}>
+        <span>{c.name}</span><Snow/>
       </button>)}
   </div>;
 }

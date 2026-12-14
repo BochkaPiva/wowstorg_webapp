@@ -1,14 +1,14 @@
 "use client";
 
 import React from "react";
+import {Period,type RentalDates} from "./Period";
+import {Filters,initialListing,type Listing} from "./Filters";
+import {useAvailability,useItems} from "./useAvailability";
 import { createPortal } from "react-dom";
-import { Sheet } from "../_ui/Mobile";
 import { CategoryRail } from "./CategoryRail";
-import { Icon } from "../_ui/Playroom";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useClientReady } from "@/lib/use-client-ready";
-import { useJsonResource } from "@/lib/use-json-resource";
 
 import { AppShell } from "@/app/_ui/AppShell";
 import { SearchIcon } from "@/app/_ui/SearchIcon";
@@ -20,16 +20,12 @@ import {
   catalogDatesFromStorage,
   formatDateRu,
   getDefaultCatalogDates,
-  normalizeCatalogDates,
-  todayDateOnly,
 } from "@/lib/catalogDates";
 import { billableRentalDaysFromDateOnly, type RentalPartOfDay } from "@/lib/rental-days";
 import "./catalog.css";
 import "../cart/cart.css";
-import { CatalogDateField } from "@/app/catalog/CatalogDateField";
 import { CatalogItemCard } from "@/app/catalog/CatalogItemCard";
 import { CatalogMiniCart } from "@/app/catalog/CatalogMiniCart";
-import { CatalogRentalPeriodPicker } from "@/app/catalog/CatalogRentalPeriodPicker";
 import { ItemModal } from "@/app/catalog/ItemModal";
 
 type CatalogTab = "positions" | "categories" | "kits";
@@ -62,6 +58,8 @@ type CatalogItem = {
   missing: number;
   availability: { availableNow: number; availableForDates?: number };
 };
+
+function available(item?:CatalogItem){return item?.availability.availableForDates??item?.availability.availableNow??0;}
 
 const CATALOG_PAGE_SIZE = 32;
 const EMPTY_ITEMS: CatalogItem[] = [];
@@ -119,24 +117,6 @@ function buildPaginationTokens(currentPage: number, totalPages: number): Array<n
   return tokens;
 }
 
-function catalogDateHelpParagraphs(multiDayPeriod: boolean, isGreenwich: boolean): readonly string[] {
-  const chunks: string[] = [
-    "В календаре выберите первый и последний нужный календарный день включительно. Все даты между ними входят в период аренды и считаются в сумме заказа.",
-    "Если нужен только один календарный день — нажмите в календаре одну нужную дату один раз.",
-    "Если период уже на несколько дней, но нужны снова сутки в одну дату — нажмите крестик у блока «Окончание».",
-  ];
-  if (multiDayPeriod) {
-    chunks.push(
-      "Переключатели «утро» и «вечер» у краёв поля задают первую и последнюю часть календарного дня аренды. При тех же датах на календаре могут измениться учтённые дни и сумма.",
-    );
-  }
-  if (isGreenwich) {
-    chunks.push(
-      "Поле «Готовность к дате» — последний срок, когда склад должен успеть всё собрать. Эту дату нельзя поставить позже первого дня аренды.",
-    );
-  }
-  return chunks;
-}
 
 function ruRentalBillableDayCount(n: number): string {
   const m100 = n % 100;
@@ -233,8 +213,13 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
     initialDates.rentalEndPartOfDay,
   );
   const [showFloatingCart, setShowFloatingCart] = React.useState(false);
-  const [periodOpen,setPeriodOpen] = React.useState(false);
-  const [showFilters,setShowFilters] = React.useState(false);
+  const [listing,setListing]=React.useState(initialListing);
+  function updateListing(next:Listing){
+    setListing(next);
+    setCategoryId(next.type==="kits"?null:next.type||null);
+    setActiveTab(next.type==="kits"?"kits":next.type?"categories":"positions");
+    setCurrentPage(1);
+  }
   const [miniCartOpen, setMiniCartOpen] = React.useState(false);
   const [cartFeedback, setCartFeedback] = React.useState<{
     key: number;
@@ -242,7 +227,7 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
     itemId?: string;
   } | null>(null);
   const cartFeedbackTimerRef = React.useRef<number | null>(null);
-  const [catalogDateHelpOpen, setCatalogDateHelpOpen] = React.useState(false);
+
   const projectDatesPrefilledRef = React.useRef<string | null>(null);
   const cartItemIdsKey = React.useMemo(
     () => Array.from(new Set(cart.map((line) => line.itemId))).sort().join(","),
@@ -255,19 +240,36 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
   const pageParams = new URLSearchParams({ page: String(currentPage), pageSize: String(CATALOG_PAGE_SIZE) });
   if (debouncedQuery) pageParams.set("query", debouncedQuery);
   if (fetchCategoryId) pageParams.set("category", fetchCategoryId);
-  const pagedRead = useJsonResource<{ items?: CatalogItem[]; pagination?: CatalogPagination | null }>(
-    shouldFetchPagedItems ? itemsUrl(pageParams, isProjectDemoCatalog, dates) : null, "Не удалось загрузить каталог",
-  );
-  const items = pagedRead.data?.items ?? EMPTY_ITEMS;
-  const pagination = pagedRead.data?.pagination ?? null;
-  const loading = pagedRead.loading;
-  const cartRead = useJsonResource<{ items?: CatalogItem[] }>(cartItemIdsKey
-    ? itemsUrl(new URLSearchParams({ ids: cartItemIdsKey }), isProjectDemoCatalog, dates) : null, "Не удалось загрузить позиции корзины");
+  const full=listing.available || listing.sort!=="default";
+  if(full){pageParams.delete("page");pageParams.delete("pageSize");pageParams.set("all","true");}
+  const {confirm,read}=useAvailability<CatalogItem>();
+  const pageUrl=shouldFetchPagedItems?itemsUrl(pageParams,isProjectDemoCatalog,dates):null;
+  const pagedRead=useItems(pageUrl,read);
+  const allItems=React.useMemo(()=>{
+    const source=pagedRead.data?.items??EMPTY_ITEMS;
+    const rows=listing.available?source.filter(item=>available(item)>0):source.slice();
+    if(listing.sort!=="default")rows.sort((a,b)=>
+      (listing.sort==="price"?Number(a.pricePerDay)-Number(b.pricePerDay):0)||a.name.localeCompare(b.name,"ru"));
+    return rows;
+  },[listing,pagedRead.data]);
+  const pages=Math.max(1,Math.ceil(allItems.length/CATALOG_PAGE_SIZE));
+  const page=Math.min(currentPage,pages);
+  const items=React.useMemo(()=>full?allItems.slice((page-1)*CATALOG_PAGE_SIZE,page*CATALOG_PAGE_SIZE):allItems,[allItems,page,full]);
+  const pagination:CatalogPagination|null=full&&pagedRead.data?{page,pageSize:CATALOG_PAGE_SIZE,total:allItems.length,totalPages:pages}:pagedRead.data?.pagination??null;
+  const loading=pagedRead.loading;
+  const cartUrl=cartItemIdsKey?itemsUrl(new URLSearchParams({ids:cartItemIdsKey}),isProjectDemoCatalog,dates):null;
+  const cartRead=useItems(cartUrl,read);
   const cartItemsById = React.useMemo(() => Object.fromEntries((cartRead.data?.items ?? EMPTY_ITEMS).map(item => [item.id, item])), [cartRead.data]);
   const kitIds = Array.from(new Set(kits.flatMap(kit => kit.lines.map(line => line.item.id)))).join(",");
-  const kitsRead = useJsonResource<{ items?: CatalogItem[] }>(kitIds
-    ? itemsUrl(new URLSearchParams({ ids: kitIds }), isProjectDemoCatalog, dates) : null, "Не удалось загрузить позиции наборов");
+  const kitUrl=kitIds?itemsUrl(new URLSearchParams({ids:kitIds}),isProjectDemoCatalog,dates):null;
+  const kitsRead=useItems(kitUrl,read);
   const kitItemsById = React.useMemo(() => Object.fromEntries((kitsRead.data?.items ?? EMPTY_ITEMS).map(item => [item.id, item])), [kitsRead.data]);
+  function kitPrice(kit:Kit){
+    return kit.lines.reduce((sum,line)=>sum+line.defaultQty*Number(kitItemsById[line.item.id]?.pricePerDay??0),0);
+  }
+  const visibleKits=kits.filter(kit=>kit.name.toLowerCase().includes(debouncedQuery.toLowerCase()) &&
+    (!listing.available || kit.lines.every(l=>available(kitItemsById[l.item.id])>=l.defaultQty)));
+  if(listing.sort!=="default")visibleKits.sort((a,b)=>(listing.sort==="price"?kitPrice(a)-kitPrice(b):0)||a.name.localeCompare(b.name,"ru"));
 
   const itemLookup = React.useMemo(() => {
     const map = new Map<string, CatalogItem>();
@@ -310,33 +312,24 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
     [],
   );
 
-  const patchCatalogDates = React.useCallback(
-    (patch: Partial<{
-      readyByDate: string;
-      startDate: string;
-      endDate: string;
-      rentalStartPartOfDay: RentalPartOfDay;
-      rentalEndPartOfDay: RentalPartOfDay;
-    }>) => {
-      try {
-        const n = normalizeCatalogDates({
-          readyByDate, startDate, endDate, rentalStartPartOfDay, rentalEndPartOfDay,
-          ...patch,
-        });
+  async function applyDates(n:RentalDates,signal:AbortSignal){
+    const changed=[pageUrl,cartUrl,kitUrl].map(url=>{
+      if(!url)return null;
+      const params=new URLSearchParams(url.split("?")[1]);
+      if(params.has("page"))params.set("page","1");
+      const next=itemsUrl(params,false,{startDate:n.startDate,endDate:n.endDate,
+        rentalStartPartOfDay:n.rentalStartPartOfDay,rentalEndPartOfDay:n.rentalEndPartOfDay});
+      return next===url?null:next;
+    });
+    await confirm(changed,signal);
+    if(signal.aborted)return;
         setReadyByDate(n.readyByDate);
         setStartDate(n.startDate);
         setEndDate(n.endDate);
         setRentalStartPartOfDay(n.rentalStartPartOfDay);
         setRentalEndPartOfDay(n.rentalEndPartOfDay);
         setCurrentPage(1);
-      } catch (e) {
-        console.error("[catalog] patchCatalogDates", e);
-      }
-    },
-    [readyByDate, startDate, endDate, rentalStartPartOfDay, rentalEndPartOfDay],
-  );
-
-  const dateMin = todayDateOnly();
+  }
 
   React.useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -345,14 +338,7 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
     return () => window.clearTimeout(timeoutId);
   }, [query]);
 
-  React.useEffect(() => {
-    if (!catalogDateHelpOpen) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setCatalogDateHelpOpen(false);
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [catalogDateHelpOpen]);
+
 
 
   React.useEffect(() => {
@@ -727,6 +713,10 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
 
   const selectedItem = selectedId ? itemLookup.get(selectedId) ?? null : null;
 
+  const stockConflicts=cart.filter(line=>{
+    const item=cartItemsById[line.itemId];
+    return item && available(item)<line.qty;
+  });
   const cartTotalQty = cart.reduce((sum, l) => sum + l.qty, 0);
   const cartTotalPerDay = cart.reduce((sum, l) => {
     const item = itemLookup.get(l.itemId);
@@ -754,13 +744,7 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
     returnTo,
   });
   const showPager = Boolean(pagination && pagination.totalPages > 1 && shouldFetchPagedItems);
-  const paginationTokens = React.useMemo(
-    () =>
-      pagination
-        ? buildPaginationTokens(pagination.page, pagination.totalPages)
-        : [],
-    [pagination],
-  );
+  const paginationTokens = pagination ? buildPaginationTokens(pagination.page, pagination.totalPages) : [];
   const pager = showPager ? (
     <div className="mk-pagination">
       <div className="mk-pageSummary">
@@ -841,14 +825,13 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
           </div>
         ) : null}
 
-        <div className="mk-head">
-          <div className="mk-headIntro">
-            <div className="mk-headCopy">
+        <div className="edition">
+          <div className="ed-head">
+            <div className="ed-title">
               <h1 className="pr-title">
                 {isQuickSupplement ? "Дополнить текущую выдачу" : isProjectDemoCatalog ? "Соберите предварительную смету" : "Каталог"}
               </h1>
-            </div>
-            <button type="button" className="pr-filters" aria-label="Настроить каталог" aria-expanded={showFilters} onClick={()=>setShowFilters(!showFilters)}><Icon name="filter"/></button>
+              {(!isGreenwich||isProjectDemoCatalog||isQuickSupplement||projectId) &&
             <Link
               href={cartHref}
               className="mk-cartPill mk-headCart"
@@ -870,63 +853,36 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
               </span>
               <strong>{cartTotalQty}</strong>
               <span className="mk-headCartArrow" aria-hidden="true">→</span>
-            </Link>
-          </div>
-
-          {!isQuickSupplement && !isProjectDemoCatalog ? (
-            <Sheet title="Период аренды" open={periodOpen} done="Готово" onClose={()=>{ setPeriodOpen(false); setCatalogDateHelpOpen(false); }}>
-              <div className="mk-headOperations">
-              <div className="mk-dateSectionIntro">
-                <div className="mk-dateSectionCopy">
-                  <p>{isGreenwich ? "Укажите период и срок подготовки." : "Цена и доступность пересчитаются сразу."}</p>
-                </div>
-                <div className="mk-catalogDateSummary">
-                  <span className="mk-dateBillInline">
-                    Аренда на <span className="mk-dateBillInline-num">{rentalDays > 0 ? rentalDays : "—"}</span>{" "}
-                    {rentalDays === 1 ? "день" : rentalDays >= 2 && rentalDays <= 4 ? "дня" : "дней"}
-                  </span>
-                  <button
-                    type="button"
-                    className="mk-dateHelpBtn"
-                    aria-label="Подробнее — как считаются даты аренды"
-                    aria-expanded={catalogDateHelpOpen} onClick={() => setCatalogDateHelpOpen(!catalogDateHelpOpen)}
-                  >
-                    ?
-                  </button>
-                </div>
-              </div>
-              <div className="mk-dateControls">
-                <div className={["mk-datesRowGrouped", isGreenwich ? "mk-datesRowGrouped--withReady" : ""].filter(Boolean).join(" ")}>
-                  <CatalogRentalPeriodPicker
-                    startDate={startDate}
-                    endDate={endDate}
-                    minDate={dateMin}
-                    rentalStartPartOfDay={rentalStartPartOfDay}
-                    rentalEndPartOfDay={rentalEndPartOfDay}
-                    onRangeChange={(s, e) => patchCatalogDates({ startDate: s, endDate: e })}
-                    onStartPartChange={(v) => patchCatalogDates({ rentalStartPartOfDay: v })}
-                    onEndPartChange={(v) => patchCatalogDates({ rentalEndPartOfDay: v })}
-                  />
-                  {isGreenwich ? (
-                    <div className="mk-dateColumn mk-dateColumn--ready">
-                      <CatalogDateField
-                        label="Готовность к дате"
-                        inputCaption="Дата"
-                        value={readyByDate}
-                        onChange={(v) => patchCatalogDates({ readyByDate: v })}
-                        min={dateMin}
-                        max={startDate}
-                      />
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-              {catalogDateHelpOpen && <div className="mk-dateHelpModal-prose">
-                {catalogDateHelpParagraphs(startDate !== endDate, isGreenwich).map((text, idx) => <p key={idx}>{text}</p>)}
-              </div>}
-              </div>
-            </Sheet>
-          ) : isQuickSupplement ? (
+            </Link>}
+            </div>
+            <div className="ed-search">
+              <SearchIcon />
+              <input
+                type="search"
+                aria-label="Поиск по каталогу"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setCurrentPage(1);
+                }}
+                placeholder="Найти реквизит"
+              />
+              {query ? (
+                <button
+                  type="button"
+                  aria-label="Очистить поиск"
+                  onClick={() => {
+                    setQuery("");
+                    setCurrentPage(1);
+                  }}
+                >
+                  ✕
+                </button>
+              ) : null}
+            </div>
+            {!isQuickSupplement && !isProjectDemoCatalog ? (
+              <Period partner={isGreenwich} value={{...dates,readyByDate}} onApply={applyDates}/>
+            ) : isQuickSupplement ? (
             <div className="mk-subtitle">
               Период: <strong>{formatDateRu(startDate)}</strong> — <strong>{formatDateRu(endDate)}</strong>
               {rentalDays > 0 ? (
@@ -942,72 +898,28 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
               </div>
             </div>
           )}
-
-          <div className="mk-catalogNav">
-          <div className="mk-toolbar">
-            <div className="mk-searchWrap">
-              <SearchIcon />
-              <input
-                type="search"
-                aria-label="Поиск по каталогу"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="mk-search"
-                placeholder="Поиск"
-              />
-              {query ? (
-                <button
-                  type="button"
-                  className="mk-searchClear"
-                  aria-label="Очистить поиск"
-                  onClick={() => {
-                    setQuery("");
-                    setCurrentPage(1);
-                  }}
-                >
-                  ✕
-                </button>
-              ) : null}
-            </div>
           </div>
-
-          {!isQuickSupplement && !isProjectDemoCatalog && (
-            <button type="button" className="pr-period" aria-label={`Период аренды: ${formatDateRu(startDate)} — ${formatDateRu(endDate)}`} aria-expanded={periodOpen} onClick={() => setPeriodOpen(true)}>
-              <Icon name="calendar" size={17} />
-              <span>{formatDateRu(startDate).replace(/\.\d{4}$/, "")}{endDate && endDate !== startDate ? " – " + formatDateRu(endDate).replace(/\.\d{4}$/, "") : ""}</span>
-            </button>
-          )}
-
-          </div>
-          {showFilters && <Sheet title="Фильтры" done="Показать реквизит" onClose={()=>setShowFilters(false)}>
-            <div className="pr-tabs">
-              {(["positions","kits"] as const).map((tab,i)=><button type="button" key={tab} aria-pressed={tab===activeTab} onClick={()=>{
-                setActiveTab(tab); setCategoryId(null); setCurrentPage(1);
-              }}>{["Все позиции","Пакеты"][i]}</button>)}
-            </div>
-            {categories.length>0 && <div className="pr-categoryOptions">
-              {categories.map(category=><button key={category.id} type="button" aria-pressed={activeTab==="categories" && categoryId===category.id}
-                onClick={()=>{setCategoryId(category.id);setActiveTab("categories");setCurrentPage(1);}}>
-                  {category.name}{activeTab==="categories" && categoryId===category.id && <Icon name="check"/>}
-              </button>)}
-            </div>}
-            <button type="button" onClick={()=>{setCategoryId(null);setActiveTab("positions");setCurrentPage(1);setQuery("");}}>Сбросить фильтры</button>
-          </Sheet>}
           <CategoryRail categories={categories} value={activeTab==="kits"?null:categoryId??""} onChange={id=>{
-            setCategoryId(id); setActiveTab(id ? "categories":"kits"); setCurrentPage(1);
+            const type=id??"kits";
+            updateListing({...listing,type:listing.type===type?"":type});
           }}/>
-          <div className="pr-results">
-            <h2 className="pr-sub">{activeTab==="kits" ? "Готовые пакеты" : categories.find(c=>c.id===categoryId)?.name ?? "Весь реквизит"}</h2>
-            {activeTab !== "positions" || query ? (
-              <button type="button" onClick={()=>{setCategoryId(null);setActiveTab("positions");setCurrentPage(1);setQuery("");}}>Все позиции</button>
-            ) : pagination ? <span className="pr-count">{pagination.total} поз.</span> : null}
+          <div className="ed-results">
+            <h2>{activeTab==="kits" ? "Готовые пакеты" : categories.find(c=>c.id===categoryId)?.name ?? "Весь реквизит"}
+              <small>{activeTab==="kits"?visibleKits.length+" пак.":pagination?pagination.total+" поз.":""}</small>
+            </h2>
+            <Filters value={listing} categories={categories} onChange={updateListing}/>
           </div>
-
         </div>
+        {(activeTab==="kits"?kitsRead:pagedRead).error && <p role="alert">
+          {(activeTab==="kits"?kitsRead:pagedRead).error} <button type="button" onClick={()=>void (activeTab==="kits"?kitsRead:pagedRead).refresh()}>Повторить</button>
+        </p>}
 
+        {stockConflicts.length>0 && <div className="ed-conflicts" role="status">
+          <div><strong>На выбранные даты доступно меньше реквизита</strong>
+            {stockConflicts.map(line=><div key={line.itemId}>{cartItemsById[line.itemId].name} · {available(cartItemsById[line.itemId])} из {line.qty}</div>)}
+          </div>
+          <Link href={cartHref}>Проверить корзину</Link>
+        </div>}
         {catalogRelatedSuggestions}
         {items.some((item) => item.loyalty?.source === "PERSONAL_OFFER") ? (
           <div className="mb-5 flex flex-col gap-3 rounded-3xl bg-[#6426cf] px-5 py-5 text-white sm:flex-row sm:items-center sm:justify-between">
@@ -1081,7 +993,7 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
             </>
           )
         ) : activeTab === "kits" ? (
-          kits.length ? (
+          visibleKits.length ? (
             <div className="mk-sectionBlock">
               <div className="mk-row">
                 <div className="mk-name" style={{ fontSize: "1.05rem" }}>
@@ -1090,7 +1002,7 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
                 <div className="mk-subtitle">Наборы, которые часто берут вместе.</div>
               </div>
               <div className="mk-kits">
-                {kits.map((k) => (
+                {visibleKits.map((k) => (
                   <div key={k.id} className="mk-kit">
                     <div className="mk-kitHead">
                       <div className="mk-kitName">{k.name}</div>

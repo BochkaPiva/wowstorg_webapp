@@ -928,7 +928,7 @@ tbody tr:hover {
 }
 
 @keyframes app-drawer-in {
-  from { transform: translateX(-18px); opacity: 0.8; }
+  from { transform: translate3d(100%,0,0); }
   to { transform: translateX(0); opacity: 1; }
 }
 

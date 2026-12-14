@@ -1,6 +1,6 @@
 "use client";
+import {Mascot, Snow} from "../_ui/Festive";
 
-import { Feature } from "../_ui/Playroom";
 import Link from "next/link";
 import React from "react";
 import { useJsonResource } from "@/lib/use-json-resource";
@@ -94,7 +94,7 @@ function bonusStatusLabel(status: MonthlyBonus["status"]): string {
 export default function BonusesPage() {
   const { state } = useAuth();
   const isGrinvich = state.status === "authenticated" && state.user.role === "GREENWICH";
-  const { data: payload, loading, error: loadError } = useJsonResource<BonusesData>(
+  const { data: payload, loading, error: loadError, refresh } = useJsonResource<BonusesData>(
     isGrinvich ? "/api/greenwich/bonuses" : null,
     "Не удалось загрузить бонусы",
   );
@@ -118,15 +118,19 @@ export default function BonusesPage() {
         ) : loading ? (
           <ListSkeleton rows={6} />
         ) : error ? (
-          <div className="bonus-state bonus-state--error">{error}</div>
+          <div className="bonus-state bonus-state--error">{error} <button onClick={()=>void refresh()}>Повторить</button></div>
         ) : data ? (
           <>
             <section aria-labelledby="bonus-title">
               <h1 className="pr-title" id="bonus-title">Мои бонусы</h1>
-              <p className="pr-lead">Ваши события — ваши привилегии.</p>
-              <Feature art="cubes" title="Бонус месяца" description="За первое место по активности — персональная скидка 5–20% на одну заявку следующего месяца.">
-                <a href="#monthly-bonus">Посмотреть бонус</a>
-              </Feature>
+              <p className="fest-date">{new Date().toLocaleDateString("ru-RU",{month:"long",year:"numeric",timeZone:"Asia/Omsk"})}</p>
+              <div className="fest-banner fest-partner gv-bonus"><Snow/>
+                <div><strong>Бонус месяца</strong>
+                  <p>За первое место по активности — персональная скидка 5–20% на одну заявку следующего месяца.</p>
+                  <a href="#monthly-bonus">Посмотреть бонус</a>
+                </div>
+                <Mascot scene="snowman"/>
+              </div>
                 <div className="pr-rating">
                   <div><span>Рейтинг</span><strong>{data.rating.score}</strong></div>
                   <div><span>Позиция месяца</span><strong>{data.rating.monthPosition ? `№ ${data.rating.monthPosition}` : "—"}</strong></div>

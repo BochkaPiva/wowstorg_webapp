@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 
 const key = "wowstorg:winter";
 
@@ -22,6 +22,7 @@ function preference() {
 
 function apply(active: boolean) {
   document.documentElement.toggleAttribute("data-winter", active);
+  window.dispatchEvent(new Event("winterchange"));
 }
 
 export function WinterRuntime() {
@@ -39,17 +40,21 @@ export function WinterRuntime() {
   return null;
 }
 
-export function WinterSwitch() {
-  const [active, setActive] = useState(() => document.documentElement.hasAttribute("data-winter"));
-  return <button className="pr-winter-toggle" type="button" role="switch" aria-checked={active}
-    onClick={() => {
-      setActive(!active);
+function subscribe(update: () => void) {
+  window.addEventListener("winterchange", update);
+  return () => window.removeEventListener("winterchange", update);
+}
+
+export function WinterSwitch({compact = false}: {compact?: boolean}) {
+  const active = useSyncExternalStore(subscribe, () => document.documentElement.hasAttribute("data-winter"), () => false);
+  return <button className={compact ? "fest-switch" : "pr-winter-toggle"} type="button" role="switch" aria-checked={active}
+    aria-label="Зимнее оформление" title="Зимнее оформление" onClick={() => {
       apply(!active);
       try {
         localStorage.setItem(key, active ? "off" : "on");
       } catch { /* Keep the preference for this page. */ }
     }}>
-    <span aria-hidden="true">❄︎</span> Зимнее оформление
-    <i aria-hidden="true" />
+    <span aria-hidden="true">❄︎</span>
+    {!compact && <>Зимнее оформление<i aria-hidden="true" /></>}
   </button>;
 }

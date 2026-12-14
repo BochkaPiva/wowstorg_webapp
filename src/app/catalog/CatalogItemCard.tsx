@@ -112,33 +112,6 @@ export const CatalogItemCard = React.memo(function CatalogItemCard({
           )}
         </button>
 
-      </div>
-
-      <div className="mk-content">
-        <button type="button" className="mk-cardLink" title={item.name} onClick={() => onDetail(item.id)}>
-          <div className="mk-name">{item.name}</div>
-        </button>
-        {item.description?.trim() ? <div className="mk-desc">{item.description}</div> : null}
-
-        <div className="mk-cardFacts">
-          <div className="mk-price">
-            <strong>{item.pricePerDay}</strong>
-            <span className="mk-priceUnit">₽ / сутки</span>
-            {item.basePricePerDay != null && Number(item.basePricePerDay) > priceNum ? (
-              <span className="ml-2 text-xs text-zinc-400 line-through">{item.basePricePerDay} ₽</span>
-            ) : null}
-          </div>
-          <div className="mk-meta">
-            <span className="mk-pill">{typeLabelRu(item.type)}</span>
-            {item.loyalty?.source === "PERSONAL_OFFER" ? (
-              <span className="rounded-full bg-[#6426cf] px-2.5 py-1 text-[11px] font-black text-white">
-                Для вас −{item.loyalty.discountPercent}%
-              </span>
-            ) : null}
-          </div>
-          <span className="mk-available">В наличии: <strong>{available}</strong></span>
-        </div>
-
         <div className="mk-actions">
           <button type="button" className="mk-detailBtn" onClick={() => onDetail(item.id)}>
             Подробнее <span aria-hidden="true">→</span>
@@ -151,7 +124,7 @@ export const CatalogItemCard = React.memo(function CatalogItemCard({
               disabled={!canAdd}
               title={!canAdd ? "Нет доступных на выбранные даты" : undefined}
             >
-              <span aria-hidden="true">+</span> В корзину
+              <span aria-hidden="true">+</span>
             </button>
           ) : (
             <div className="mk-qty" aria-label="Количество в корзине">
@@ -191,6 +164,34 @@ export const CatalogItemCard = React.memo(function CatalogItemCard({
             </div>
           )}
         </div>
+      </div>
+
+      <div className="mk-content">
+        <button type="button" className="mk-cardLink" title={item.name} onClick={() => onDetail(item.id)}>
+          <div className="mk-name">{item.name}</div>
+        </button>
+        {item.description?.trim() ? <div className="mk-desc">{item.description}</div> : null}
+
+        <div className="mk-cardFacts">
+          <div className="mk-price">
+            <strong>{item.pricePerDay}</strong>
+            <span className="mk-priceUnit">₽ / сутки</span>
+            {item.basePricePerDay != null && Number(item.basePricePerDay) > priceNum ? (
+              <span className="ml-2 text-xs text-zinc-400 line-through">{item.basePricePerDay} ₽</span>
+            ) : null}
+          </div>
+          <div className="mk-meta">
+            <span className="mk-pill">{typeLabelRu(item.type)}</span>
+            {item.loyalty?.source === "PERSONAL_OFFER" ? (
+              <span className="rounded-full bg-[#6426cf] px-2.5 py-1 text-[11px] font-black text-white">
+                Для вас −{item.loyalty.discountPercent}%
+              </span>
+            ) : null}
+          </div>
+          <span className="mk-available">В наличии: <strong>{available}</strong></span>
+        </div>
+
+
       </div>
     </article>
   );

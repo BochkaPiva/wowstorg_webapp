@@ -194,7 +194,7 @@ describe("React debt: image and navigation identity", () => {
     expect(container.textContent).toBe("ДИ");
   });
 
-  it("fills the catalog thumbnail and recovers from a broken photo when a new one arrives", () => {
+  it("shows the entire catalog photo and recovers from a broken photo when a new one arrives", () => {
     const card = (photo1Key: string) => <CatalogItemCard
       item={{ id: "p", name: "3D ручка", type: "ASSET", pricePerDay: "800", photo1Key,
         availability: { availableNow: 3 }, description: null }}
@@ -202,7 +202,7 @@ describe("React debt: image and navigation identity", () => {
     />;
     render(card("before"));
     const image = query<HTMLImageElement>(".mk-cardPhoto");
-    expect(image.style.objectFit).toBe("cover");
+    expect(image.style.objectFit).toBe("contain");
     act(() => { image.dispatchEvent(new Event("error")); });
     expect(query(".mk-placeholder")).toBeTruthy();
     render(card("after"));

@@ -94,7 +94,15 @@ export const CatalogItemCard = React.memo(function CatalogItemCard({
               loading={eager ? "eager" : "lazy"}
               unoptimized
               className="mk-cardPhoto"
-              style={{ objectFit: "cover" }}
+              style={{ objectFit: "contain" }}
+              onLoad={({ currentTarget: photo }) => {
+                // Extend the outermost pixels into the gutters, keeping the foreground at its original ratio.
+                const { naturalWidth: w, naturalHeight: h, parentElement: frame } = photo;
+                if (!frame || !w || !h) return;
+                const edge = (size: number) => (50 - 47 * size / Math.max(w, h) + 0.2) + "%";
+                frame.style.setProperty("--photo-edge", edge(h) + " " + edge(w));
+                frame.style.setProperty("--photo-backdrop", 'url("' + photo.currentSrc + '")');
+              }}
             />
           ) : illustration ? (
             <Image src={"/playroom/"+illustration+".webp"} alt="Иллюстрация" fill unoptimized style={{objectFit:"contain"}} />
@@ -111,15 +119,7 @@ export const CatalogItemCard = React.memo(function CatalogItemCard({
       </div>
 
       <div className="mk-content">
-        <div className="mk-meta">
-          <span className="mk-pill">{typeLabelRu(item.type)}</span>
-          {item.loyalty?.source === "PERSONAL_OFFER" ? (
-            <span className="rounded-full bg-[#6426cf] px-2.5 py-1 text-[11px] font-black text-white">
-              Для вас −{item.loyalty.discountPercent}%
-            </span>
-          ) : null}
-        </div>
-        <button type="button" className="mk-cardLink" onClick={() => onDetail(item.id)}>
+        <button type="button" className="mk-cardLink" title={item.name} onClick={() => onDetail(item.id)}>
           <div className="mk-name">{item.name}</div>
         </button>
         {item.description?.trim() ? <div className="mk-desc">{item.description}</div> : null}
@@ -130,6 +130,14 @@ export const CatalogItemCard = React.memo(function CatalogItemCard({
             <span className="mk-priceUnit">₽ / сутки</span>
             {item.basePricePerDay != null && Number(item.basePricePerDay) > priceNum ? (
               <span className="ml-2 text-xs text-zinc-400 line-through">{item.basePricePerDay} ₽</span>
+            ) : null}
+          </div>
+          <div className="mk-meta">
+            <span className="mk-pill">{typeLabelRu(item.type)}</span>
+            {item.loyalty?.source === "PERSONAL_OFFER" ? (
+              <span className="rounded-full bg-[#6426cf] px-2.5 py-1 text-[11px] font-black text-white">
+                Для вас −{item.loyalty.discountPercent}%
+              </span>
             ) : null}
           </div>
           <span className="mk-available">В наличии: <strong>{available}</strong></span>
@@ -147,7 +155,7 @@ export const CatalogItemCard = React.memo(function CatalogItemCard({
               disabled={!canAdd}
               title={!canAdd ? "Нет доступных на выбранные даты" : undefined}
             >
-              <span aria-hidden="true">+</span>
+              <span aria-hidden="true">+</span> В корзину
             </button>
           ) : (
             <div className="mk-qty" aria-label="Количество в корзине">

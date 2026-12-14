@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Feature } from "../_ui/Playroom";
 import React from "react";
 import { useJsonResource } from "@/lib/use-json-resource";
 
@@ -52,22 +52,10 @@ export default function AchievementsPage() {
         ) : null}
 
         {isGreenwich ? (
-          <div className="rounded-2xl border border-violet-200 bg-white p-4 shadow-sm">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <div className="text-base font-semibold text-zinc-900">Подробные достижения</div>
-                <div className="mt-1 text-sm text-zinc-600">
-                  Прогресс считается только по закрытым заявкам и рекорду игры.
-                </div>
-              </div>
-              <Link
-                href="/home"
-                className="rounded-lg border border-violet-200 bg-violet-50 px-3 py-1.5 text-sm font-semibold text-violet-800 hover:bg-violet-100"
-              >
-                На главную
-              </Link>
-            </div>
-
+          <div>
+            <h1 className="pr-title">Достижения</h1>
+            <p className="pr-lead">Маленькие победы большой команды.</p>
+            <Feature art="jenga" title="Ваша коллекция" description="Прогресс считается по закрытым заявкам и рекорду игры."/>
             <div className="mt-3 rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-800 inline-flex">
               Непрочитанных уведомлений: {data?.unreadNotifications ?? 0}
             </div>
@@ -82,7 +70,7 @@ export default function AchievementsPage() {
             {!loading && !error ? (
               <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
                 {(data?.cards ?? []).map((card) => (
-                  <div key={card.code} className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+                  <div key={card.code} className="rounded-2xl border border-zinc-200 bg-white p-4">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-2">
                         <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white">

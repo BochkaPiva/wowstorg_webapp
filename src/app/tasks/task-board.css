@@ -2039,3 +2039,21 @@
   .sticker-toggle,
   .sticker-toggle > span { transition: none; }
 }
+
+.pr-taskMobile{display:none}
+.task-board-shell:not(.is-embedded){border:none;border-radius:0;box-shadow:none;background:transparent;padding:0;min-width:0}
+.task-board-shell:not(.is-embedded) .task-board-toolbar{border:0;border-radius:18px;padding:12px;gap:12px;margin-bottom:12px}
+.task-board-shell:not(.is-embedded) .task-board-button{border-radius:12px;min-height:42px}
+.task-board-shell:not(.is-embedded) .task-board-button--primary{background:#663bd1;color:white;border:0}
+.task-board-shell:not(.is-embedded) .task-column{border-radius:20px}
+.task-board-shell:not(.is-embedded) .task-card{border-radius:16px;box-shadow:none}
+@media(max-width:760px){
+ .pr-taskMobile{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-bottom:14px}
+ .task-board-shell:not(.is-embedded) .task-board-toolbar{display:grid;grid-template-columns:minmax(0,1fr);padding:10px}
+ .task-board-shell:not(.is-embedded) .task-board-toolbar__actions{justify-content:space-between;gap:5px}
+ .task-board-shell:not(.is-embedded) .task-board-viewport{padding:0;min-height:0;background:transparent}
+ .task-board-columns>[data-column-view=other],.task-board-columns>[data-column-view=active] .task-column__add{display:none}
+ .task-board-shell:not(.is-embedded) .task-board-columns{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:0;height:auto}
+ .task-board-columns>[data-column-view=active]{width:100%;min-height:0;max-height:none}
+ .task-board-shell.theme-light .task-column[data-column-view=active]{background:white;border:1px solid var(--wow-line);box-shadow:none}
+}

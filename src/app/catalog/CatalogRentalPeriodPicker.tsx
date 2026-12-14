@@ -1,5 +1,7 @@
 "use client";
 
+import { useSheetHost } from "../_ui/Mobile";
+
 import React from "react";
 import { createPortal } from "react-dom";
 import { DayPicker, type DateRange } from "react-day-picker";
@@ -56,6 +58,7 @@ export function CatalogRentalPeriodPicker({
 }) {
   const triggerRef = React.useRef<HTMLDivElement>(null);
   const popRef = React.useRef<HTMLDivElement>(null);
+  const sheetHost = useSheetHost();
   const [open, setOpen] = React.useState(false);
   const [coords, setCoords] = React.useState<{ top: number; left: number; width: number } | null>(null);
   const [draftRange, setDraftRange] = React.useState<DateRange>(() => ({
@@ -96,6 +99,7 @@ export function CatalogRentalPeriodPicker({
     if (!open) return;
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") {
+        e.preventDefault();
         setOpen(false);
         setCoords(null);
       }
@@ -106,7 +110,8 @@ export function CatalogRentalPeriodPicker({
 
   React.useEffect(() => {
     if (!open) return;
-    function onScroll() {
+    function onScroll(event: Event) {
+      if (event.target instanceof Node && popRef.current?.contains(event.target)) return;
       setOpen(false);
       setCoords(null);
     }
@@ -157,7 +162,7 @@ export function CatalogRentalPeriodPicker({
                 <DayPicker
                   mode="range"
                   required={false}
-                  numberOfMonths={2}
+                  numberOfMonths={coords.width < 700 ? 1 : 2}
                   locale={ru}
                   pagedNavigation
                   selected={draftRange}
@@ -173,7 +178,7 @@ export function CatalogRentalPeriodPicker({
               </div>
             </div>
           </div>,
-          document.body,
+          sheetHost ?? document.body,
         )
       : null;
 

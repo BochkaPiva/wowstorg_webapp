@@ -34,9 +34,13 @@ function clickText(text: string) {
   if (!button) throw new Error(`Button not found: ${text}`);
   act(() => button.click());
 }
-function changeSelect(label: string, value: string) {
-  const input = document.querySelector<HTMLSelectElement>(`select[aria-label="${label}"]`)!;
-  act(() => { input.value = value; input.dispatchEvent(new Event("change", { bubbles: true })); });
+function chooseFilter(label: string, name: string) {
+  const trigger = container.querySelector<HTMLButtonElement>(`[role="combobox"][aria-label="${label}"]`)!;
+  vi.spyOn(trigger, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 60, 180, 44));
+  act(() => trigger.click());
+  const option = Array.from(container.querySelectorAll<HTMLElement>('[role="option"]')).find((entry) => entry.textContent === name);
+  expect(option).toBeDefined();
+  act(() => option?.click());
 }
 
 describe("admin list lifecycle", () => {
@@ -106,7 +110,7 @@ describe("admin list lifecycle", () => {
     clickText("Раньше →");
     const old = latest("/api/admin/quality");
     expect(new URL(old.url, "https://test.invalid").searchParams.get("page")).toBe("2");
-    changeSelect("Фильтр по оценке", "3");
+    chooseFilter("Фильтр по оценке", "3 из 5");
     const current = latest("/api/admin/quality");
     const params = new URL(current.url, "https://test.invalid").searchParams;
     expect(params.get("page")).toBe("1");

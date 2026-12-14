@@ -49,6 +49,8 @@ export default function AdminUsersPage() {
   const allowed = state.status === "authenticated" && !forbidden;
   const list = useJsonResource<{ users?: UserRow[] }>(allowed ? "/api/admin/users" : null, "Не удалось загрузить список пользователей");
   const users = list.data?.users ?? [];
+  const [userSearch, setUserSearch] = React.useState("");
+  const filteredUsers = users.filter(user => [user.displayName,user.login].some(text=>text.toLowerCase().includes(userSearch.trim().toLowerCase())));
   const loading = list.loading;
   const [actionError, setError] = React.useState<string | null>(null);
   const error = actionError ?? list.error;
@@ -192,7 +194,9 @@ export default function AdminUsersPage() {
             <ListSkeleton rows={6} />
           ) : (
             <div className="rounded-2xl border border-zinc-200 bg-white overflow-hidden">
-              <table className="w-full text-sm">
+              <div className="p-3"><input className="w-full rounded-xl border border-zinc-200 p-3" type="search" aria-label="Поиск пользователей" placeholder="Имя или логин" value={userSearch} onChange={event=>setUserSearch(event.target.value)} /></div>
+              {!filteredUsers.length && <p className="p-4 text-sm">Пользователи не найдены</p>}
+              <table className="pr-users w-full text-sm">
                 <thead>
                   <tr className="border-b border-zinc-200 bg-zinc-50">
                     <th className="text-left p-3 font-semibold text-zinc-700">ФИО</th>
@@ -204,7 +208,7 @@ export default function AdminUsersPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {users.map((u) => (
+                  {filteredUsers.map((u) => (
                     <tr key={u.id} className={`border-b border-zinc-100 ${!u.isActive ? "bg-zinc-50 opacity-75" : ""}`}>
                       <td className="p-3 font-medium text-zinc-900">{u.displayName}</td>
                       <td className="p-3 text-zinc-600">{u.login}</td>

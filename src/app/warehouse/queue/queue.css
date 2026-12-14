@@ -67,19 +67,11 @@
   padding: 12px;
 }
 
-.queue-filters select,
 .queue-search {
-  min-height: 42px;
+  min-height: 44px;
   border: 1px solid var(--wow-line);
   border-radius: 8px;
   background: #fff;
-}
-
-.queue-filters select {
-  padding: 0 34px 0 11px;
-  color: var(--wow-ink);
-  font-size: 0.8rem;
-  font-weight: 570;
 }
 
 .queue-search {
@@ -89,9 +81,11 @@
   padding: 0 12px;
 }
 
-.queue-search > span {
+.queue-search:focus-within { border-color: #8057ae; }
+
+.queue-search > svg {
+  flex: none;
   color: var(--wow-muted);
-  font-size: 1.2rem;
 }
 
 .queue-search input {
@@ -105,7 +99,7 @@
 }
 
 .queue-filterToggle {
-  min-height: 42px;
+  min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--wow-line);
   border-radius: 8px;
@@ -653,15 +647,10 @@
 
 .queue-empty {
   display: grid;
-  gap: 4px;
-  place-items: center;
+  place-content: center;
   min-height: 130px;
   color: var(--wow-muted);
   text-align: center;
-}
-
-.queue-empty strong {
-  color: var(--wow-ink);
 }
 
 .queue-skeleton {

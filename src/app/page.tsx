@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
+import { Wordmark } from "./_ui/Playroom";
 import { useAuth } from "@/app/providers";
 
 export default function Home() {
@@ -15,8 +16,10 @@ export default function Home() {
   }, [router, state.status]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans">
-      <div className="text-sm text-zinc-600">Загрузка…</div>
-    </div>
+    <main className="pr-launch" role="status">
+      <Wordmark />
+      <span>Проверяем сессию</span>
+      <i aria-hidden="true" />
+    </main>
   );
 }

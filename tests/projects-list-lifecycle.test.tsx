@@ -84,7 +84,7 @@ describe("projects list lifecycle", () => {
     expect(JSON.parse(mutation.init!.body as string)).toEqual({ status: "COMPLETED", archive: true, archiveNote: null });
     await respond(mutation, { ok: true }); render();
     expect(container.textContent).not.toContain("Archive me");
-    expect(container.textContent).toContain("Пока нет проектов");
+    expect(container.textContent).toContain("Пока нет активных проектов");
     expect(flights.filter(f => f.init?.method)).toHaveLength(1);
   });
 });

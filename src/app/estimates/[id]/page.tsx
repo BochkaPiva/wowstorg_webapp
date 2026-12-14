@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { Sheet } from "@/app/_ui/Mobile";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useParams, useRouter } from "next/navigation";
@@ -100,15 +100,6 @@ export default function StandaloneEstimatePage() {
       });
   }, [load]);
 
-  React.useEffect(() => {
-    if (!convertOpen) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !busy) setConvertOpen(false);
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [busy, convertOpen]);
-
   async function saveTitle() {
     if (!estimate || estimate.convertedAt || titleSaving) return;
     const title = titleDraft.trim();
@@ -179,10 +170,6 @@ export default function StandaloneEstimatePage() {
       ) : estimate ? (
         <main className="standalone-estimate-page">
           <section className="standalone-estimate-hero">
-            <div className="standalone-estimate-hero__mascot" aria-hidden="true">
-              <span>Считаем точно!</span>
-              <Image src="/project-mascot-v2.png" alt="" width={768} height={512} priority />
-            </div>
             <div className="standalone-estimate-hero__surface">
               <div className="standalone-estimate-hero__primary">
                 <div className="standalone-estimate-hero__crumbs">
@@ -234,19 +221,19 @@ export default function StandaloneEstimatePage() {
 
               <div className="standalone-estimate-hero__actions">
                 {estimate.convertedProjectId ? (
-                  <Link href={`/projects/${estimate.convertedProjectId}`}>
-                    Открыть проект <span aria-hidden>→</span>
+                  <Link className="pr-primary" href={`/projects/${estimate.convertedProjectId}`}>
+                    Открыть проект
                   </Link>
                 ) : (
-                  <button type="button" onClick={() => setConvertOpen(true)}>
-                    Превратить в проект <span aria-hidden>→</span>
+                  <button className="pr-primary" type="button" onClick={() => setConvertOpen(true)}>
+                    Превратить в проект
                   </button>
                 )}
               </div>
             </div>
           </section>
 
-          {error ? (
+          {error && !convertOpen ? (
             <div className="standalone-estimate-alert" role="alert">
               <span>{error}</span>
               <button type="button" onClick={() => setError(null)} aria-label="Закрыть сообщение">×</button>
@@ -279,26 +266,9 @@ export default function StandaloneEstimatePage() {
           </section>
 
           {convertOpen ? (
-            <div
-              className="standalone-estimate-convert"
-              onMouseDown={() => !busy && setConvertOpen(false)}
-              role="presentation"
-            >
-              <form
-                onSubmit={convert}
-                onMouseDown={(event) => event.stopPropagation()}
-                className="standalone-estimate-convert__dialog"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="standalone-estimate-convert-title"
-              >
-                <div className="standalone-estimate-convert__head">
-                  <div>
-                    <span>Следующий этап</span>
-                    <h2 id="standalone-estimate-convert-title">Создать проект</h2>
-                  </div>
-                  <button type="button" disabled={busy} onClick={() => setConvertOpen(false)} aria-label="Закрыть">×</button>
-                </div>
+            <Sheet title="Создать проект" onClose={() => { if (!busy) setConvertOpen(false); }}>
+              <form onSubmit={convert} aria-busy={busy}>
+                {error && <p className="standalone-estimate-alert" role="alert">{error}</p>}
                 <p className="standalone-estimate-convert__copy">
                   Версии, разделы, строки, расходы и финансовые настройки перейдут в новый проект без повторного ввода.
                 </p>
@@ -343,7 +313,7 @@ export default function StandaloneEstimatePage() {
                   </button>
                 </div>
               </form>
-            </div>
+            </Sheet>
           ) : null}
         </main>
       ) : null}

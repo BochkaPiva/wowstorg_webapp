@@ -2,13 +2,16 @@
 
 import React from "react";
 import { createPortal } from "react-dom";
-import Image from "next/image";
+import { Sheet } from "../_ui/Mobile";
+import { CategoryRail } from "./CategoryRail";
+import { Icon } from "../_ui/Playroom";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useClientReady } from "@/lib/use-client-ready";
 import { useJsonResource } from "@/lib/use-json-resource";
 
 import { AppShell } from "@/app/_ui/AppShell";
+import { SearchIcon } from "@/app/_ui/SearchIcon";
 import { LoadingRegion, Skeleton } from "@/app/_ui/Skeleton";
 import { CartRelatedSuggestions } from "@/app/cart/CartRelatedSuggestions";
 import { useAuth } from "@/app/providers";
@@ -76,7 +79,6 @@ function CatalogGridSkeleton() {
       {Array.from({ length: 10 }, (_, index) => (
         <article className="mk-card mk-cardSkeleton" key={index}>
           <div className="mk-cardInner">
-            <Skeleton className="mk-cardSkeleton__number" />
             <Skeleton className="mk-box mk-cardSkeleton__media" />
           </div>
           <div className="mk-content">
@@ -231,6 +233,8 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
     initialDates.rentalEndPartOfDay,
   );
   const [showFloatingCart, setShowFloatingCart] = React.useState(false);
+  const [periodOpen,setPeriodOpen] = React.useState(false);
+  const [showFilters,setShowFilters] = React.useState(false);
   const [miniCartOpen, setMiniCartOpen] = React.useState(false);
   const [cartFeedback, setCartFeedback] = React.useState<{
     key: number;
@@ -840,28 +844,9 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
         <div className="mk-head">
           <div className="mk-headIntro">
             <div className="mk-headCopy">
-              <div className="mk-headKicker">
-                {isProjectDemoCatalog ? "Предварительный расчёт" : "Каталог оборудования"}
-              </div>
-              <div className="mk-title">
-                {isQuickSupplement
-                  ? "Дополнить текущую выдачу"
-                  : isProjectDemoCatalog
-                    ? "Соберите предварительную смету"
-                    : "Подберите реквизит"}
-              </div>
-              <div className="mk-subtitle">
-                {isQuickSupplement
-                  ? "Выберите дополнительные позиции — даты и заказчик уже привязаны к основной заявке."
-                  : isProjectDemoCatalog
-                    ? "Добавьте позиции без резерва склада. Подборка сохранится в черновике проекта."
-                    : isProjectCatalog
-                      ? "Подберите комплект и период аренды — заказчик будет взят из проекта."
-                      : "Подберите комплект и период аренды — склад проверит доступность и подготовит смету."}
-              </div>
-            </div>
-            <div className="mk-headDino" aria-hidden="true">
-              <Image src="/brand/dino-catalog.webp" alt="" fill sizes="(max-width: 1100px) 220px, 290px" priority className="mk-headDinoImage" />
+              <h1 className="pr-title">
+                {isQuickSupplement ? "Дополнить текущую выдачу" : isProjectDemoCatalog ? "Соберите предварительную смету" : <>Что нужно<br />для <span>праздника?</span></>}
+              </h1>
             </div>
             <Link
               href={cartHref}
@@ -887,12 +872,15 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
             </Link>
           </div>
 
-          <div className="mk-headOperations">
+          {!isQuickSupplement && !isProjectDemoCatalog && <button type="button" className="pr-period" aria-expanded={periodOpen} onClick={()=>setPeriodOpen(true)}>
+            <Icon name="calendar" size={17} />{formatDateRu(startDate)}{endDate && endDate !== startDate ? " – " + formatDateRu(endDate) : ""}<Icon name="down" size={16} />
+          </button>}
+
           {!isQuickSupplement && !isProjectDemoCatalog ? (
-            <>
+            <Sheet title="Период аренды" open={periodOpen} done="Готово" onClose={()=>{ setPeriodOpen(false); setCatalogDateHelpOpen(false); }}>
+              <div className="mk-headOperations">
               <div className="mk-dateSectionIntro">
                 <div className="mk-dateSectionCopy">
-                  <h2>Даты аренды</h2>
                   <p>{isGreenwich ? "Укажите период и срок подготовки." : "Цена и доступность пересчитаются сразу."}</p>
                 </div>
                 <div className="mk-catalogDateSummary">
@@ -904,7 +892,7 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
                     type="button"
                     className="mk-dateHelpBtn"
                     aria-label="Подробнее — как считаются даты аренды"
-                    onClick={() => setCatalogDateHelpOpen(true)}
+                    aria-expanded={catalogDateHelpOpen} onClick={() => setCatalogDateHelpOpen(!catalogDateHelpOpen)}
                   >
                     ?
                   </button>
@@ -936,42 +924,11 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
                   ) : null}
                 </div>
               </div>
-              {catalogDateHelpOpen && typeof document !== "undefined"
-                ? createPortal(
-                    <div
-                      className="mk-modalOverlay mk-modalOverlay--dateHelp"
-                      onMouseDown={() => setCatalogDateHelpOpen(false)}
-                      role="dialog"
-                      aria-modal="true"
-                      aria-labelledby="catalog-date-help-title"
-                    >
-                      <div className="mk-modal mk-dateHelpModal" onMouseDown={(e) => e.stopPropagation()}>
-                        <div className="mk-dateHelpModal-body">
-                          <div className="mk-modalTop mk-dateHelpModal-head">
-                            <h2 id="catalog-date-help-title" className="mk-dateHelpModal-title">
-                              Как считается период
-                            </h2>
-                            <button
-                              type="button"
-                              className="mk-close"
-                              aria-label="Закрыть"
-                              onClick={() => setCatalogDateHelpOpen(false)}
-                            >
-                              ✕
-                            </button>
-                          </div>
-                          <div className="mk-dateHelpModal-prose">
-                            {catalogDateHelpParagraphs(startDate !== endDate, isGreenwich).map((text, idx) => (
-                              <p key={idx}>{text}</p>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    </div>,
-                    document.body,
-                  )
-                : null}
-            </>
+              {catalogDateHelpOpen && <div className="mk-dateHelpModal-prose">
+                {catalogDateHelpParagraphs(startDate !== endDate, isGreenwich).map((text, idx) => <p key={idx}>{text}</p>)}
+              </div>}
+              </div>
+            </Sheet>
           ) : isQuickSupplement ? (
             <div className="mk-subtitle">
               Период: <strong>{formatDateRu(startDate)}</strong> — <strong>{formatDateRu(endDate)}</strong>
@@ -988,12 +945,14 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
               </div>
             </div>
           )}
-          </div>
 
           <div className="mk-catalogNav">
           <div className="mk-toolbar">
             <div className="mk-searchWrap">
+              <SearchIcon />
               <input
+                type="search"
+                aria-label="Поиск по каталогу"
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
@@ -1018,73 +977,30 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
             </div>
           </div>
 
-          <div className="mk-tabs" role="tablist" aria-label="Разделы каталога">
-            <button
-              role="tab"
-              aria-selected={activeTab === "positions"}
-              className={["mk-tab", activeTab === "positions" ? "mk-tabActive" : ""].join(" ")}
-              onClick={() => {
-                setActiveTab("positions");
-                setCurrentPage(1);
-              }}
-            >
-              Позиции
-            </button>
-            <button
-              role="tab"
-              aria-selected={activeTab === "categories"}
-              className={["mk-tab", activeTab === "categories" ? "mk-tabActive" : ""].join(" ")}
-              onClick={() => {
-                setActiveTab("categories");
-                setCurrentPage(1);
-              }}
-            >
-              Категории
-            </button>
-            <button
-              role="tab"
-              aria-selected={activeTab === "kits"}
-              className={["mk-tab", activeTab === "kits" ? "mk-tabActive" : ""].join(" ")}
-              onClick={() => {
-                setActiveTab("kits");
-                setCurrentPage(1);
-              }}
-            >
-              Пакеты
-            </button>
+          <button type="button" className="pr-filters" aria-label="Настроить каталог" aria-expanded={showFilters} onClick={()=>setShowFilters(!showFilters)}><Icon name="filter"/></button>
           </div>
+          {showFilters && <Sheet title="Фильтры" done="Показать реквизит" onClose={()=>setShowFilters(false)}>
+            <div className="pr-tabs">
+              {(["positions","kits"] as const).map((tab,i)=><button type="button" key={tab} aria-pressed={tab===activeTab} onClick={()=>{
+                setActiveTab(tab); setCategoryId(null); setCurrentPage(1);
+              }}>{["Все позиции","Пакеты"][i]}</button>)}
+            </div>
+            {categories.length>0 && <div className="pr-categoryOptions">
+              {categories.map(category=><button key={category.id} type="button" aria-pressed={activeTab==="categories" && categoryId===category.id}
+                onClick={()=>{setCategoryId(category.id);setActiveTab("categories");setCurrentPage(1);}}>
+                  {category.name}{activeTab==="categories" && categoryId===category.id && <Icon name="check"/>}
+              </button>)}
+            </div>}
+            <button type="button" onClick={()=>{setCategoryId(null);setActiveTab("positions");setCurrentPage(1);setQuery("");}}>Сбросить фильтры</button>
+          </Sheet>}
+          <CategoryRail categories={categories} value={activeTab==="kits"?null:categoryId??""} onChange={id=>{
+            setCategoryId(id); setActiveTab(id ? "categories":"kits"); setCurrentPage(1);
+          }}/>
+          <div className="pr-results">
+            <h2 className="pr-sub">{activeTab==="kits" ? "Готовые пакеты" : categories.find(c=>c.id===categoryId)?.name ?? "Весь реквизит"}</h2>
+            <button type="button" onClick={()=>{setCategoryId(null);setActiveTab("positions");setCurrentPage(1);setQuery("");}}>Все позиции <Icon name="arrow" size={16}/></button>
           </div>
-
-          {activeTab !== "kits" && categories.length ? (
-            <div className="mk-categoryBar">
-            <div className="mk-chipRow" aria-label="Категории">
-              <button
-                className={["mk-chip", !categoryId ? "mk-chipActive" : ""].join(" ")}
-                onClick={() => {
-                  setCategoryId(null);
-                  setActiveTab("positions");
-                  setCurrentPage(1);
-                }}
-              >
-                Весь реквизит
-              </button>
-              {categories.map((c) => (
-                <button
-                  key={c.id}
-                  className={["mk-chip", categoryId === c.id ? "mk-chipActive" : ""].join(" ")}
-                  onClick={() => {
-                    setCategoryId(c.id);
-                    setActiveTab("categories");
-                    setCurrentPage(1);
-                  }}
-                >
-                  {c.name}
-                </button>
-              ))}
-            </div>
-            {pagination ? <span className="mk-catalogCount">{pagination.total} позиций</span> : null}
-            </div>
-          ) : null}
+          {pagination && <span className="pr-count">{pagination.total} позиций</span>}
         </div>
 
         {catalogRelatedSuggestions}
@@ -1113,11 +1029,10 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
           ) : (
             <>
               <div className="mk-grid" aria-busy={loading || undefined}>
-                {items.map((it, index) => (
+                {items.map((it) => (
                   <CatalogItemCard
                     key={it.id}
                     item={it}
-                    displayIndex={(currentPage - 1) * CATALOG_PAGE_SIZE + index + 1}
                     qtyInCart={qtyByItemId[it.id] ?? 0}
                     onDetail={openDetail}
                     onAdd={handleCardAdd}
@@ -1142,11 +1057,10 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
           ) : (
             <>
               <div className="mk-grid" aria-busy={loading || undefined}>
-                {items.map((it, index) => (
+                {items.map((it) => (
                   <CatalogItemCard
                     key={it.id}
                     item={it}
-                    displayIndex={(currentPage - 1) * CATALOG_PAGE_SIZE + index + 1}
                     qtyInCart={qtyByItemId[it.id] ?? 0}
                     onDetail={openDetail}
                     onAdd={handleCardAdd}
@@ -1205,7 +1119,7 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
         ) : null}
       </section>
 
-      {cartTotalQty > 0 && showFloatingCart && typeof document !== "undefined"
+      {cartTotalQty > 0 && showFloatingCart && !miniCartOpen && typeof document !== "undefined"
         ? createPortal(
             <button
               type="button"
@@ -1237,7 +1151,7 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
               role="status"
               aria-live="polite"
             >
-              {cartFeedback.itemId ? (
+              {cartFeedback.itemId && itemLookup.get(cartFeedback.itemId)?.photo1Key ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={`/api/inventory/positions/${cartFeedback.itemId}/photo?w=96`} alt="" />
               ) : (

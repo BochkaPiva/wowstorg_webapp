@@ -5,7 +5,6 @@
 .headerActions button { gap:8px; }
 .toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:12px; padding:16px; border:1px solid #dcd9e0; border-radius:14px; background:#fff; }
 .search { display:flex; align-items:center; gap:10px; flex:1 1 260px; min-width:0; height:44px; padding:0 4px 0 12px; border:1px solid #d8d4de; border-radius:10px; color:#68636d; }
-.search:focus-within { border-color:#7130c5; }
 .search input { width:100%; min-width:0; background:transparent; border:0; outline:0; font-size:14px; color:#242126; }
 .search input::placeholder { color:#68636d; }
 .search button { display:grid; place-items:center; flex-shrink:0; padding:8px; min-height:36px; min-width:36px; border-radius:7px; }
@@ -13,8 +12,7 @@
 .segments { display:flex; padding:3px; gap:2px; background:#f4f2f6; border-radius:10px; }
 .segments button { border-radius:7px; padding:10px 12px; font-size:13px; font-weight:650; color:#68636d; min-height:38px; }
 .segments button[aria-pressed=true] { background:#eee7ff; color:#5e20bb; }
-.sort { display:grid; gap:2px; color:#68636d; font-size:11px; font-weight:600; }
-.sort select { font-size:13px; min-height:28px; max-width:210px; background:transparent; border:0; color:#342d3c; cursor:pointer; }
+.sort { flex: 0 1 170px; }
 .inactive { flex:0 0 auto; }
 .inactive :global(.ui-toggle) { gap:10px; min-height:44px; padding:0; background:transparent; }
 .inactive :global(.ui-toggle-label) { font-size:13px; }

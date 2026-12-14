@@ -7,6 +7,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import React from "react";
 
 import { AppShell } from "@/app/_ui/AppShell";
+import { FilterSelect } from "@/app/_ui/FilterSelect";
+import { SearchIcon } from "@/app/_ui/SearchIcon";
 import { SectionHeader } from "@/app/_ui/SectionHeader";
 import { OrderStatusStepper, type OrderStatus } from "@/app/_ui/OrderStatusStepper";
 import { useAuth } from "@/app/providers";
@@ -195,6 +197,8 @@ function WarehouseQueueContent() {
   const [statusSet, setStatusSet] = React.useState(() => parseStatusSet(searchParams.get("status")));
   const [archiveStatus, setArchiveStatus] = React.useState(() => searchParams.get("status") || "all");
   const [filtersOpen, setFiltersOpen] = React.useState(false);
+  const hasFilters = Boolean(qDebounced.trim()) || source !== "all"
+    || (tab === "archive" ? archiveStatus !== "all" : statusSet.size !== STATUS_OPTIONS.length);
 
   React.useEffect(() => {
     const timer = window.setTimeout(() => setQDebounced(qInput), 240);
@@ -473,27 +477,21 @@ function WarehouseQueueContent() {
             }>
 
             <div className="queue-filters">
-              <label className="queue-search">
-                <span aria-hidden="true">⌕</span>
+              <label className="queue-search ui-search-field">
+                <SearchIcon />
                 <input type="search" value={qInput} onChange={(event) => setQInput(event.target.value)} placeholder="Клиент, сотрудник или ID" aria-label="Поиск заявок" />
               </label>
-              <select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Сортировка">
-                {(tab === "archive" ? ARCHIVE_SORT_OPTIONS : ACTIVE_SORT_OPTIONS).map((option) => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
-                ))}
-              </select>
-              <select value={source} onChange={(event) => setSource(event.target.value)} aria-label="Источник">
-                {SOURCE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-              </select>
+              <FilterSelect value={sort} onChange={setSort} label="Сортировка" options={tab === "archive" ? ARCHIVE_SORT_OPTIONS : ACTIVE_SORT_OPTIONS} />
+              <FilterSelect value={source} onChange={setSource} label="Источник" options={SOURCE_OPTIONS} />
               {tab === "archive" ? (
-                <select value={archiveStatus} onChange={(event) => setArchiveStatus(event.target.value)} aria-label="Статус">
-                  <option value="all">Все статусы</option>
-                  <option value="CLOSED">Закрытые</option>
-                  <option value="CANCELLED">Отменённые</option>
-                </select>
+                <FilterSelect value={archiveStatus} onChange={setArchiveStatus} label="Статус" options={[
+                  { value: "all", label: "Все статусы" },
+                  { value: "CLOSED", label: "Закрытые" },
+                  { value: "CANCELLED", label: "Отменённые" },
+                ]} />
               ) : (
                 <button type="button" className="queue-filterToggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((current) => !current)}>
-                  Статусы <span>{statusSet.size}/{STATUS_OPTIONS.length}</span>
+                  Статусы {statusSet.size !== STATUS_OPTIONS.length ? <span>{statusSet.size}/{STATUS_OPTIONS.length}</span> : null}
                 </button>
               )}
             </div>
@@ -514,7 +512,18 @@ function WarehouseQueueContent() {
           {loading ? (
             <div className="queue-skeleton" aria-label="Загрузка заявок">{Array.from({ length: 4 }, (_, index) => <span key={index} />)}</div>
           ) : !loadError && !orders.length ? (
-            <div className="queue-empty"><strong>Заявок не найдено</strong><span>Измените поиск или фильтры.</span></div>
+            <div className="ui-list-empty">
+              <strong>{hasFilters ? "Заявки не найдены" : tab === "archive" ? "В архиве пока нет заявок" : "Пока нет активных заявок"}</strong>
+              {hasFilters ? (
+                <button type="button" onClick={() => {
+                  setQInput("");
+                  setQDebounced("");
+                  setSource("all");
+                  if (tab === "archive") setArchiveStatus("all");
+                  else setStatusSet(new Set(STATUS_OPTIONS.map((option) => option.value)));
+                }}>Сбросить фильтры</button>
+              ) : null}
+            </div>
           ) : (
             <div className="queue-list">
               {grouped.map(({ root, children }) => (

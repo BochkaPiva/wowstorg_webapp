@@ -1,5 +1,7 @@
 "use client";
 
+import { useSheetHost } from "../_ui/Mobile";
+
 import React from "react";
 import { createPortal } from "react-dom";
 import { DayPicker } from "react-day-picker";
@@ -48,6 +50,7 @@ export function CatalogDateField({
   const calBtnRef = React.useRef<HTMLButtonElement | null>(null);
   const popoverRef = React.useRef<HTMLDivElement | null>(null);
 
+  const sheetHost = useSheetHost();
   const [text, setText] = React.useState(() => formatDateRu(value));
   const [textSource, setTextSource] = React.useState(value);
   const [showHint, setShowHint] = React.useState(false);
@@ -94,7 +97,8 @@ export function CatalogDateField({
 
   React.useEffect(() => {
     if (!open) return;
-    const onScroll = () => {
+    const onScroll = (event: Event) => {
+      if (event.target instanceof Node && popoverRef.current?.contains(event.target)) return;
       setOpen(false);
       setCoords(null);
     };
@@ -106,6 +110,7 @@ export function CatalogDateField({
     if (!open) return;
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") {
+        e.preventDefault();
         setOpen(false);
         setCoords(null);
       }
@@ -194,7 +199,7 @@ export function CatalogDateField({
               }}
             />
           </div>,
-          document.body,
+          sheetHost ?? document.body,
         )
       : null;
 

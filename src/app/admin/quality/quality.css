@@ -25,10 +25,10 @@
 .quality-journal h2 { font-size: 1.15rem; font-weight: 900; color: #18181b; }
 .quality-journal header p { margin-top: .2rem; color: #71717a; font-size: .74rem; }
 .quality-filters { display: flex; flex-wrap: wrap; gap: .5rem; }
-.quality-filters input, .quality-filters select { min-height: 2.65rem; border: 1px solid #d4d4d8; border-radius: 9px; background: #fff; padding: .55rem .75rem; color: #27272a; font-size: .78rem; font-weight: 700; }
+.quality-filters input { min-height: 44px; border: 1px solid #d4d4d8; border-radius: 8px; background: #fff; padding: .55rem .75rem; color: #27272a; font-size: .78rem; font-weight: 600; }
 .quality-filters input { width: min(18rem, 70vw); }
 .quality-filters input::placeholder { color: #52525b; }
-.quality-filters input:focus, .quality-filters select:focus { border-color: #7c3aed; outline: 3px solid #ede9fe; }
+.quality-filters input:focus { border-color: #8057ae; outline: 2px solid #e9def6; outline-offset: 0; }
 .quality-list article { display: grid; grid-template-columns: 9rem minmax(15rem, 1fr) minmax(10rem, .35fr); gap: 1rem; align-items: start; padding: 1rem 1.2rem; border-bottom: 1px solid #eeeeef; }
 .quality-list article.needs-attention { background: #fff8f1; }
 .quality-list__rating time { display: block; margin-top: .35rem; color: #71717a; font-size: .68rem; }

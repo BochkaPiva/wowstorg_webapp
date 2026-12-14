@@ -8,7 +8,7 @@ import { SectionHeader } from "@/app/_ui/SectionHeader";
 vi.mock("next/image", () => ({ default: ({ src, alt }: { src: string; alt: string }) => React.createElement("img", { src, alt }) }));
 
 describe("shared operational header", () => {
-  it("preserves controls and truthful zero metrics while using decorative thematic art", () => {
+  it("preserves controls and truthful zero metrics without loading legacy banner art", () => {
     const html = renderToStaticMarkup(React.createElement(SectionHeader, {
       title: "Рабочая очередь", description: "Рабочие данные", mascot: "work",
       metrics: [{ value: 0, label: "проектов в выборке" }],
@@ -16,9 +16,8 @@ describe("shared operational header", () => {
       tabs: React.createElement("div", { role: "tablist" }, React.createElement("button", { role: "tab", "aria-selected": true }, "Активные")),
     }, React.createElement("input", { "aria-label": "Поиск" })));
     expect(html).toContain("<h1>Рабочая очередь</h1>");
-    expect(html).toContain("/brand/headers/dino-work.webp");
-    expect(html).toContain('alt=""');
-    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain('data-pr-heading="work"');
+    expect(html).not.toContain("<img");
     expect(html).toContain("<strong>0</strong>проектов в выборке");
     expect(html).toContain('aria-selected="true"');
     expect(html.indexOf('aria-label="Поиск"')).toBeGreaterThan(html.indexOf("</h1>"));

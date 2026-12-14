@@ -3,7 +3,6 @@
 import "@/app/catalog/catalog.css";
 import "react-day-picker/style.css";
 import Link from "next/link";
-import Image from "next/image";
 import dynamic from "next/dynamic";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import React from "react";
@@ -1512,27 +1511,8 @@ export default function ProjectDetailPage() {
             </div>
           ) : null}
 
-          <header className="project-detail-hero" aria-labelledby="project-detail-title">
-            <div className="project-detail-hero__mascot" aria-hidden="true">
-              <span>Держим курс!</span>
-              <Image
-                src="/project-mascot-v2.png"
-                alt=""
-                width={768}
-                height={512}
-                priority
-              />
-            </div>
-            <div className="project-detail-hero__surface">
-              <div className="project-detail-hero__primary min-w-0">
-                <div className="project-detail-hero__crumbs">
-                  <span className="truncate">{project.customer?.name ?? project.leadCustomerName ?? "Заказчик не указан"}</span>
-                  <span aria-hidden className="project-detail-hero__crumb-separator">/</span>
-                  <span className="shrink-0">{project.members.length} участн.</span>
-                </div>
-                <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                  <div className="min-w-0">
-                    <h1 id="project-detail-title">
+          <header className="pr-projectHead" aria-labelledby="project-detail-title">
+            <h1 id="project-detail-title">
                     {editingField === "title" && !readOnly ? (
                       <input
                         value={title}
@@ -1574,7 +1554,20 @@ export default function ProjectDetailPage() {
                         {project.title}
                       </button>
                     )}
-                    </h1>
+            </h1>
+            <p className="pr-lead">
+              {project.customer?.name ?? project.leadCustomerName ?? "Заказчик не указан"} · ответственный {project.owner.displayName}
+            </p>
+            <details className="pr-projectDetails">
+              <summary className="pr-feature pr-cubes">
+                <strong>{project.eventStartDate && project.eventStartDate===project.eventEndDate ? fmtDate(project.eventStartDate)
+                  : project.eventStartDate || project.eventEndDate ? formatProjectDateRange(project.eventStartDate,project.eventEndDate)
+                  : "Дата не назначена"}</strong>
+                <span className="pr-projectStage">{PROJECT_STATUS_LABEL[project.status]} · {PROJECT_BALL_LABEL[project.ball]}</span>
+                <span>Детали проекта</span>
+              </summary>
+              <div className="project-detail-hero__surface">
+                <div className="project-detail-hero__primary min-w-0">
                     <div className="project-detail-hero__states">
                       <button
                         type="button"
@@ -1609,11 +1602,8 @@ export default function ProjectDetailPage() {
                         }}
                       />
                     ) : null}
-                  </div>
-                </div>
-
                 <div className="project-detail-hero__meta">
-                  <span className="project-detail-hero__meta-item"><span>Ответственный</span><strong>{project.owner.displayName}</strong></span>
+                  <span className="project-detail-hero__meta-item"><strong>{project.members.length}</strong><span>участн.</span></span>
                   <ProjectEventDatePicker
                     startDate={project.eventStartDate ?? ""}
                     endDate={project.eventEndDate ?? ""}
@@ -1661,7 +1651,7 @@ export default function ProjectDetailPage() {
                   className={`project-detail-hero__catalog ${readOnly ? "pointer-events-none opacity-50" : ""}`}
                   aria-disabled={readOnly}
                 >
-                  Каталог → реквизит
+                  Добавить реквизит
                 </Link>
                 {!readOnly ? (
                   <details
@@ -1713,6 +1703,7 @@ export default function ProjectDetailPage() {
                 </div>
               ) : null}
             </div>
+            </details>
           </header>
 
           {!isWorkspaceV2 ? (

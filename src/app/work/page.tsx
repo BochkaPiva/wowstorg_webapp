@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import React from "react";
 
 import { AppShell } from "@/app/_ui/AppShell";
+import { FilterSelect } from "@/app/_ui/FilterSelect";
+import { SearchIcon } from "@/app/_ui/SearchIcon";
 import {
   OrderStatusStepper,
   orderStatusLabelRu,
@@ -20,6 +22,7 @@ import { useLocalStorageText } from "@/lib/use-local-storage-text";
 import { withDetailReturn } from "@/lib/detail-return";
 import { PROJECT_WIDGET_REGISTRY } from "@/lib/projects/project-widget-registry";
 import { WORK_CREATE, workCreateBody, workCreatedHref, type WorkCreateKind } from "@/lib/work-create";
+import { Icon, Tile } from "../_ui/Playroom";
 import { WorkQueueHeader } from "./WorkQueueHeader";
 import { WorkCreateDialog } from "./WorkCreateDialog";
 
@@ -521,6 +524,7 @@ export default function WorkQueuePage() {
   const forbidden = state.status === "authenticated" && state.user.role !== "WOWSTORG";
   const [actionError, setError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
+  const [filtersOpen, setFiltersOpen] = React.useState(false);
   const [view, setView] = React.useState<(typeof VIEW_OPTIONS)[number]["value"]>("attention");
   const [queryInput, setQueryInput] = React.useState("");
   const [query, setQuery] = React.useState("");
@@ -846,25 +850,32 @@ export default function WorkQueuePage() {
       ) : (
         <div className="work-page">
           <WorkQueueHeader onCreate={kind => { setCreateError(null); setCreateKind(kind); }}
-            metrics={payload && !loading && !error ? [{ label: "проектов в выборке", value: payload.meta.projects }, { label: "заявок", value: payload.meta.standaloneOrders }, { label: "расчётов", value: payload.meta.estimates }] : undefined}
-            tabs={
-              <div className="work-presets" role="tablist" aria-label="Быстрые представления">
-                {VIEW_OPTIONS.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="tab"
-                    aria-selected={view === option.value}
-                    data-active={view === option.value || undefined}
-                    onClick={() => setView(option.value)}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            } />
+            metrics={payload && !loading && !error ? [{ label: "проектов в выборке", value: payload.meta.projects }, { label: "заявок", value: payload.meta.standaloneOrders }, { label: "расчётов", value: payload.meta.estimates }] : undefined} />
 
           <section className="work-controls" aria-label="Фильтры рабочей очереди">
+            <div className="pr-workSearch">
+              <label className="work-search ui-search-field">
+                <SearchIcon />
+                <span className="sr-only">Поиск</span>
+                <input
+                  type="search"
+                  value={queryInput}
+                  onChange={(event) => setQueryInput(event.target.value)}
+                  placeholder="Найти клиента, проект или заявку"
+                />
+              </label>
+              <button type="button" aria-label="Фильтры" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(!filtersOpen)}
+                data-active={kind!=="all" || phase!=="all" || sort!=="priority" || undefined}><Icon name="filter"/></button>
+            </div>
+            <div className="work-presets pr-tabs" role="group" aria-label="Виды очереди">
+              {VIEW_OPTIONS.map((option) => (
+                <button key={option.value} type="button" aria-pressed={view === option.value}
+                  hidden={!filtersOpen && view !== option.value && ["month","undated","all"].includes(option.value)}
+                  onClick={() => setView(option.value)}>
+                  {option.value==="attention" ? "Активные" : option.label}{option.value==="estimates" && view==="estimates" && payload && !loading && !error ? " · "+payload.meta.estimates : null}
+                </button>
+              ))}
+            </div>
             {savedViews.length ? (
               <div className="work-savedViews">
                 <span>Сохранённые виды</span>
@@ -883,47 +894,23 @@ export default function WorkQueuePage() {
               </div>
             ) : null}
 
-            <div className="work-filters">
-              <label className="work-search">
-                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                  <circle cx="8.8" cy="8.8" r="5.3" stroke="currentColor" strokeWidth="1.5" />
-                  <path d="m12.7 12.7 3.8 3.8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
-                <span className="sr-only">Поиск</span>
-                <input
-                  type="search"
-                  value={queryInput}
-                  onChange={(event) => setQueryInput(event.target.value)}
-                  placeholder="Найти клиента, проект или заявку"
-                />
-              </label>
-              <label>
-                <span>Тип</span>
-                <select value={kind} onChange={(event) => setKind(event.target.value as typeof kind)}>
-                  <option value="all">Вся работа</option>
-                  <option value="project">Проекты</option>
-                  <option value="order">Заявки</option>
-                  <option value="estimate">Расчёты</option>
-                </select>
-              </label>
-              <label>
-                <span>Этап</span>
-                <select value={phase} onChange={(event) => setPhase(event.target.value as typeof phase)}>
-                  <option value="all">Все этапы</option>
-                  {(Object.keys(PHASE_LABEL) as Phase[]).map((value) => (
-                    <option key={value} value={value}>{PHASE_LABEL[value]}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span>Сортировка</span>
-                <select value={sort} onChange={(event) => setSort(event.target.value as SortMode)}>
-                  <option value="priority">{view === "archive" ? "Сначала новые" : "По этапу и дате"}</option>
-                  <option value="date">По дате события</option>
-                  <option value="updated">По последнему изменению</option>
-                  <option value="amount">По сумме</option>
-                </select>
-              </label>
+            <div className="work-filters" hidden={!filtersOpen}>
+              <FilterSelect<typeof kind> label="Тип работы" caption="Тип" value={kind} onChange={setKind} options={[
+                { value: "all", label: "Вся работа" },
+                { value: "project", label: "Проекты" },
+                { value: "order", label: "Заявки" },
+                { value: "estimate", label: "Расчёты" },
+              ]} />
+              <FilterSelect<typeof phase> className="work-stageFilter" label="Этап" caption="Этап" value={phase} onChange={setPhase} options={[
+                { value: "all", label: "Все этапы" },
+                ...(Object.keys(PHASE_LABEL) as Phase[]).map((value) => ({ value, label: PHASE_LABEL[value] })),
+              ]} />
+              <FilterSelect<SortMode> className="work-sortFilter" label="Сортировка" caption="Сортировка" value={sort} onChange={setSort} options={[
+                { value: "priority", label: view === "archive" ? "Сначала новые" : "По этапу и дате" },
+                { value: "date", label: "По дате события" },
+                { value: "updated", label: "По последнему изменению" },
+                { value: "amount", label: "По сумме" },
+              ]} />
               <button type="button" className="work-saveView" onClick={saveCurrentView} aria-label="Сохранить текущий вид" title="Сохранить текущий вид">
                 <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
                   <path d="M5.5 3.5h9v13L10 13.8l-4.5 2.7v-13Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
@@ -931,8 +918,8 @@ export default function WorkQueuePage() {
               </button>
               {(view === "all" || view === "month" || view === "warehouse" || view === "archive") ? (
                 <div className="work-dateFilters">
-                  <label><span>С</span><input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
-                  <label><span>По</span><input type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
+                  <label className="ui-search-field"><span>С</span><input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
+                  <label className="ui-search-field"><span>По</span><input type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
                 </div>
               ) : null}
             </div>
@@ -954,6 +941,8 @@ export default function WorkQueuePage() {
             ) : null}
           </section>
 
+          <div className="pr-queueLayout">
+          <div>
           {notice ? <div className="work-notice" role="status">{notice}<button type="button" onClick={() => setNotice(null)}>×</button></div> : null}
           {error ? <div className="work-error" role="alert">{error}<button type="button" onClick={() => void load()}>Повторить</button></div> : null}
 
@@ -1302,6 +1291,18 @@ export default function WorkQueuePage() {
           ) : (
             <div className="work-empty"><strong>В этой выборке пока пусто</strong><span>Измените период или фильтр.</span></div>
           )}
+
+          </div>
+          <aside className="pr-queueLinks">
+            <h2 className="pr-sub">Рабочее пространство</h2>
+            <div className="pr-tiles">
+              <Tile href="/projects" title="Проекты" icon="calendar"/>
+              <Tile href="/warehouse/queue" title="Заявки" icon="bag"/>
+              <Tile href="/proposals" title="Все КП" icon="doc"/>
+              <Tile href="/contractors" title="Подрядчики" icon="spark"/>
+            </div>
+          </aside>
+          </div>
 
           {createKind ? (
             <WorkCreateDialog kind={createKind} title={createTitle} onTitle={setCreateTitle} customerValid={!createCustomer.trim() ? createKind !== "project" : createCustomer.trim().length >= 2} busy={busy === "create"} error={createError} onSubmit={createWork} onClose={() => { if (!createFlight.current) setCreateKind(null); }} customerField={<div className="work-createDialog__field">

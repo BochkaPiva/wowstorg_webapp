@@ -310,12 +310,13 @@ function WorkspaceDashboard({ projectId, widgets, renderWidget, revision, onSave
   return (
     <div className="project-workspace-dashboard">
       <nav ref={indexRef} className="project-workspace-index" aria-label="Разделы карточки проекта">
-        <div className="project-workspace-index__links">
+        <h2 className="pr-sub">Рабочие блоки</h2>
+        <div className="project-workspace-index__links pr-tiles">
         {visible.map((widget) => {
           const definition = PROJECT_WIDGET_REGISTRY.find((item) => item.type === widget.type)!;
           return (
-            <a key={widget.type} href={`#${widgetId(widget.type)}`} aria-current={activeType === widget.type ? "location" : undefined} onClick={(event) => goToWidget(event, widget.type)}>
-              <span>{definition.title}</span>
+            <a className="pr-tile" key={widget.type} href={`#${widgetId(widget.type)}`} aria-current={activeType === widget.type ? "location" : undefined} onClick={(event) => goToWidget(event, widget.type)}>
+              <WidgetIcon type={widget.type}/><span>{definition.title}</span>
             </a>
           );
         })}

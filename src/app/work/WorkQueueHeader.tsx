@@ -1,15 +1,34 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { SectionHeader } from "@/app/_ui/SectionHeader";
+import { Sheet } from "../_ui/Mobile";
+import { Icon } from "../_ui/Playroom";
 import { WorkEntityIcon } from "@/app/_ui/WorkEntityIcon";
 import type { WorkCreateKind } from "@/lib/work-create";
 
-export function WorkQueueHeader({ onCreate, tabs, metrics }: { onCreate: (kind: WorkCreateKind) => void; tabs?: ReactNode; metrics?: Array<{ label: string; value: ReactNode }> }) {
-  return <SectionHeader title="Рабочая очередь" description="От первого предложения до готового мероприятия. Начните новую работу или продолжите текущую." mascot="work" metrics={metrics} tabs={tabs} actions={<>
-    <button type="button" onClick={() => onCreate("proposal")}><WorkEntityIcon kind="PROPOSAL" />Составить КП</button>
-    <button type="button" onClick={() => onCreate("estimate")}><WorkEntityIcon kind="ESTIMATE" />Составить смету</button>
-    <button type="button" onClick={() => onCreate("project")}><WorkEntityIcon kind="PROJECT" />Начать проект</button>
-  </>} links={<><Link href="/proposals">Все КП</Link><Link href="/projects">Все проекты</Link><Link href="/contractors">Подрядчики</Link></>} />;
+export function WorkQueueHeader({ onCreate, metrics }: {
+  onCreate: (kind: WorkCreateKind) => void;
+  metrics?: Array<{ label: string; value: ReactNode }>;
+}) {
+  const [choosing, setChoosing] = useState(false);
+  function choose(kind: WorkCreateKind) {
+    setChoosing(false);
+    onCreate(kind);
+  }
+  return <header className="pr-workHead">
+    <h1 className="pr-title">Рабочая очередь</h1>
+    <p className="pr-lead">Главное сегодня — без лишних переходов.</p>
+    <div className="pr-tiles" aria-label="Сводка по выборке">
+      <div className="pr-tile"><Icon name="spark"/><span>Проекты · {metrics?.[0].value ?? "—"}</span></div>
+      <div className="pr-tile"><Icon name="calendar"/><span>Заявки · {metrics?.[1].value ?? "—"}</span></div>
+    </div>
+    <button className="pr-primary" type="button" onClick={()=>setChoosing(true)}>Создать работу</button>
+    {choosing && <Sheet title="Создать работу" onClose={()=>setChoosing(false)}>
+      <button className="pr-primary" type="button" onClick={()=>choose("proposal")}><WorkEntityIcon kind="PROPOSAL"/>Составить КП</button>
+      <button type="button" onClick={()=>choose("estimate")}><WorkEntityIcon kind="ESTIMATE"/>Составить смету</button>
+      <button type="button" onClick={()=>choose("project")}><WorkEntityIcon kind="PROJECT"/>Начать проект</button>
+      <Link href="/proposals">Все КП</Link>
+    </Sheet>}
+  </header>;
 }

@@ -13,7 +13,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body,
-      icon: "/icon.png",
+      icon: "/playroom/icon-192.png",
       badge: "/icon.png",
       data: { href },
       tag: typeof payload.notificationId === "string" ? payload.notificationId : undefined,
@@ -34,4 +34,22 @@ self.addEventListener("notificationclick", (event) => {
       return self.clients.openWindow(targetUrl);
     }),
   );
+});
+
+// Only the static fallback is stored on the device. Never cache authenticated HTML or APIs.
+const offlineCache = "wowstorg-offline-v1";
+self.addEventListener("install", event => {
+  event.waitUntil(caches.open(offlineCache).then(cache => cache.add("/offline.html")));
+});
+self.addEventListener("activate", event => {
+  event.waitUntil(self.clients.claim());
+});
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  if (request.mode !== "navigate" || request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+  event.respondWith(fetch(request).catch(async () =>
+    (await caches.match("/offline.html", {cacheName: offlineCache})) || Response.error()
+  ));
 });

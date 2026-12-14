@@ -1,5 +1,7 @@
 "use client";
 
+import { catalogIllustration } from "./illustration";
+import { openDialog, useDragDismiss, useExit } from "../_ui/Mobile";
 import React from "react";
 import { createPortal } from "react-dom";
 
@@ -83,30 +85,25 @@ export function ItemModal({
     setQtyDraft(capped > 0 ? String(capped) : "");
   }
 
-  React.useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
-      if (isPreviewOpen) {
-        setIsPreviewOpen(false);
-        return;
-      }
-      onClose();
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isPreviewOpen, onClose]);
+  const dialogRef = React.useRef<HTMLDialogElement>(null);
+  const dismiss = useExit(dialogRef,onClose);
+  const drag = useDragDismiss(dismiss);
+  const illustration = catalogIllustration(item.name);
+  React.useLayoutEffect(() => {
+    return openDialog(dialogRef.current!);
+  }, []);
 
   const modal = (
-    <>
+    <dialog ref={dialogRef} className="pr-itemDialog" aria-labelledby="catalog-item-title"
+      onCancel={e=>{ e.preventDefault(); if(isPreviewOpen) setIsPreviewOpen(false); else dismiss(); }}>
       <div
         className="mk-modalOverlay"
-        onMouseDown={onClose}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="catalog-item-title"
+        onMouseDown={dismiss}
+        inert={isPreviewOpen}
       >
         <div className="mk-modal" onMouseDown={(event) => event.stopPropagation()}>
-          <button className="mk-close" type="button" onClick={onClose} aria-label="Закрыть карточку">
+          <div className="pr-grip" {...drag} aria-hidden="true"/>
+          <button className="mk-close" type="button" onClick={dismiss} aria-label="Закрыть карточку">
             ×
           </button>
 
@@ -127,8 +124,8 @@ export function ItemModal({
                   <span className="mk-modalMediaHint">Увеличить</span>
                 </button>
               ) : (
-                <div className="mk-modalPlaceholder">
-                  <span>Фото пока нет</span>
+                <div className="mk-modalPlaceholder" style={illustration ? {backgroundImage:"url(/playroom/"+illustration+".webp)"} : undefined}>
+                  <span>{illustration ? "Иллюстрация" : "Фото пока нет"}</span>
                 </div>
               )}
             </div>
@@ -237,7 +234,7 @@ export function ItemModal({
           </div>
         </div>
       ) : null}
-    </>
+    </dialog>
   );
 
   if (typeof document !== "undefined") {

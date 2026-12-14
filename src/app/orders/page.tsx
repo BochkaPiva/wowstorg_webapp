@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { withDetailReturn } from "@/lib/detail-return";
 
 import { AppShell } from "@/app/_ui/AppShell";
+import { FilterSelect } from "@/app/_ui/FilterSelect";
 import { ListSkeleton } from "@/app/_ui/Skeleton";
 import { OrderStatusStepper, orderStatusLabelRu } from "@/app/_ui/OrderStatusStepper";
 import { OrderFeedbackEditor, type ServiceFeedback } from "@/app/_ui/OrderServiceFeedback";
@@ -215,8 +216,8 @@ function OrderDownloadMenu({ order }: { order: OrderCard }) {
   function openMenu() {
     const rect = buttonRef.current?.getBoundingClientRect();
     if (rect) {
-      const menuWidth = 260;
-      const menuHeight = order.estimateAvailable ? 132 : 154;
+      const menuWidth = Math.min(232, window.innerWidth - 16);
+      const menuHeight = 100;
       const top = rect.bottom + menuHeight + 12 <= window.innerHeight
         ? rect.bottom + 8
         : Math.max(8, rect.top - menuHeight - 8);
@@ -237,7 +238,9 @@ function OrderDownloadMenu({ order }: { order: OrderCard }) {
       setOpen(false);
     };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      buttonRef.current?.focus({ preventScroll: true });
     };
     const closeOnViewportChange = () => setOpen(false);
     document.addEventListener("pointerdown", closeOnOutside);
@@ -272,25 +275,20 @@ function OrderDownloadMenu({ order }: { order: OrderCard }) {
         ? createPortal(
             <div
               ref={menuRef}
-              className="ui-popover my-order__downloadMenu"
+              className="ui-popover ui-popover--documents"
               role="menu"
               aria-label="Скачать документы заявки"
               style={{ top: position.top, left: position.left }}
             >
               {order.estimateAvailable ? (
-                <a href={`/api/orders/${order.id}/estimate`} role="menuitem" download onClick={() => setOpen(false)}>
-                  <span className="my-order__downloadMenuIcon">₽</span>
-                  <span><strong>Смета</strong><small>Расчёт заявки · Excel</small></span>
+                <a className="ui-popover-item ui-popover-item--format" href={`/api/orders/${order.id}/estimate`} role="menuitem" download onClick={() => setOpen(false)}>
+                  Смета <span className="ui-popover-format">XLSX</span>
                 </a>
               ) : (
-                <span className="my-order__downloadMenuDisabled" aria-disabled="true">
-                  <span className="my-order__downloadMenuIcon">₽</span>
-                  <span><strong>Смета ещё не готова</strong><small>Появится после расчёта</small></span>
-                </span>
+                <div className="ui-popover-item" role="menuitem" aria-disabled="true">Смета ещё не готова</div>
               )}
-              <a href={`/api/orders/${order.id}/estimate/checklist`} role="menuitem" download onClick={() => setOpen(false)}>
-                <span className="my-order__downloadMenuIcon">✓</span>
-                <span><strong>Чек-лист</strong><small>Получение и возврат · Word</small></span>
+              <a className="ui-popover-item ui-popover-item--format" href={`/api/orders/${order.id}/estimate/checklist`} role="menuitem" download onClick={() => setOpen(false)}>
+                Чек-лист <span className="ui-popover-format">DOCX</span>
               </a>
             </div>,
             document.body,
@@ -618,19 +616,15 @@ export default function OrdersPage() {
   return (
     <AppShell title="Мои заявки">
       <div className="my-orders">
-        <section className="my-orders__hero">
-          <div className="my-orders__heroArt" aria-hidden="true">
-            <Image src="/brand/dino-orders-hero.png" alt="" fill sizes="(max-width: 800px) 55vw, 640px" priority />
-          </div>
-          <div className="my-orders__heroContent">
-            <span className="my-orders__eyebrow">Рабочий центр Grinvich</span>
-            <h1>Мои заявки</h1>
-            <p>Согласуйте смету, следите за подготовкой и отправляйте реквизит на приёмку без лишних переходов.</p>
+        <section>
+          <div>
+            <h1 className="pr-title">Мои заявки</h1>
+            <p className="pr-lead">Смета, подготовка и возврат реквизита.</p>
             <div className="my-orders__heroMeta" aria-label="Сводка по заявкам">
               <span><strong>{activeCount}</strong> в работе</span>
               <span><strong>{actionCount}</strong> ждут вашего действия</span>
             </div>
-            <div className="my-orders__tabs" role="tablist" aria-label="Область заявок">
+            <div className="my-orders__tabs pr-tabs" role="tablist" aria-label="Область заявок">
               {(["ACTIVE", "ALL", "DONE"] as const).map((key) => (
                 <button
                   key={key}
@@ -648,7 +642,7 @@ export default function OrdersPage() {
 
         <section className="my-orders__toolbar" aria-label="Поиск и фильтры">
           <div className="my-orders__filters">
-            <label className="my-orders__search">
+            <label className="my-orders__search ui-search-field">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <circle cx="11" cy="11" r="7" />
                 <path d="M20 20l-3.2-3.2" />
@@ -656,16 +650,14 @@ export default function OrdersPage() {
               <span className="sr-only">Найти заявку</span>
               <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Найти заявку" />
             </label>
-            <select value={kindFilter} onChange={(event) => setKindFilter(event.target.value as KindFilter)} aria-label="Тип заявки">
-              <option value="ALL">Все типы</option>
-              <option value="MAIN">Основные заявки</option>
-              <option value="SUPPLEMENT">Дополнительные заявки</option>
-            </select>
-            <select value={sortMode} onChange={(event) => setSortMode(event.target.value as SortMode)} aria-label="Сортировка">
-              {(Object.keys(SORT_LABEL) as SortMode[]).map((mode) => (
-                <option key={mode} value={mode}>{SORT_LABEL[mode]}</option>
-              ))}
-            </select>
+            <FilterSelect<KindFilter> value={kindFilter} onChange={setKindFilter} label="Тип заявки" options={[
+              { value: "ALL", label: "Все типы" },
+              { value: "MAIN", label: "Основные заявки" },
+              { value: "SUPPLEMENT", label: "Дополнительные заявки" },
+            ]} />
+            <FilterSelect value={sortMode} onChange={setSortMode} label="Сортировка" options={
+              (Object.keys(SORT_LABEL) as SortMode[]).map((value) => ({ value, label: SORT_LABEL[value] }))
+            } />
             <button
               type="button"
               className="my-orders__reset"

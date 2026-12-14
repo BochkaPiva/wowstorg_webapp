@@ -1,5 +1,6 @@
 "use client";
 
+import { catalogIllustration } from "./illustration";
 import Image from "next/image";
 import React from "react";
 
@@ -33,7 +34,6 @@ function typeLabelRu(t: CatalogGridItem["type"]) {
 
 export const CatalogItemCard = React.memo(function CatalogItemCard({
   item,
-  displayIndex,
   qtyInCart,
   onDetail,
   onAdd,
@@ -42,7 +42,6 @@ export const CatalogItemCard = React.memo(function CatalogItemCard({
   onSetQty,
 }: {
   item: CatalogGridItem;
-  displayIndex: number;
   qtyInCart: number;
   onDetail: (id: string) => void;
   onAdd: (id: string, pricePerDay: number) => void;
@@ -78,11 +77,11 @@ export const CatalogItemCard = React.memo(function CatalogItemCard({
     setQtyDraft(capped > 0 ? String(capped) : "");
   }
 
+  const illustration = catalogIllustration(item.name);
   return (
     <article className="mk-card">
       <div className="mk-cardInner">
-        <span className="mk-cardNumber" aria-hidden="true">{String(displayIndex).padStart(2, "0")}</span>
-        <div className="mk-box">
+        <button type="button" aria-label={"Подробнее о позиции " + item.name} onClick={()=>onDetail(item.id)} className="mk-box">
           {item.photo1Key ? (
             <Image
               src={`/api/inventory/positions/${item.id}/photo?w=480`}
@@ -96,16 +95,17 @@ export const CatalogItemCard = React.memo(function CatalogItemCard({
                 borderRadius: "inherit",
               }}
             />
+          ) : illustration ? (
+            <Image src={"/playroom/"+illustration+".webp"} alt="Иллюстрация" fill unoptimized style={{objectFit:"contain"}} />
           ) : (
             <div className="mk-placeholder">
-              <div className="mk-placeholderBadge">
-                <span style={{ color: "var(--mk-violet)" }}>WOWSTORG</span>
-                <span style={{ opacity: 0.7 }}>·</span>
-                <span>без фото</span>
-              </div>
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 5h16v14H4zM4 16l4.5-4.5 4 4 2.5-2.5 5 5M16 8.5h.01" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span>Фото нет</span>
             </div>
           )}
-        </div>
+        </button>
 
       </div>
 
@@ -141,12 +141,12 @@ export const CatalogItemCard = React.memo(function CatalogItemCard({
           {qtyInCart <= 0 ? (
             <button
               type="button"
-              className="mk-addBtn"
+              className="mk-addBtn" aria-label={"В корзину · " + item.name}
               onClick={() => onAdd(item.id, priceNum)}
               disabled={!canAdd}
               title={!canAdd ? "Нет доступных на выбранные даты" : undefined}
             >
-              В корзину
+              <span aria-hidden="true">+</span>
             </button>
           ) : (
             <div className="mk-qty" aria-label="Количество в корзине">

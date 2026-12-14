@@ -2025,6 +2025,8 @@ function TasksPageContent({ viewParams }: { viewParams: { projectId: string; emb
     setBoardId(id);
   }, []);
   const [board, setBoard] = React.useState<BoardDetail | null>(null);
+  const [columnView, setColumnView] = React.useState<string | null>(null);
+  const currentColumn = board?.columns.find(column=>column.id===columnView) ?? board?.columns[0];
   const [meta, setMeta] = React.useState<TasksMeta | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -3221,6 +3223,17 @@ function TasksPageContent({ viewParams }: { viewParams: { projectId: string; emb
         viewParams.embedded ? "is-embedded" : "",
       ].join(" ")}
     >
+      {!viewParams.embedded && <header className="pr-taskHeader">
+        <h1 className="pr-title">Задачи</h1>
+        <p className="pr-lead">Вся команда в одном ритме.</p>
+        {currentColumn && board && <div className="pr-taskMobile">
+          <div className="pr-tabs" role="group" aria-label="Колонки доски">
+            {board.columns.map(column=><button type="button" key={column.id} aria-pressed={columnView!=="all" && currentColumn.id===column.id} onClick={()=>setColumnView(column.id)}>{column.title}</button>)}
+            <button type="button" aria-pressed={columnView==="all"} onClick={()=>setColumnView("all")}>Все</button>
+          </div>
+          {!viewParams.readOnly && columnView!=="all" && <button className="pr-primary" type="button" onClick={()=>createTaskInline(currentColumn.id)}>Новая задача</button>}
+        </div>}
+      </header>}
       <div className="task-board-toolbar">
         <div className="task-board-toolbar__identity">
           {viewParams.projectId ? (
@@ -3288,6 +3301,7 @@ function TasksPageContent({ viewParams }: { viewParams: { projectId: string; emb
           {board.columns.map((column) => (
             <section
               key={column.id}
+              data-column-view={viewParams.embedded || columnView==="all" ? undefined : currentColumn?.id===column.id?"active":"other"}
               onDragOver={(event) => {
                 event.preventDefault();
                 event.dataTransfer.dropEffect = "move";

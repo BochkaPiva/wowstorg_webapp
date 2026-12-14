@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { AppShell } from "@/app/_ui/AppShell";
-import { SectionHeader } from "@/app/_ui/SectionHeader";
+import { Feature, Tile } from "@/app/_ui/Playroom";
 import { useAuth } from "@/app/providers";
 import "../inventory.css";
 
@@ -22,7 +22,15 @@ export default function InventoryItemsPage() {
   const { state } = useAuth();
   return <AppShell title="Инвентарь">{state.status === "authenticated" && state.user.role !== "WOWSTORG" ? <p>Раздел доступен сотрудникам склада.</p> :
     <div className="inventory-workspace">
-<SectionHeader title="Инвентарь" description="Реквизит, остатки и движение по складу — в одном месте." mascot="inventory" actions={<Link href="/inventory/positions/new" className="inv-button inv-primary">+ Новая позиция</Link>} />
-      <div className="inventory-hub">{groups.map(group => <section key={group.title}><h2>{group.title}</h2><div className="inventory-list">{group.links.map(([href,title,description]) => <Link className="inventory-hub-link" href={href} key={href}><div><strong>{title}</strong><p>{description}</p></div><span aria-hidden="true">↗</span></Link>)}</div></section>)}</div>
+      <h1 className="pr-title">Инвентарь</h1>
+      <Feature art="jenga" title="Готово к событиям" description="Реквизит и состояние склада">
+        <Link href="/inventory/positions/new">Новая позиция</Link>
+      </Feature>
+      {groups.map(group => <section key={group.title} className="mb-6">
+        <h2 className="pr-sub">{group.title}</h2>
+        <div className="pr-tiles">
+          {group.links.map(([href,title],i) => <Tile key={href} href={href} title={title} icon={(["grid","doc","calendar","bag"] as const)[i]}/>)}
+        </div>
+      </section>)}
     </div>}</AppShell>;
 }

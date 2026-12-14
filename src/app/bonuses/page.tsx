@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { Feature } from "../_ui/Playroom";
 import Link from "next/link";
 import React from "react";
 import { useJsonResource } from "@/lib/use-json-resource";
@@ -121,34 +121,20 @@ export default function BonusesPage() {
           <div className="bonus-state bonus-state--error">{error}</div>
         ) : data ? (
           <>
-            <section className="bonus-hero" aria-labelledby="bonus-title">
-              <div className="bonus-hero__copy">
-                <p className="bonus-kicker">Награда лидеру месяца</p>
-                <h1 id="bonus-title">Хорошая работа возвращается бонусом.</h1>
-                <p className="bonus-hero__lead">
-                  Первое место по активности получает персональную скидку 5–20% на одну заявку следующего месяца.
-                </p>
-                <div className="bonus-hero__stats">
+            <section aria-labelledby="bonus-title">
+              <h1 className="pr-title" id="bonus-title">Мои бонусы</h1>
+              <p className="pr-lead">Ваши события — ваши привилегии.</p>
+              <Feature art="cubes" title="Бонус месяца" description="За первое место по активности — персональная скидка 5–20% на одну заявку следующего месяца.">
+                <a href="#monthly-bonus">Посмотреть бонус</a>
+              </Feature>
+                <div className="pr-rating">
                   <div><span>Рейтинг</span><strong>{data.rating.score}</strong></div>
                   <div><span>Позиция месяца</span><strong>{data.rating.monthPosition ? `№ ${data.rating.monthPosition}` : "—"}</strong></div>
                   <div><span>Динамика</span><strong>{data.rating.monthDelta > 0 ? "+" : ""}{data.rating.monthDelta}</strong></div>
                 </div>
-              </div>
-              <div className="bonus-hero__art" aria-hidden="true">
-                <span className="bonus-orbit" />
-                <Image
-                  src="/brand/dino-rating-star-cutout.png"
-                  alt=""
-                  fill
-                  priority
-                  sizes="(max-width: 760px) 220px, 390px"
-                  className="bonus-dino"
-                />
-              </div>
             </section>
-
             <div className="bonus-grid">
-              <section className="bonus-pass" data-active={primaryBonus ? "true" : undefined}>
+              <section id="monthly-bonus" className="bonus-pass" data-active={primaryBonus ? "true" : undefined}>
                 <div className="bonus-pass__topline">
                   <span>{primaryBonus ? `Активные бонусы · ${data.activeBonuses.length}` : "Бонус пока не открыт"}</span>
                   <span>GRINVICH · WOWSTORG</span>

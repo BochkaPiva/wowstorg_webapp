@@ -46,12 +46,12 @@ export default function InventoryCollectionsPage() {
           ) : items.length === 0 ? (
             <div className="text-sm text-zinc-600">Категорий пока нет.</div>
           ) : (
-            <div className="space-y-2">
+            <div className="pr-tiles pr-categories">
               {items.map((c) => (
                 <Link
                   key={c.id}
                   href={`/inventory/collections/${c.id}`}
-                  className={[
+                  className={["pr-tile",
                     "block rounded-xl border bg-white p-4 hover:border-violet-300",
                     !c.isActive ? "border-zinc-200/60 opacity-80" : "border-zinc-200 hover:border-violet-200",
                   ].join(" ")}

@@ -3400,3 +3400,30 @@ html {
   }
 }
 
+
+.cart-section .cart-head{border:none;box-shadow:none;background:none;display:block;padding:0;margin:0 0 20px}
+.cart-section .cart-head:before,.cart-section .cart-head:after,.cart-head .cart-flowStep small,.cart-flowPanel .cart-flowPanelHead>div>span{display:none}
+.cart-section .cart-flowSteps{display:flex;border:0;padding:4px;gap:4px;align-items:center;margin:0;border-radius:16px;background:#ede9f5}
+.cart-section .cart-flowSteps .cart-flowStep{display:flex;flex:1;align-items:center;justify-content:center;min-height:44px;font-size:13px;border:none;padding:0;gap:6px;min-width:0;color:#716b82}
+.cart-section .cart-flowStep:before{display:none}
+.cart-section .cart-flowSteps .cart-flowStep:is(.is-complete,.is-ready){background:white;border-radius:13px;color:#6032bf}
+.cart-section .cart-flowStep strong,.cart-section .cart-flowStep span{font-size:13px;color:inherit}
+.cart-section .cart-flowPanel,.cart-section .cart-empty{border-radius:24px;padding:24px;background:white;border:1px solid var(--wow-line);box-shadow:none;scroll-margin-top:12px}
+.cart-section .cart-flowPanelHead h2{font:700 22px/1.2 var(--pr-font);letter-spacing:-.04em}
+.cart-section .cart-flowPanelHead{margin:0 0 12px}
+.cart-section .cart-qty{border-radius:18px;background:#f4eefb;color:#6032bf;gap:0;min-height:44px}
+.cart-section .cart-qty :is(input,button){min-width:40px;height:44px;color:#6032bf;background:none}
+.cart-section :is(.cart-clearAll,.cart-remove,.cart-catalogLink){font-size:13px;min-height:44px;border-radius:14px}
+.cart-section .cart-continueBtn{border-radius:15px;min-height:48px;color:white;background:#663bd1;font-size:15px;border:none}
+.cart-section .cart-row{gap:12px;padding:16px 0}
+.cart-section .cart-row .cart-thumbWrap{width:62px;height:68px;border:none;border-radius:16px;background:#eee7fa}
+.cart-section .cart-row .cart-name{font:650 16px/1.25 var(--pr-font);letter-spacing:-.02em;color:#242037}
+.cart-section .cart-row .cart-meta{font-size:13px;color:#716b82}
+@media(max-width:760px){
+ .app-content .cart-section{margin:0;padding:0}
+ .cart-section .cart-flowPanel{padding:16px}
+ .cart-section .cart-row .cart-row-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;grid-column:1/-1;width:100%;margin:0;padding:0}
+ .cart-section .cart-continueBtn{width:100%}
+ .cart-section .cart-flowSteps .cart-flowStep span{display:none}
+ .cart-section .cart-flowPanel--checkout .cart-summaryRail .cart-footer{position:static;padding:13px;border-radius:18px;background:#f8f6fc}
+}

@@ -318,6 +318,25 @@ const menuPanel =
   "ui-popover project-estimate-menu";
 const menuAction =
   "ui-popover-item project-estimate-menu__action";
+
+const estimateMenuPaths = {
+  columns: "M2.5 3h11v10h-11zM6 3v10M10 3v10",
+  add: "M3.5 2.5h6l3 3v8h-9zM6 9h4M8 7v4",
+  copy: "M5.5 5.5h7.5V13H5.5zM10.5 3H3v7.5",
+  rename: "m3 10.5 7.8-7.8 2.5 2.5-7.8 7.8-3 0zM9.4 4.1l2.5 2.5",
+  totals: "M12 3H4l4.5 5L4 13h8",
+  import: "M3 10.5h10v3H3zM8 2.5v6m-2.5-2.5L8 8.5 10.5 6",
+  delete: "M2.5 4.5h11M6 4.5V2.5h4v2M4 4.5l.7 9h6.6l.7-9M6.7 7v4M9.3 7v4",
+  selected: "m3.5 8 3 3 6-6",
+};
+
+function EstimateMenuIcon({ name }: { name: keyof typeof estimateMenuPaths }) {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
+      <path d={estimateMenuPaths[name]} stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 const sectionTone = {
   requisite: "border-zinc-200 bg-white",
   draftRequisite: "border-zinc-200 bg-white",
@@ -938,7 +957,6 @@ function EstimatePanelEditor({
   const estimateApiBase = apiBase ?? `/api/projects/${projectId}`;
   const [data, setData] = React.useState<EstimatePayload | null>(null);
   const activeEstimate = data?.current;
-  const projectOrders = data?.projectOrders;
   /** null = основная смета с сервера; число = явный выбор */
   const [uncontrolledSelectedVersion, setUncontrolledSelectedVersion] = React.useState<number | null>(null);
   const [loading, setLoading] = React.useState(true);
@@ -2563,15 +2581,6 @@ function EstimatePanelEditor({
       : `${estimateApiBase}/estimate/pdf`;
   const exportHrefInternal = `${exportBase}${exportBase.includes("?") ? "&" : "?"}variant=internal`;
   const exportHrefClient = `${exportBase}${exportBase.includes("?") ? "&" : "?"}variant=client`;
-  const availableImportOrders = React.useMemo(() => {
-    if (!projectOrders || !activeEstimate) return [];
-    const imported = new Set(
-      activeEstimate.sections
-        .filter((s) => s.kind === "REQUISITE" && s.linkedOrderId)
-        .map((s) => s.linkedOrderId as string),
-    );
-    return projectOrders.filter((o) => !imported.has(o.id) && !o.assignedEstimate);
-  }, [activeEstimate, projectOrders]);
   const orderedProjectOrders = React.useMemo(
     () =>
       [...(data?.projectOrders ?? [])].sort((a, b) => {
@@ -2891,21 +2900,9 @@ function EstimatePanelEditor({
                             setVersionPickerOpen(false);
                           }}
                         >
-                          <span className="min-w-0">
-                            <span className="block font-semibold">{v.title?.trim() || `Смета ${v.versionNumber}`}</span>
-                          <span className="block text-xs text-zinc-500">
-                            {standalone
-                              ? "Версия независимой сметы"
-                              : v.includeInProjectTotals
-                                ? "Учитывается в финансах проекта"
-                                : "Не входит в итог проекта"}
-                          </span>
-                        </span>
-                          {v.includeInProjectTotals ? (
-                            <span className="rounded-full border border-violet-200 bg-violet-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-800">
-                              итог
-                            </span>
-                          ) : null}
+                          <span className="project-estimate-menu__versionName">{v.title?.trim() || `Смета ${v.versionNumber}`}</span>
+                          {!standalone && v.includeInProjectTotals ? <span className="project-estimate-menu__tag">В итогах</span> : null}
+                          <span className="project-estimate-menu__check">{vn === v.versionNumber ? <EstimateMenuIcon name="selected" /> : null}</span>
                         </button>
                       ))}
                     </div>
@@ -3014,18 +3011,12 @@ function EstimatePanelEditor({
                     {downloadOpen ? (
                       <div className={menuPanel}>
                         <a href={exportHrefInternal} className={menuAction} target="_blank" rel="noreferrer" onClick={() => setDownloadOpen(false)}>
-                          <span className="project-estimate-menu__icon"><DownloadIcon /></span>
-                          <span>
-                            <span className="block font-semibold">Внутренняя XLSX</span>
-                            <span className="block text-xs text-zinc-500">Себестоимость, оплата, маржа</span>
-                          </span>
+                          <DownloadIcon />
+                          Внутренняя XLSX
                         </a>
                         <a href={exportHrefClient} className={menuAction} target="_blank" rel="noreferrer" onClick={() => setDownloadOpen(false)}>
-                          <span className="project-estimate-menu__icon"><DownloadIcon /></span>
-                          <span>
-                            <span className="block font-semibold">Клиентская XLSX</span>
-                            <span className="block text-xs text-zinc-500">Позиции и цены для клиента</span>
-                          </span>
+                          <DownloadIcon />
+                          Клиентская XLSX
                         </a>
                       </div>
                     ) : null}
@@ -3050,7 +3041,11 @@ function EstimatePanelEditor({
                 </button>
                 {actionsOpen ? (
                   <div className={menuPanel}>
-                    <button type="button" className={menuAction} aria-expanded={customColumnsOpen} onClick={() => { setCustomColumnsOpen((value) => !value); setActionsOpen(false); }}>Настроить колонки</button>
+                    <button type="button" className={menuAction} aria-expanded={customColumnsOpen} onClick={() => { setCustomColumnsOpen((value) => !value); setActionsOpen(false); }}>
+                      <EstimateMenuIcon name="columns" />
+                      Настроить колонки
+                    </button>
+                    <hr className="ui-popover-divider" />
                     <button
                       type="button"
                       disabled={busy}
@@ -3060,10 +3055,8 @@ function EstimatePanelEditor({
                         void createEstimate();
                       }}
                     >
-                      <span>
-                        <span className="block font-semibold">Новая смета</span>
-                        <span className="block text-xs text-zinc-500">Создать отдельный документ</span>
-                      </span>
+                      <EstimateMenuIcon name="add" />
+                      Новая смета
                     </button>
                     <button
                       type="button"
@@ -3074,10 +3067,8 @@ function EstimatePanelEditor({
                         openEstimateTitleDialog("DUPLICATE");
                       }}
                     >
-                      <span>
-                        <span className="block font-semibold">Дублировать текущую</span>
-                        <span className="block text-xs text-zinc-500">Быстрый старт на основе этой сметы</span>
-                      </span>
+                      <EstimateMenuIcon name="copy" />
+                      Дублировать смету
                     </button>
                     <button
                       type="button"
@@ -3089,10 +3080,8 @@ function EstimatePanelEditor({
                         openEstimateTitleDialog("RENAME");
                       }}
                     >
-                      <span>
-                        <span className="block font-semibold">Переименовать смету</span>
-                        <span className="block text-xs text-zinc-500">Название видно внутри проекта и в списке смет</span>
-                      </span>
+                      <EstimateMenuIcon name="rename" />
+                      Переименовать смету
                     </button>
                     <button
                       type="button"
@@ -3104,14 +3093,8 @@ function EstimatePanelEditor({
                         void patchCurrentEstimate({ includeInProjectTotals: !data.current.includeInProjectTotals });
                       }}
                     >
-                      <span>
-                        <span className="block font-semibold">
-                          {currentVersionMeta?.includeInProjectTotals ? "Не учитывать в итогах" : "Учитывать в итогах"}
-                        </span>
-                        <span className="block text-xs text-zinc-500">
-                          Только включённые сметы суммируются в финансах проекта
-                        </span>
-                      </span>
+                      <EstimateMenuIcon name="totals" />
+                      {currentVersionMeta?.includeInProjectTotals ? "Исключить из итогов" : "Включить в итоги"}
                     </button>
                     <button
                       type="button"
@@ -3122,29 +3105,22 @@ function EstimatePanelEditor({
                         setActionsOpen(false);
                       }}
                     >
-                      <span>
-                        <span className="block font-semibold">Подтянуть из заявок</span>
-                        <span className="block text-xs text-zinc-500">
-                          {availableImportOrders.length > 0
-                            ? `Доступно заявок: ${availableImportOrders.length}`
-                            : "Свободных заявок нет"}
-                        </span>
-                      </span>
+                      <EstimateMenuIcon name="import" />
+                      Добавить из заявок
                     </button>
+                    <hr className="ui-popover-divider" />
                     <button
                       type="button"
                       disabled={busy || !data.current || data.versions.length <= 1}
-                      className={`${menuAction} text-red-700 hover:bg-red-50`}
+                      className={`${menuAction} ui-popover-item--danger`}
                       onClick={() => {
                         if (!data.current) return;
                         setActionsOpen(false);
                         void deleteEstimate(data.current.versionNumber);
                       }}
                     >
-                      <span>
-                        <span className="block font-semibold">Удалить смету</span>
-                        <span className="block text-xs text-red-500">Недоступно для последней сметы</span>
-                      </span>
+                      <EstimateMenuIcon name="delete" />
+                      Удалить смету
                     </button>
                   </div>
                 ) : null}
@@ -4866,6 +4842,8 @@ export function CompactEstimateTable({
     });
   }, [expandedText]);
   const [importOpen, setImportOpen] = React.useState(false);
+  const [mobileTable, setMobileTable] = React.useState(false);
+  const [detailsId, setDetailsId] = React.useState<string | null>(null);
   const [collapsedGroups, setCollapsedGroups] = React.useState<Set<string>>(() => new Set());
   const visibleColumns = COMPACT_TABLE_COLUMNS.filter((column) => showInternal || !column.internal || column.key === "costInternal");
   const visibleCustomColumns = showInternal ? customColumns : [];
@@ -5369,7 +5347,11 @@ export function CompactEstimateTable({
         {!workspaceMode ? <div className="text-xs font-semibold tabular-nums text-zinc-500">{lines.length} строк</div> : null}
       </div> : null}
 
-      <div className="estimate-sheet__scroll">
+      <div className="pr-tabs pr-estimateMode" role="group" aria-label="Вид раздела сметы">
+        <button type="button" aria-pressed={!mobileTable} onClick={()=>setMobileTable(false)}>Строки</button>
+        <button type="button" aria-pressed={mobileTable} onClick={()=>setMobileTable(true)}>Таблица</button>
+      </div>
+      <div className="estimate-sheet__scroll" data-compact={!mobileTable || undefined}>
         <table
           onCopy={(event) => {
             if (!cellSelection) return;
@@ -5450,6 +5432,7 @@ export function CompactEstimateTable({
               <tr
                 key={line.id}
                 data-estimate-grid-row={`${sectionId}:${rowIndex}`}
+                data-details={detailsId===line.id || undefined}
                 data-estimate-grid-row-index={rowIndex}
                 style={rowHeights[line.id] ? { height: rowHeights[line.id] } : undefined}
                 className={`group border-t border-zinc-200 transition-colors hover:bg-violet-50/35 ${
@@ -5505,6 +5488,8 @@ export function CompactEstimateTable({
                     <React.Fragment key={column.key}>
                     <td
                       style={{ width: `calc(${columnWidths[column.key]}px * var(--estimate-column-scale, 1))` }}
+                      data-field={column.key}
+                      data-label={column.label}
                       data-estimate-grid-cell
                       data-estimate-grid-cell-row={rowIndex}
                       data-estimate-grid-cell-column={columnIndex}
@@ -5578,7 +5563,7 @@ export function CompactEstimateTable({
                       ) : null}
                     </td>
                     {column.key === "unitPriceClient" ? (
-                      <td tabIndex={!readOnly ? 0 : undefined} data-estimate-grid-cell data-estimate-grid-cell-row={rowIndex} data-estimate-grid-cell-column={selectionColumnKeys.indexOf("__clientTotal")} onPointerDown={(event) => beginCellSelection(event, rowIndex, selectionColumnKeys.indexOf("__clientTotal"))} className={`border-l border-zinc-200 bg-violet-50/25 px-2 py-1.5 text-right font-black tabular-nums text-zinc-950 ${cellSelection && rowIndex >= Math.min(cellSelection.row, cellSelection.endRow) && rowIndex <= Math.max(cellSelection.row, cellSelection.endRow) && selectionColumnKeys.indexOf("__clientTotal") >= selectionStart && selectionColumnKeys.indexOf("__clientTotal") <= selectionEnd ? "project-estimate-grid__cell--selected" : ""}`}>
+                      <td data-field="sum" data-label="Сумма" tabIndex={!readOnly ? 0 : undefined} data-estimate-grid-cell data-estimate-grid-cell-row={rowIndex} data-estimate-grid-cell-column={selectionColumnKeys.indexOf("__clientTotal")} onPointerDown={(event) => beginCellSelection(event, rowIndex, selectionColumnKeys.indexOf("__clientTotal"))} className={`border-l border-zinc-200 bg-violet-50/25 px-2 py-1.5 text-right font-black tabular-nums text-zinc-950 ${cellSelection && rowIndex >= Math.min(cellSelection.row, cellSelection.endRow) && rowIndex <= Math.max(cellSelection.row, cellSelection.endRow) && selectionColumnKeys.indexOf("__clientTotal") >= selectionStart && selectionColumnKeys.indexOf("__clientTotal") <= selectionEnd ? "project-estimate-grid__cell--selected" : ""}`}>
                         {formatMoneyRub(normalizedLocalLineCostClientNumber(line) ?? 0)} ₽
                       </td>
                     ) : null}
@@ -5622,6 +5607,8 @@ export function CompactEstimateTable({
                       <td
                         key={column.id}
                         style={{ width: column.width }}
+                        data-label={column.label}
+                        data-field="custom"
                         data-estimate-grid-cell={columnIndex >= 0 ? "" : undefined}
                         data-estimate-grid-cell-row={columnIndex >= 0 ? rowIndex : undefined}
                         data-estimate-grid-cell-column={columnIndex >= 0 ? columnIndex : undefined}
@@ -5693,8 +5680,13 @@ export function CompactEstimateTable({
                     );
                   });
                 })() : null}
+                <td className="pr-lineDetails">
+                  <button type="button" aria-expanded={detailsId===line.id} onClick={()=>setDetailsId(detailsId===line.id?null:line.id)}>
+                    {detailsId===line.id?"Свернуть":"Детали позиции"}
+                  </button>
+                </td>
                 {!readOnly ? (
-                  <td className="border-l border-zinc-200 px-1 text-center">
+                  <td className="pr-lineDelete border-l border-zinc-200 px-1 text-center">
                     <button
                       type="button"
                       disabled={busy}

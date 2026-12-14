@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { Feature, Wordmark } from "../_ui/Playroom";
 import { useRouter } from "next/navigation";
 import React from "react";
 
@@ -92,19 +92,13 @@ export default function LoginPage() {
       <form
         className="wow-form"
         onSubmit={mode === "login" ? onSubmit : onFirstLoginSubmit}
-        autoComplete="off"
+        autoComplete="on"
       >
         <div className="wow-inner">
-          <div className="wow-brand">
-            <div className="wow-brandLeft">
-              <Image className="wow-brandIcon" src="/brand/dino-catalog.webp" width={48} height={48} alt="" aria-hidden="true" />
-              <div className="wow-brandText">
-                <div className="wow-brandName">Ваусторг</div>
-                <div className="wow-subtitle">склад и аренда</div>
-              </div>
-            </div>
-            <h2 className="wow-h2">{mode === "login" ? "Вход" : "Первый вход"}</h2>
-          </div>
+          <Wordmark />
+          <Feature art="wheel" title={<>Создаём<br />праздники</>} description="Всё для вашей команды" />
+          <h1 className="pr-title">{mode === "login" ? "С возвращением!" : "Первый вход"}</h1>
+          <p className="pr-muted">{mode === "login" ? "Войдите в рабочее пространство." : "Задайте пароль для своего аккаунта."}</p>
 
           <div className="wow-input-wrapper">
             <label className="wow-label" htmlFor="login-username">

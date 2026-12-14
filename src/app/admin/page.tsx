@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { AppShell } from "@/app/_ui/AppShell";
+import { Tile } from "../_ui/Playroom";
 import { SectionHeader } from "@/app/_ui/SectionHeader";
 import { useAuth } from "@/app/providers";
 import styles from "./admin-index.module.css";
@@ -35,19 +36,14 @@ export default function AdminIndexPage() {
     <AppShell title="Администрирование">
       {forbidden ? <p>Этот раздел доступен только сотрудникам ВАУСТОРГ.</p> : (
         <div className={styles.workspace}>
-          <SectionHeader title="Администрирование" mascot="admin" description="Команда, заказчики и контроль работы — выберите нужный раздел." links={<><Link href="/admin/analytics">Аналитика</Link><Link href="/admin/loyalty">Лояльность Grinvich</Link><Link href="/inventory/items">Инвентарь</Link></>} />
+          <SectionHeader title="Управление" mascot="admin" description="Команда, аналитика и служебные инструменты." links={<><Link href="/admin/analytics">Аналитика</Link><Link href="/admin/loyalty">Лояльность Grinvich</Link><Link href="/inventory/items">Инвентарь</Link></>} />
 
           <div className={styles.groups}>
             {groups.map(group => (
               <section key={group.id} aria-labelledby={group.id}>
                 <h3 id={group.id} className={styles.sectionTitle}>{group.title}</h3>
-                <div className={styles.list}>
-                  {group.links.map(link => (
-                    <Link key={link.href} href={link.href} className={styles.link}>
-                      <div><strong>{link.title}</strong><p>{link.description}</p></div>
-                      <span className={styles.arrow} aria-hidden="true">↗</span>
-                    </Link>
-                  ))}
+                <div className="pr-tiles">
+                  {group.links.map((link,i) => <Tile key={link.href} href={link.href} title={link.title} icon={i===0?"grid":i===1?"doc":"spark"}/>)}
                 </div>
               </section>
             ))}

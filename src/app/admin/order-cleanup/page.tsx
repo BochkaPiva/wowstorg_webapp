@@ -3,6 +3,7 @@
 import Link from "next/link";
 import React from "react";
 import { AppShell } from "@/app/_ui/AppShell";
+import { FilterSelect } from "@/app/_ui/FilterSelect";
 import { SectionHeader } from "@/app/_ui/SectionHeader";
 import { useAuth } from "@/app/providers";
 import { readJsonSafe } from "@/lib/fetchJson";
@@ -80,8 +81,23 @@ export default function AdminCleanupPage(){
         <div className={styles.panelHeading}><div><h3 id="cleanup-filters">Найти и выбрать</h3><p>{entity==="orders"?"Связанные с проектом заявки защищены от удаления.":"Активные и отменённые проекты в этот список не попадают."}</p></div></div>
         <div className={styles.filters}>
           <label><span>Поиск</span><input type="search" value={queryInput} onChange={event=>setQueryInput(event.target.value)} placeholder={entity==="orders"?"Заказчик, мероприятие, ID":"Проект, заказчик, ответственный, ID"}/></label>
-          {entity==="orders"?<label><span>Источник</span><select value={source} onChange={event=>setSource(event.target.value)}><option value="all">Все источники</option><option value="GREENWICH_INTERNAL">Grinvich</option><option value="WOWSTORG_EXTERNAL">Внешние</option></select></label>:null}
-          <label><span>Сортировка</span><select value={sort} onChange={event=>setSort(event.target.value)}>{entity==="orders"?<><option value="readyBy_asc">Сначала ближайшие</option><option value="created_desc">Сначала новые</option><option value="created_asc">Сначала старые</option></>:<><option value="updated_desc">Недавно завершённые</option><option value="updated_asc">Давно завершённые</option><option value="created_desc">Сначала новые</option><option value="title_asc">По названию</option></>}</select></label>
+          {entity === "orders" ? (
+            <FilterSelect value={source} onChange={setSource} label="Источник" caption="Источник" options={[
+              { value: "all", label: "Все источники" },
+              { value: "GREENWICH_INTERNAL", label: "Grinvich" },
+              { value: "WOWSTORG_EXTERNAL", label: "Внешние" },
+            ]} />
+          ) : null}
+          <FilterSelect value={sort} onChange={setSort} label="Сортировка" caption="Сортировка" options={entity === "orders" ? [
+            { value: "readyBy_asc", label: "Сначала ближайшие" },
+            { value: "created_desc", label: "Сначала новые" },
+            { value: "created_asc", label: "Сначала старые" },
+          ] : [
+            { value: "updated_desc", label: "Недавно завершённые" },
+            { value: "updated_asc", label: "Давно завершённые" },
+            { value: "created_desc", label: "Сначала новые" },
+            { value: "title_asc", label: "По названию" },
+          ]} />
         </div>
         {entity==="orders"?<div className={styles.statusFilter}><button type="button" onClick={()=>setShowStatuses(value=>!value)}>{showStatuses?"Скрыть статусы":`Статусы · ${statuses.size}`}</button>{showStatuses?<div>{ORDER_STATUSES.map(([value,label])=><label key={value}><input type="checkbox" checked={statuses.has(value)} onChange={()=>setStatuses(current=>{const next=new Set(current);if(next.has(value)&&next.size>1)next.delete(value);else next.add(value);return next})}/>{label}</label>)}</div>:null}</div>:null}
       </section>

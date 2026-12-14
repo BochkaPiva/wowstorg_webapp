@@ -8,6 +8,7 @@ import React, { Suspense } from "react";
 import { createPortal } from "react-dom";
 
 import { AppShell } from "@/app/_ui/AppShell";
+import { FilterSelect } from "@/app/_ui/FilterSelect";
 import { SectionHeader } from "@/app/_ui/SectionHeader";
 import { ListSkeleton } from "@/app/_ui/Skeleton";
 import {
@@ -197,6 +198,7 @@ function ProjectsContent() {
   const returnTo = `${pathname}${searchParams.size ? `?${searchParams.toString()}` : ""}`;
   const detailSource = tab === "archive" ? "projects-archive" : "projects";
 
+  const [filtersVisible, setFiltersVisible] = React.useState(false);
   const [sort, setSort] = React.useState(() => searchParams.get("sort") || "updated_desc");
   const [qInput, setQInput] = React.useState(() => searchParams.get("q") ?? "");
   const [qDebounced, setQDebounced] = React.useState(() => searchParams.get("q") ?? "");
@@ -204,6 +206,7 @@ function ProjectsContent() {
     parseStageFilter(searchParams.get("stage")),
   );
   const [ballFilter, setBallFilter] = React.useState<"all" | ProjectBall>(() => parseBallFilter(searchParams.get("ball")));
+  const hasFilters = Boolean(qDebounced.trim()) || stageFilter !== "all" || ballFilter !== "all";
 
   React.useEffect(() => {
     const t = window.setTimeout(() => setQDebounced(qInput), 320);
@@ -472,7 +475,7 @@ function ProjectsContent() {
         <div className="text-sm text-zinc-600">Этот раздел доступен только Wowstorg (склад).</div>
       ) : (
         <div className="space-y-5">
-          <SectionHeader title="Все проекты" mascot="projects" description="Мероприятия команды: текущая работа и завершённые проекты." actions={
+          <SectionHeader title="Проекты" mascot="projects" description="Управление мероприятиями от брифа до закрытия." actions={
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -523,7 +526,7 @@ function ProjectsContent() {
                 </div>
             }>
             <div>
-              <div className="grid gap-2 xl:grid-cols-[minmax(22rem,1fr)_minmax(10rem,13rem)_minmax(12rem,15rem)_minmax(9rem,12rem)]">
+              <div className="pr-projectFilters" data-open={filtersVisible}>
                 <input
                   type="search"
                   value={qInput}
@@ -532,42 +535,12 @@ function ProjectsContent() {
                   className="h-11 rounded-md border border-zinc-300 bg-white px-3 text-sm font-semibold text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-violet-700 focus:ring-2 focus:ring-violet-100"
                   aria-label="Найти проект"
                 />
-                <select
-                  value={sort}
-                  onChange={(e) => setSort(e.target.value)}
-                  className="h-11 rounded-md border border-zinc-300 bg-white px-3 text-sm font-semibold text-zinc-900 outline-none focus:border-violet-700 focus:ring-2 focus:ring-violet-100"
-                  aria-label="Сортировка"
-                >
-                  {PROJECT_SORT_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={stageFilter}
-                  onChange={(e) => setStageFilter(parseStageFilter(e.target.value))}
-                  className="h-11 rounded-md border border-zinc-300 bg-white px-3 text-sm font-semibold text-zinc-900 outline-none focus:border-violet-700 focus:ring-2 focus:ring-violet-100"
-                  aria-label="Статус"
-                >
-                  {PROJECT_STAGE_FILTERS.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={ballFilter}
-                  onChange={(e) => setBallFilter(parseBallFilter(e.target.value))}
-                  className="h-11 rounded-md border border-zinc-300 bg-white px-3 text-sm font-semibold text-zinc-900 outline-none focus:border-violet-700 focus:ring-2 focus:ring-violet-100"
-                  aria-label="Мяч"
-                >
-                  {PROJECT_BALL_FILTERS.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
+                <button className="pr-filterToggle" type="button" aria-expanded={filtersVisible} onClick={()=>setFiltersVisible(!filtersVisible)}>
+                  Фильтры{stageFilter!=="all" || ballFilter!=="all" || sort!=="updated_desc" ? " •" : ""}
+                </button>
+                <FilterSelect value={sort} onChange={setSort} label="Сортировка" options={PROJECT_SORT_OPTIONS} />
+                <FilterSelect value={stageFilter} onChange={(value) => setStageFilter(parseStageFilter(value))} label="Статус" options={PROJECT_STAGE_FILTERS} />
+                <FilterSelect value={ballFilter} onChange={(value) => setBallFilter(parseBallFilter(value))} label="Мяч" options={PROJECT_BALL_FILTERS} />
               </div>
             </div>
           </SectionHeader>
@@ -597,7 +570,17 @@ function ProjectsContent() {
           {loading ? (
             <ListSkeleton rows={5} />
           ) : !listError && projects.length === 0 ? (
-            <div className="text-sm text-zinc-600">Пока нет проектов.</div>
+            <div className="ui-list-empty">
+              <strong>{hasFilters ? "Проекты не найдены" : tab === "archive" ? "В архиве пока нет проектов" : "Пока нет активных проектов"}</strong>
+              {hasFilters ? (
+                <button type="button" onClick={() => {
+                  setQInput("");
+                  setQDebounced("");
+                  setStageFilter("all");
+                  setBallFilter("all");
+                }}>Сбросить фильтры</button>
+              ) : tab === "active" ? <button type="button" onClick={openCreateModal}>Создать проект</button> : null}
+            </div>
           ) : !listError ? (
             <ul className="grid gap-2.5">
               {projects.map((p) => {

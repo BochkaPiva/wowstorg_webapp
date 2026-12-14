@@ -33,13 +33,16 @@ export function saveCart(lines: CartLine[], scope?: string) {
   if (lines.length === 0) {
     localStorage.removeItem(cartStorageKey(scope));
     clearDismissedRelated(scope);
+    if (!scope) window.dispatchEvent(new Event("wow:cart"));
     return;
   }
   localStorage.setItem(cartStorageKey(scope), JSON.stringify(lines));
+  if (!scope) window.dispatchEvent(new Event("wow:cart"));
 }
 
 export function clearCart(scope?: string) {
   if (typeof window === "undefined") return;
   localStorage.removeItem(cartStorageKey(scope));
   clearDismissedRelated(scope);
+  if (!scope) window.dispatchEvent(new Event("wow:cart"));
 }

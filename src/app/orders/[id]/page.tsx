@@ -248,8 +248,8 @@ function OrderDocumentMenu({
   function openMenu() {
     const rect = buttonRef.current?.getBoundingClientRect();
     if (rect) {
-      const menuWidth = Math.min(288, window.innerWidth - 16);
-      const menuHeight = showInternalEstimate ? 204 : 144;
+      const menuWidth = Math.min(232, window.innerWidth - 16);
+      const menuHeight = showInternalEstimate ? 144 : 100;
       const top = rect.bottom + menuHeight + 12 <= window.innerHeight
         ? rect.bottom + 8
         : Math.max(8, rect.top - menuHeight - 8);
@@ -270,7 +270,9 @@ function OrderDocumentMenu({
       setOpen(false);
     };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      buttonRef.current?.focus({ preventScroll: true });
     };
     const closeOnViewportChange = () => setOpen(false);
     document.addEventListener("pointerdown", closeOnOutside);
@@ -306,7 +308,7 @@ function OrderDocumentMenu({
               ref={menuRef}
               role="menu"
               aria-label="Документы заявки"
-              className="ui-popover fixed z-50 w-72 overflow-hidden"
+              className="ui-popover ui-popover--documents"
               style={{ top: position.top, left: position.left }}
             >
               {estimateAvailable ? (
@@ -315,26 +317,21 @@ function OrderDocumentMenu({
                   role="menuitem"
                   download
                   onClick={() => setOpen(false)}
-                  className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-zinc-900 transition-colors hover:bg-zinc-100"
+                  className="ui-popover-item ui-popover-item--format"
                 >
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-violet-50 font-black text-violet-700">₽</span>
-                  <span className="min-w-0"><strong className="block text-sm">Смета</strong><small className="block text-xs text-zinc-600">Расчёт заявки · Excel</small></span>
+                  Смета <span className="ui-popover-format">XLSX</span>
                 </a>
               ) : (
-                <div className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-zinc-500" aria-disabled="true">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-zinc-100 font-black">₽</span>
-                  <span className="min-w-0"><strong className="block text-sm">Смета ещё не готова</strong><small className="block text-xs">Появится после расчёта</small></span>
-                </div>
+                <div className="ui-popover-item" role="menuitem" aria-disabled="true">Смета ещё не готова</div>
               )}
               <a
                 href={`/api/orders/${orderId}/estimate/checklist`}
                 role="menuitem"
                 download
                 onClick={() => setOpen(false)}
-                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-zinc-900 transition-colors hover:bg-zinc-100"
+                className="ui-popover-item ui-popover-item--format"
               >
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-yellow-100 font-black text-amber-950">✓</span>
-                <span className="min-w-0"><strong className="block text-sm">Чек-лист</strong><small className="block text-xs text-zinc-600">{isGreenwich ? "Получение и возврат" : "Сборка и выдача"} · Word</small></span>
+                {isGreenwich ? "Получение и возврат" : "Чек-лист"} <span className="ui-popover-format">DOCX</span>
               </a>
               {showInternalEstimate ? (
                 <a
@@ -342,10 +339,9 @@ function OrderDocumentMenu({
                   role="menuitem"
                   download
                   onClick={() => setOpen(false)}
-                  className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-zinc-900 transition-colors hover:bg-zinc-100"
+                  className="ui-popover-item ui-popover-item--format"
                 >
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-zinc-900 text-xs font-black text-white">ВН</span>
-                  <span className="min-w-0"><strong className="block text-sm">Внутренняя смета</strong><small className="block text-xs text-zinc-600">Расходы и маржа · Excel</small></span>
+                  Внутренняя смета <span className="ui-popover-format">XLSX</span>
                 </a>
               ) : null}
             </div>,
@@ -1329,6 +1325,12 @@ export default function OrderDetailsPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [order?.id, order?.status, isWarehouse]);
+  React.useEffect(() => {
+    if (order?.status === "RETURN_DECLARED" && window.location.hash === "#check-in") {
+      document.getElementById("check-in")?.scrollIntoView({block:"start"});
+    }
+  }, [order?.id, order?.status]);
+
 
   async function doAction(
     method: string,
@@ -1996,7 +1998,6 @@ export default function OrderDetailsPage() {
               {isWarehouse && order.project ? <p>Проект: <Link href={`/projects/${order.project.id}`} className="underline">{order.project.title}</Link></p> : null}
               {isWarehouse && order.greenwichUser?.ratingScore != null ? <p>Рейтинг {order.greenwichUser.ratingScore}{order.greenwichMonthlyBonus ? ` · Бонус лидера +${order.greenwichMonthlyBonus.discountPercent}%` : ""}</p> : null}
             </div>
-            <Image src="/brand/dino-order-detail.webp" alt="" aria-hidden="true" width={145} height={185} className={orderLayout.headerMascot} />
           </div>
           {!isEditing ? <div className={orderLayout.headerProgress}>
             <OrderStatusStepper hideHelp hideCurrentLabel showSummary={order.status !== "CLOSED" && order.status !== "CANCELLED"} status={order.status} source={order.source as "GREENWICH_INTERNAL" | "WOWSTORG_EXTERNAL"} density={isGreenwich ? "compact" : "regular"} compactWindow={isGreenwich ? 5 : 7} />
@@ -2971,7 +2972,7 @@ export default function OrderDetailsPage() {
 
         {/* Приёмка: склад редактирует и закрывает */}
         {isWarehouse && order.status === "RETURN_DECLARED" && !isEditing ? (
-          <div className={orderGlassCardClass + " overflow-hidden"}>
+          <div id="check-in" className={orderGlassCardClass + " overflow-hidden"}>
             <div className={orderSectionHeaderClass + " text-sm font-semibold text-zinc-700"}>
               Приёмка (как отправил Grinvich)
             </div>

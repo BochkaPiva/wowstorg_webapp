@@ -10,7 +10,7 @@ vi.mock("@/app/providers", () => ({ useAuth: () => ({ state: { status: auth.stat
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("next/link", () => ({ default: ({ children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...props}>{children}</a> }));
 vi.mock("@/app/_ui/AppShell", () => ({ AppShell: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-vi.mock("@/app/work/WorkQueueHeader", () => ({ WorkQueueHeader: ({ onCreate, tabs, metrics }: { onCreate: (kind: string) => void; tabs: React.ReactNode; metrics?: { value: number }[] }) => <div><button onClick={() => onCreate("project")}>New project</button>{tabs}<output data-testid="project-count">{metrics?.[0]?.value}</output></div> }));
+vi.mock("@/app/work/WorkQueueHeader", () => ({ WorkQueueHeader: ({ onCreate, metrics }: { onCreate: (kind: string) => void; metrics?: { value: number }[] }) => <div><button onClick={() => onCreate("project")}>New project</button><output data-testid="project-count">{metrics?.[0]?.value}</output></div> }));
 vi.mock("@/app/work/WorkCreateDialog", () => ({ WorkCreateDialog: ({ customerField }: { customerField: React.ReactNode }) => <div role="dialog">{customerField}</div> }));
 type Flight = { url: string; init?: RequestInit; resolve: (response: Response) => void };
 let root: Root;
@@ -55,9 +55,14 @@ describe("work queue lifecycle", () => {
     act(() => vi.advanceTimersByTime(1));
     const old = latest("/api/work-queue?");
     expect(new URL(old.url, "https://test.invalid").searchParams.get("q")).toBe("клиент");
-    const select = container.querySelector<HTMLSelectElement>(".work-filters select")!;
-    act(() => { select.value = "project"; select.dispatchEvent(new Event("change", { bubbles: true })); });
+    const select = container.querySelector<HTMLButtonElement>('[role="combobox"][aria-label="Тип работы"]')!;
+    vi.spyOn(select, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 60, 180, 44));
+    const press = (key: string) => act(() => select.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })));
+    press("ArrowDown");
+    press("ArrowDown");
+    press("Enter");
     const current = latest("/api/work-queue?");
+    expect(new URL(current.url, "https://test.invalid").searchParams.get("kind")).toBe("project");
     expect(old.init?.signal?.aborted).toBe(true);
     await respond(current, payload(2)); await respond(old, payload(99));
     expect(container.querySelector('[data-testid="project-count"]')!.textContent).toBe("2");

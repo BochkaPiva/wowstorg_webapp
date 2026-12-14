@@ -4,6 +4,7 @@ import Link from "next/link";
 import * as React from "react";
 
 import { AppShell } from "@/app/_ui/AppShell";
+import { FilterSelect } from "@/app/_ui/FilterSelect";
 import { SectionHeader } from "@/app/_ui/SectionHeader";
 import { ListSkeleton } from "@/app/_ui/Skeleton";
 import { useJsonResource } from "@/lib/use-json-resource";
@@ -107,17 +108,17 @@ export default function AdminQualityPage() {
           <header>
             <div><h2>Журнал оценок</h2><p>{data?.pagination.total ?? 0} записей по текущему фильтру</p></div>
             <div className="quality-filters">
-              <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Сотрудник, заказчик или заявка" />
-              <select value={rating} onChange={(event) => setRating(event.target.value)} aria-label="Фильтр по оценке">
-                <option value="all">Все оценки</option>
-                {[5,4,3,2,1].map((value) => <option key={value} value={value}>{value} из 5</option>)}
-              </select>
-              <select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Сортировка оценок">
-                <option value="newest">Сначала новые</option>
-                <option value="oldest">Сначала старые</option>
-                <option value="rating_desc">Сначала высокие</option>
-                <option value="rating_asc">Сначала низкие</option>
-              </select>
+              <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Найти оценку" placeholder="Сотрудник, заказчик или заявка" />
+              <FilterSelect value={rating} onChange={setRating} label="Фильтр по оценке" options={[
+                { value: "all", label: "Все оценки" },
+                ...[5, 4, 3, 2, 1].map((value) => ({ value: String(value), label: `${value} из 5` })),
+              ]} />
+              <FilterSelect value={sort} onChange={setSort} label="Сортировка оценок" options={[
+                { value: "newest", label: "Сначала новые" },
+                { value: "oldest", label: "Сначала старые" },
+                { value: "rating_desc", label: "Сначала высокие" },
+                { value: "rating_asc", label: "Сначала низкие" },
+              ]} />
             </div>
           </header>
 

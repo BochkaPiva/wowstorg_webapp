@@ -34,43 +34,7 @@ const BTN_WARM =
 const BADGE_PRIMARY = "rounded-full border border-yellow-300 bg-yellow-100 px-2.5 py-1 text-xs font-semibold text-zinc-900";
 const BADGE_NEUTRAL = "rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-semibold text-zinc-700";
 const LINK_SUBTLE = "rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 transition hover:border-zinc-950 hover:bg-zinc-950 hover:text-white";
-function CardLink({
-  href,
-  title,
-  description,
-  variant = "default",
-}: {
-  href: string;
-  title: string;
-  description: string;
-  variant?: "default" | "highlight";
-}) {
-  return (
-    <Link
-      href={href}
-      className={[
-        "group rounded-xl border p-4 transition hover:-translate-y-px",
-        variant === "highlight"
-          ? "border-yellow-400 bg-yellow-400 text-zinc-950"
-          : "border-zinc-200 bg-white",
-      ].join(" ")}
-    >
-      <div className="text-base font-semibold tracking-tight">{title}</div>
-      <div className={["mt-1 text-sm", variant === "highlight" ? "text-zinc-800" : "text-zinc-600"].join(" ")}>
-        {description}
-      </div>
-      <div
-        className={[
-          "mt-3 inline-flex items-center gap-2 text-sm font-medium",
-          variant === "highlight" ? "text-zinc-950" : "text-violet-700",
-        ].join(" ")}
-      >
-        Открыть <span className="transition group-hover:translate-x-0.5">→</span>
-      </div>
-    </Link>
-  );
-}
-
+import { Feature, Tile } from "../_ui/Playroom";
 function ratingMessage(score: number) {
   if (score >= 100) return "Максимальная скидка действует во всём каталоге";
   if (score >= 90) return "Вы в премиум-уровне";
@@ -886,7 +850,7 @@ function OperationsDashboardBlock({ isWowstorg }: { isWowstorg: boolean }) {
           </div>
         </div>
         <div className="ops-pane">
-          <div className="ops-pane__header"><h2>Сигналы</h2><div className="flex gap-2"><Link href="/orders" className={LINK_SUBTLE}>Заявки</Link><Link href="/projects" className={LINK_SUBTLE}>Проекты</Link></div></div>
+          <div className="ops-pane__header"><h2>Сигналы</h2><div className="flex gap-2"><Link href="/warehouse/queue" className={LINK_SUBTLE}>Заявки</Link><Link href="/projects" className={LINK_SUBTLE}>Проекты</Link></div></div>
           <div className="ops-pane__body">
             {!loading && !error && data?.signals.length === 0 ? <div className="ops-empty"><strong>Всё под контролем.</strong> Критичных сигналов нет.</div> : null}
             {(data?.signals ?? []).slice(0, 5).map((signal) => (
@@ -1123,6 +1087,15 @@ export default function HomeDashboardPage() {
     <AppShell title="Главная">
       <div className="relative space-y-6">
         <div className="relative z-10 space-y-6">
+          <div>
+            <h1 className="pr-title">{isGreenwich ? "Привет, команда!" : "Добрый день!"}</h1>
+            <p className="pr-lead" suppressHydrationWarning>Сегодня, {new Date().toLocaleDateString("ru-RU", {day:"numeric",month:"long"})}</p>
+            {isWowstorg ? <Feature art="cubes" title="Всё под контролем" description={activity.data?.activeCount!=null ? "Активных заявок · "+activity.data.activeCount : "Проекты, заявки и расчёты"}>
+              <Link href="/work">Рабочая очередь</Link>
+            </Feature> : <Feature art="wheel" title="Праздник начинается здесь" description="Реквизит для следующего события">
+              <Link href="/catalog">Открыть каталог</Link>
+            </Feature>}
+          </div>
         {isGreenwich ? (
           <div className={DASH_SECTION_SHELL}>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
@@ -1147,10 +1120,6 @@ export default function HomeDashboardPage() {
 
         {isWowstorg ? (
           <div className={`${DASH_SECTION_SHELL} warehouse-home`}>
-            <div className="warehouse-home__heading">
-              <div><span>Рабочий центр</span><h1>Дашборд</h1></div>
-              <p>События, сигналы и состояние склада на одном экране</p>
-            </div>
             <div className="space-y-6">
               <OperationsDashboardBlock isWowstorg={isWowstorg} />
               <WowstorgDashboardBlock isWowstorg={isWowstorg} />
@@ -1159,50 +1128,19 @@ export default function HomeDashboardPage() {
           </div>
         ) : null}
 
-        <div className="relative z-[35] grid grid-cols-1 gap-3 md:grid-cols-2">
-          <CardLink
-            href="/catalog"
-            title="Каталог"
-            description="Маркет реквизита: карточки, поиск, корзина, оформление."
-            variant="highlight"
-          />
-
-          {isWowstorg ? (
-            <>
-              <CardLink
-                href="/projects"
-                title="Управление проектами"
-                description="Активные и архивные проекты, создание карточек, сметы, файлы и заявки."
-              />
-              <CardLink
-                href="/tasks"
-                title="Задачи"
-                description="Доска команды: исполнители, дедлайны, подзадачи и проектные поручения."
-              />
-              <CardLink
-                href="/warehouse/queue"
-                title="Очередь заявок"
-                description="Активные и архивные заявки, согласование, сборка, выдача и приёмка."
-              />
-              <CardLink
-                href="/inventory/items"
-                title="Инвентарь"
-                description="CRUD позиций, категории, пакеты, списки ремонта/утерь."
-              />
-              <CardLink
-                href="/admin"
-                title="Админка"
-                description="Пользователи, заказчики, аналитика."
-              />
-            </>
-          ) : (
-            <CardLink
-              href="/orders"
-              title="Мои заявки"
-              description="Статусы, детали, согласование, возврат."
-            />
-          )}
-        </div>
+        <section>
+          <h2 className="pr-sub">Рабочее пространство</h2>
+          <div className="pr-tiles">
+            {isWowstorg ? <>
+              <Tile href="/projects" title="Проекты" icon="calendar"/>
+              <Tile href="/inventory/items" title="Склад" icon="bag"/>
+              <Tile href="/tasks" title="Задачи" icon="check"/>
+              <Tile href="/warehouse/queue" title="Заявки" icon="doc"/>
+              <Tile href="/admin" title="Управление" icon="filter"/>
+            </> : <Tile href="/orders" title="Мои заявки" icon="doc"/>}
+            <Tile href="/catalog" title="Каталог" icon="grid"/>
+          </div>
+        </section>
         </div>
       </div>
     </AppShell>

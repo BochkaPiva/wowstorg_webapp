@@ -206,3 +206,20 @@
   .workspace[data-mode="compare"] .comparisonPrintNotice { display: block; }
   :global(body):has(.embedded) :global(.app-shell) { display: none !important; }
 }
+
+@media screen{
+ .workspace{color:var(--wow-ink);gap:16px}
+ .embedded{background:var(--wow-paper)}
+ .commandBand{border:1px solid var(--wow-line);border-radius:24px}
+ .header h1{font-size:clamp(28px,4vw,40px);font-weight:730;letter-spacing:-.05em}
+ .variants{background:#ede9f5;padding:4px;border-radius:16px;flex-wrap:nowrap;overflow-x:auto;gap:4px}
+ .variants button{border:none;background:none;min-height:44px;border-radius:12px;white-space:nowrap}
+ .variants button[aria-pressed=true]{background:white;color:#6032bf}
+ .outline,.canvas,.drawer{border-color:var(--wow-line);border-radius:22px;background:white}
+ .drawer{animation:pr-pop .2s var(--wow-ease)}
+ .drawer :is(input,textarea,select){border-radius:13px;font-size:16px}
+ .drawerHeading button{min-width:44px;min-height:44px}
+ .emptyAdd{border-radius:16px;color:#5731af;background:#f4effb}
+ .photo{border-radius:15px}
+ .nextStep{border:none;background:var(--honey);border-radius:20px;color:#603f26}
+}

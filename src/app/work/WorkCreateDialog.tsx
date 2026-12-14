@@ -1,5 +1,6 @@
 "use client";
 
+import { openDialog } from "../_ui/Mobile";
 import Link from "next/link";
 import React from "react";
 import { WORK_CREATE, type WorkCreateKind } from "@/lib/work-create";
@@ -13,11 +14,15 @@ export function WorkCreateDialog({ kind, title, onTitle, customerField, customer
   React.useEffect(() => {
     const element = dialog.current;
     if (!element) return;
-    element.showModal();
+    const close = openDialog(element);
     element.querySelector<HTMLInputElement>('input')?.focus();
-    return () => element.close();
+    return close;
   }, []);
-  return <dialog ref={dialog} className="work-createDialog" aria-labelledby="work-create-title" onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}>
+  return <dialog onClick={event=>{
+    if (event.target!==event.currentTarget || busy) return;
+    const rect=event.currentTarget.getBoundingClientRect();
+    if(event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) onClose();
+  }} ref={dialog} className="work-createDialog" aria-labelledby="work-create-title" onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}>
     <form onSubmit={onSubmit} aria-busy={busy}>
       <div className="work-createDialog__heading"><h2 id="work-create-title">{config.title}</h2><button type="button" aria-label="Закрыть создание" disabled={busy} onClick={onClose}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>
       <p>{config.description}</p>

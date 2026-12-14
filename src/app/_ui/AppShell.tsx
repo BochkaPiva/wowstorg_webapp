@@ -1,6 +1,7 @@
 "use client";
 
-import Image from "next/image";
+import { Icon, Wordmark } from "./Playroom";
+import { Dock, openDialog, useBasket, useDragDismiss, useExit } from "./Mobile";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import React from "react";
@@ -11,100 +12,44 @@ import { useAuth } from "@/app/providers";
 import { BackLink } from "./BackLink";
 import { sectionBackHref, sectionBackLabel } from "@/lib/section-return";
 
-type NavItem = {
-  href: string;
-  label: string;
-  level?: "primary" | "secondary";
-};
-
-const commonItems: NavItem[] = [
-  { href: "/home", label: "Главная" },
-  { href: "/catalog", label: "Каталог" },
-  { href: "/cart", label: "Корзина" },
-];
-
-const workQueueItems: NavItem[] = [
-  { href: "/projects", label: "Все проекты", level: "secondary" },
-  { href: "/warehouse/queue", label: "Все заявки", level: "secondary" },
-];
-
-const inventoryItems: NavItem[] = [
-  { href: "/inventory/positions", label: "Позиции", level: "secondary" },
-  { href: "/inventory/collections", label: "Категории", level: "secondary" },
-  { href: "/inventory/packages", label: "Пакеты", level: "secondary" },
-  { href: "/inventory/warehouse-items", label: "Складской реквизит", level: "secondary" },
-  { href: "/inventory/repair", label: "Ремонт и поломки", level: "secondary" },
-  { href: "/inventory/losses", label: "Утерянное", level: "secondary" },
-];
-
-function NavLink({ item, onClick }: { item: NavItem; onClick?: () => void }) {
-  const pathname = usePathname();
-  const active = pathname === item.href || pathname.startsWith(`${item.href}/`) || (item.href === "/contractors" && pathname.startsWith("/proposals"));
-  return (
-    <Link
-      href={item.href}
-      onClick={onClick}
-      className={`app-nav__link app-nav__link--${item.level ?? "primary"}`}
-      data-active={active || undefined}
-      aria-current={active ? "page" : undefined}
-    >
-      <span>{item.label}</span>
-      <span className="app-nav__marker" aria-hidden="true" />
-    </Link>
-  );
-}
-
 function Brand() {
-  return (
-    <Link href="/home" className="app-brand" aria-label="ВАУСТОРГ, на главную">
-      <span className="app-brand__mark" aria-hidden="true">
-        <Image src="/brand/dino-order-detail.webp" width={52} height={52} alt="" />
-      </span>
-      <span className="app-brand__name">ВАУСТОРГ</span>
-      <span className="app-brand__caption">рабочее пространство</span>
-    </Link>
-  );
+  return <Link href="/home" aria-label="ВАУСТОРГ, на главную"><Wordmark /></Link>;
 }
 
 function Navigation({ role, onNavigate }: { role: string; onNavigate?: () => void }) {
-  const isWowstorg = role === "WOWSTORG";
-  return (
-    <nav className="app-nav" aria-label="Основная навигация">
-      <div className="app-nav__group">
-        {commonItems.map((item) => <NavLink key={item.href} item={item} onClick={onNavigate} />)}
-        {!isWowstorg ? <NavLink item={{ href: "/orders", label: "Мои заявки" }} onClick={onNavigate} /> : null}
-        {role === "GREENWICH" ? <NavLink item={{ href: "/bonuses", label: "Мои бонусы" }} onClick={onNavigate} /> : null}
-      </div>
-      {isWowstorg ? (
-        <>
-          <div className="app-nav__group">
-            <div className="app-nav__label">Работа</div>
-            <div className="app-nav__cluster">
-              <NavLink item={{ href: "/work", label: "Рабочая очередь" }} onClick={onNavigate} />
-              <div className="app-nav__subgroup" role="group" aria-label="Рабочая очередь">
-                {workQueueItems.map((item) => <NavLink key={item.href} item={item} onClick={onNavigate} />)}
-              </div>
-            </div>
-            <NavLink item={{ href: "/contractors", label: "Подрядчики" }} onClick={onNavigate} />
-            <NavLink item={{ href: "/tasks", label: "Задачи" }} onClick={onNavigate} />
-          </div>
-          <div className="app-nav__group">
-            <div className="app-nav__label">Склад</div>
-            <div className="app-nav__cluster">
-              <NavLink item={{ href: "/inventory/items", label: "Инвентарь" }} onClick={onNavigate} />
-              <div className="app-nav__subgroup" role="group" aria-label="Инвентарь">
-                {inventoryItems.map((item) => <NavLink key={item.href} item={item} onClick={onNavigate} />)}
-              </div>
-            </div>
-          </div>
-          <div className="app-nav__group app-nav__group--last">
-            <div className="app-nav__label">Система</div>
-            <NavLink item={{ href: "/admin", label: "Администрирование" }} onClick={onNavigate} />
-          </div>
-        </>
-      ) : null}
-    </nav>
-  );
+  const path = usePathname();
+  const count = useBasket();
+  const staff = role === "WOWSTORG";
+  const entries = [
+    ["/home", "Главная", "home"],
+    ...(staff ? [
+      ["/work", "Рабочая очередь", "doc"],
+      ["/projects", "Проекты", "calendar"],
+      ["/warehouse/queue", "Заявки", "doc"],
+    ] as const : []),
+    ["/catalog", "Каталог", "grid"],
+    ["/cart", "Корзина" + (count ? " (" + count + ")" : ""), "bag"],
+    ...(staff ? [
+      ["/contractors", "Подрядчики", "grid"],
+      ["/proposals", "Коммерческие предложения", "doc"],
+      ["/tasks", "Задачи", "check"],
+      ["/inventory/items", "Инвентарь", "bag"],
+      ["/admin", "Администрирование", "filter"],
+    ] as const : [
+      ["/orders", "Мои заявки", "doc"],
+      ["/bonuses", "Мои бонусы", "spark"],
+      ["/achievements", "Достижения", "check"],
+    ] as const)
+  ] as const;
+  const section = path.startsWith("/inventory/") || /^\/warehouse\/(repair|losses)/.test(path) ? "/inventory/items"
+    : staff && path.startsWith("/orders/") ? "/warehouse/queue" : path.startsWith("/estimates/") ? "/work" : path;
+  return <nav className="pr-nav" aria-label="Основная навигация">
+    {entries.map(([href, label, icon]) => (
+      <Link key={href} href={href} onClick={onNavigate} aria-current={section === href || section.startsWith(href + "/") ? "page" : undefined}>
+        <Icon name={icon}/>{label}
+      </Link>
+    ))}
+  </nav>;
 }
 
 export function AppShell({
@@ -121,6 +66,12 @@ export function AppShell({
   const { state, refresh } = useAuth();
   const [navOpen, setNavOpen] = React.useState(false);
   const [navPathname, setNavPathname] = React.useState(pathname);
+  const menuTrigger = React.useRef<HTMLButtonElement>(null);
+  const drawer = React.useRef<HTMLDialogElement>(null);
+  const dismiss = useExit(drawer, () => setNavOpen(false));
+  const drag = useDragDismiss(dismiss);
+  const drawerClose = React.useRef<HTMLButtonElement>(null);
+  const restoreNavFocus = React.useRef(false);
 
   // Close before committing the new route, including browser back/forward.
   if (navPathname !== pathname) {
@@ -176,19 +127,32 @@ export function AppShell({
     };
   }, []);
 
+  React.useLayoutEffect(() => {
+    if (!navOpen) {
+      if (restoreNavFocus.current) menuTrigger.current?.focus({ preventScroll: true });
+      restoreNavFocus.current = false;
+      return;
+    }
+    restoreNavFocus.current = true;
+    const dialog = drawer.current;
+    const close = dialog ? openDialog(dialog) : undefined;
+    drawerClose.current?.focus({ preventScroll: true });
+    return close;
+  }, [navOpen]);
+
   React.useEffect(() => {
     if (!navOpen) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setNavOpen(false);
+    const closeBeyondMobile = () => {
+      if (window.innerWidth > 1100) setNavOpen(false);
     };
-    window.addEventListener("keydown", closeOnEscape);
+    window.addEventListener("resize", closeBeyondMobile);
     return () => {
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", closeOnEscape);
+      window.removeEventListener("resize", closeBeyondMobile);
     };
-  }, [navOpen]);
+  }, [navOpen, dismiss]);
 
   async function logout() {
     try {
@@ -203,15 +167,15 @@ export function AppShell({
     return <AppWorkspaceSkeleton />;
   }
 
-  const showBack = pathname !== "/home";
+  const showBack = !["/home", "/work", "/catalog", "/cart", "/projects", "/tasks", "/orders", "/warehouse/queue", "/inventory/items", "/admin", "/contractors", "/proposals"].includes(pathname) || Boolean(backHref);
   const returnHref = backHref ?? sectionBackHref(pathname, state.user.role);
   const headerSubtitle = state.user.role === "GREENWICH"
     ? state.user.displayName
     : `${state.user.displayName} · ВАУСТОРГ`;
 
   return (
-    <div className="app-shell">
-      <aside className="app-sidebar">
+    <div className="app-shell" data-section={pathname.split("/")[1]}>
+      <aside className="app-sidebar" inert={navOpen}>
         <Brand />
         <Navigation role={state.user.role} />
         <div className="app-sidebar__footer">
@@ -220,26 +184,15 @@ export function AppShell({
         </div>
       </aside>
 
-      <div className="app-workspace">
+      <div className="app-workspace" inert={navOpen}>
         <header className="app-topbar">
-          <div className="app-topbar__leading">
-            <button
-              type="button"
-              className="app-iconButton app-topbar__menu"
-              onClick={() => setNavOpen(true)}
-              aria-label="Открыть меню"
-              aria-expanded={navOpen}
-            >
-              <span className="app-menuIcon" aria-hidden="true"><i /><i /><i /></span>
-            </button>
-            <div className="app-topbar__titleBlock">
-              <h1>{title}</h1>
-              <p>{headerSubtitle}</p>
-            </div>
-          </div>
+          <Brand />
+          <span className="sr-only">{title}</span>
           <div className="app-topbar__actions">
             <InAppNotifications enabled />
-            <span className="app-topbar__status">В работе</span>
+            <button type="button" ref={menuTrigger} onClick={() => setNavOpen(true)} className="pr-avatar" title={headerSubtitle} aria-label="Открыть меню" aria-expanded={navOpen}>
+              {state.user.displayName.trim().slice(0,1).toUpperCase()}
+            </button>
           </div>
         </header>
 
@@ -251,13 +204,24 @@ export function AppShell({
         </div>
       </div>
 
+      <Dock staff={state.user.role === "WOWSTORG"} open={navOpen} onMore={() => setNavOpen(true)} />
       {navOpen ? (
-        <div className="app-drawer" role="dialog" aria-modal="true" aria-label="Навигация">
-          <button className="app-drawer__backdrop" type="button" onClick={() => setNavOpen(false)} aria-label="Закрыть меню" />
-          <aside className="app-drawer__panel">
-            <div className="app-drawer__head">
+        <dialog ref={drawer} onCancel={event=>{event.preventDefault(); dismiss();}} className="app-drawer" aria-modal="true" aria-label="Навигация">
+          <button className="app-drawer__backdrop" type="button" tabIndex={-1} onClick={dismiss} aria-label="Закрыть меню" />
+          <aside className="app-drawer__panel" onKeyDown={(event) => {
+            if (event.key !== "Tab") return;
+            const targets = event.currentTarget.querySelectorAll<HTMLElement>("a[href], button:not(:disabled)");
+            if (event.shiftKey && event.target === targets[0]) {
+              event.preventDefault();
+              targets[targets.length - 1]?.focus();
+            } else if (!event.shiftKey && event.target === targets[targets.length - 1]) {
+              event.preventDefault();
+              targets[0]?.focus();
+            }
+          }}>
+            <div className="app-drawer__head" {...drag}>
               <Brand />
-              <button className="app-iconButton" type="button" onClick={() => setNavOpen(false)} aria-label="Закрыть меню">×</button>
+              <button ref={drawerClose} className="app-iconButton" type="button" onClick={dismiss} aria-label="Закрыть меню">×</button>
             </div>
             <Navigation role={state.user.role} onNavigate={() => setNavOpen(false)} />
             <div className="app-sidebar__footer">
@@ -265,7 +229,7 @@ export function AppShell({
               <button type="button" onClick={logout}>Выйти</button>
             </div>
           </aside>
-        </div>
+        </dialog>
       ) : null}
     </div>
   );

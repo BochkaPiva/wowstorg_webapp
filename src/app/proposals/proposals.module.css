@@ -41,3 +41,12 @@
 @media (max-width: 560px) { .page { gap: 18px; } .heading { align-items: start; flex-direction: column; gap: 14px; } .listRow { grid-template-columns: 1fr; padding: 18px; } .listPrice { grid-column: 1; grid-row: 3; text-align: left; } .createForm { padding: 16px; } }
 .seedContext { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 16px 18px; border: 1px solid #ddd1ee; border-radius: 10px; background: #f6f1fc; color: #625d56; font-size: 13px; line-height: 1.5; }
 .seedContext strong { color: #201d19; font-size: 15px; }
+
+.primary,.secondary{min-height:46px;border-radius:15px;font-weight:650}
+.primary,.primary:hover{color:white;background:#663bd1;border-color:#663bd1}
+.page .list,.page .empty,.page .createForm{border-color:var(--wow-line);border-radius:22px}
+.page .tabs{padding:4px;background:#ede9f5;gap:3px;flex-wrap:nowrap;overflow-x:auto;border:none;border-radius:16px}
+.tabs button{padding:8px 11px;color:#625b75;border:none;border-radius:12px;min-height:44px}
+.tabs button[aria-pressed=true]{background:white;color:#6032bf}
+.page .filters input{border-radius:15px;border-color:var(--wow-line);min-height:48px}
+@media(max-width:760px){.page .filters{gap:12px}.page .filters>*{width:100%}.page .empty{padding:26px 17px}}

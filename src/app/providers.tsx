@@ -1,5 +1,6 @@
 "use client";
 
+import { MobileRuntime } from "./_ui/Mobile";
 import React from "react";
 
 import { useJsonResource } from "@/lib/use-json-resource";
@@ -38,6 +39,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider value={{ state, refresh }}>
+      <MobileRuntime />
       {children}
     </AuthContext.Provider>
   );

@@ -46,7 +46,7 @@ export default function InventoryPackagesPage() {
           ) : items.length === 0 ? (
             <div className="text-sm text-zinc-600">Пакетов пока нет.</div>
           ) : (
-            <div className="space-y-2">
+            <div className="pr-packages">
               {items.map((p) => (
                 <Link
                   key={p.id}

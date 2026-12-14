@@ -22,6 +22,7 @@ import { addDays, catalogDatesFromStorage, todayDateOnly } from "@/lib/catalogDa
 import { ORDER_TAX_RATE } from "@/lib/constants";
 import type { OrderServicePaymentMethod } from "@/lib/order-service-internal-costs";
 import { billableRentalDaysFromDateOnly, type RentalPartOfDay } from "@/lib/rental-days";
+import { catalogIllustration } from "../catalog/illustration";
 import "./cart.css";
 import "../catalog/catalog.css";
 import "../checkout/checkout.css";
@@ -1037,11 +1038,8 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
     <AppShell title="Корзина" backHref={isProjectCart && projectId ? (returnTo ?? `/projects/${projectId}`) : undefined}>
       <section className="cart-section">
         <div className="cart-head">
-          <div className="cart-eyebrow">Оформление в одном окне</div>
-          <h1 className="cart-title">Ваша подборка</h1>
-          <p className="cart-subtitle">
-            Проверьте реквизит, добавьте детали и отправьте заявку — без переходов между лишними страницами.
-          </p>
+          <h1 className="pr-title">Корзина</h1>
+          <p className="pr-lead">{isProjectCart ? "Заявка проекта" : "Оформление заявки"}{startDate && endDate ? " · "+formatDateRu(startDate)+" – "+formatDateRu(endDate) : ""}</p>
           <nav className="cart-flowSteps" aria-label="Этапы оформления">
             <a href="#cart-composition" className="cart-flowStep is-complete">
               <span>01</span><strong>Состав</strong><small>{lines.length > 0 ? `${lines.length} поз.` : "Выбор"}</small>
@@ -1068,7 +1066,7 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
               <div className="cart-flowPanelHead">
                 <div>
                   <span>Шаг 1</span>
-                  <h2 id="cart-composition-title">Состав подборки</h2>
+                  <h2 id="cart-composition-title">Ваш реквизит</h2>
                 </div>
                 <strong>{lines.length} поз.</strong>
               </div>
@@ -1089,6 +1087,7 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
             <ul className="cart-list">
               {lines.map(({ line, item }) => {
                 const price = getDisplayPrice(item);
+                const illustration = catalogIllustration(item.name);
                 const lineTotalPerDay = price * line.qty;
                 const lineTotalForPeriod = lineTotalPerDay * (rentalDays || 0);
                 const maxAvail = item.availability.availableForDates ?? item.availability.availableNow;
@@ -1111,8 +1110,8 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
                             decoding="async"
                           />
                         ) : (
-                          <div className="cart-thumbPlaceholder">
-                            <span>WOW</span>
+                          <div className="cart-thumbPlaceholder" style={illustration ? { background: "center / contain no-repeat url(/playroom/"+illustration+".webp)" } : undefined}>
+                            {!illustration && <span>WOW</span>}
                           </div>
                         )}
                       </div>

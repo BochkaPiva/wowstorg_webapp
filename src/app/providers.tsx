@@ -1,5 +1,6 @@
 "use client";
 
+import { WinterRuntime } from "./_ui/Winter";
 import { MobileRuntime } from "./_ui/Mobile";
 import React from "react";
 
@@ -39,6 +40,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider value={{ state, refresh }}>
+      <WinterRuntime />
       <MobileRuntime />
       {children}
     </AuthContext.Provider>

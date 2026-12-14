@@ -1,4 +1,5 @@
 import React from "react";
+import { Launch } from "./Playroom";
 
 export function Skeleton({ className = "" }: { className?: string }) {
   return <span className={["ui-skeleton", className].join(" ")} aria-hidden="true" />;
@@ -152,20 +153,7 @@ export function OrderDetailSkeleton({ embed = false }: { embed?: boolean }) {
 }
 
 export function AppWorkspaceSkeleton() {
-  return (
-    <LoadingRegion className="ui-appSkeleton" label="Загрузка рабочего пространства">
-      <aside className="ui-appSkeleton__sidebar">
-        <div className="ui-appSkeleton__brand"><Skeleton /><div><Skeleton /><Skeleton /></div></div>
-        <div className="ui-appSkeleton__nav">
-          {Array.from({ length: 7 }, (_, index) => <Skeleton key={index} />)}
-        </div>
-      </aside>
-      <div className="ui-appSkeleton__workspace">
-        <header><Skeleton /><Skeleton /></header>
-        <main><DashboardSkeleton /></main>
-      </div>
-    </LoadingRegion>
-  );
+  return <Launch label="Загрузка рабочего пространства" />;
 }
 
 export function BoardSkeleton() {

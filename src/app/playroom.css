@@ -451,3 +451,78 @@ body .mk-head .mk-headIntro .mk-headCart .mk-headCartIcon svg{width:21px;height:
   .app-shell .estimate-sheet .estimate-sheet__viewbar button {padding:4px;min-height:44px;border-radius:12px;font-size:12px;line-height:1.2;flex:1 1 0;white-space:normal}
   .app-shell .estimate-sheet .estimate-sheet__viewbar button[aria-pressed=true] {background:#eee7fa;color:#5731af}
 }
+
+.pr-winter-toggle {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-height:48px;
+  width:100%;
+  margin-top:12px;
+  padding:8px 13px;
+  background:var(--wow-purple-soft);
+  border-radius:15px;
+  font:600 14px/1.2 var(--pr-font);
+  color:var(--wow-purple-dark);
+}
+.pr-winter-toggle span {font-size:21px}
+.pr-winter-toggle i {
+  margin-left:auto;
+  flex:none;
+  width:38px;
+  padding:3px;
+  background:#847991;
+  border-radius:22px;
+}
+.pr-winter-toggle i::after {
+  content:"";
+  display:block;
+  width:18px;
+  height:18px;
+  border-radius:50%;
+  background:white;
+}
+.pr-winter-toggle[aria-checked=true] i {background:var(--wow-purple)}
+.pr-winter-toggle[aria-checked=true] i::after {transform:translateX(14px)}
+.pr-ride {display:none}
+[data-winter] .pr-ride {
+  display:block;
+  position:relative;
+  width:min(80vw,320px);
+  height:clamp(110px,26dvh,200px);
+  background:radial-gradient(ellipse 43% 5% at 50% 95%, #cbb8ed, transparent);
+}
+[data-winter] .pr-ride::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:url(/playroom/winter-ride.webp) center bottom / contain no-repeat;
+}
+[data-winter] :is(.wow-inner .pr-feature,[data-section=home] .pr-feature,.pr-rail-item:first-child) {
+  position:relative;
+}
+[data-winter] :is(.pr-ride,.wow-inner .pr-feature,[data-section=home] .pr-feature,.pr-rail-item:first-child)::before {
+  content:"";
+  pointer-events:none;
+  position:absolute;
+  inset:0 0 0 auto;
+  width:min(38%,200px);
+  border-radius:inherit;
+  background-image:
+    radial-gradient(circle at 12% 21%,white 1.5px,transparent 2px),
+    radial-gradient(circle at 69% 16%,white 2px,transparent 2.5px),
+    radial-gradient(circle at 41% 52%,white 1px,transparent 1.5px),
+    radial-gradient(circle at 83% 78%,white 1.5px,transparent 2px),
+    radial-gradient(circle at 22% 93%,white 2px,transparent 2.5px);
+  background-size:104px 120px;
+}
+[data-winter] .pr-ride::before {width:100%;filter:drop-shadow(0 1px 2px #ad94de)}
+[data-winter] .pr-rail-item:first-child::before {width:100%;top:32%}
+@media(prefers-reduced-motion:no-preference) {
+  .pr-winter-toggle i::after {transition:transform .18s var(--wow-ease)}
+  [data-winter] .pr-ride::after {background-image:url(/playroom/winter-ride.gif)}
+  [data-winter] :is(.pr-ride,.wow-inner .pr-feature,[data-section=home] .pr-feature,.pr-rail-item:first-child)::before {
+    animation:pr-snow 8s linear infinite;
+  }
+}
+@keyframes pr-snow {to{background-position:0 120px}}

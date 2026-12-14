@@ -1,5 +1,6 @@
 "use client";
 
+import { WinterSwitch } from "./Winter";
 import { Icon, Wordmark } from "./Playroom";
 import { Dock, openDialog, useBasket, useDragDismiss, useExit } from "./Mobile";
 import Link from "next/link";
@@ -224,6 +225,7 @@ export function AppShell({
             </div>
             <div className="pr-drawer-scroll">
               <Navigation role={state.user.role} onNavigate={() => setNavOpen(false)} />
+              <WinterSwitch />
             </div>
             <div className="app-sidebar__footer">
               <span>{state.user.displayName}</span>

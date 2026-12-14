@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
-import { Wordmark } from "./_ui/Playroom";
+import { Launch } from "./_ui/Playroom";
 import { useAuth } from "@/app/providers";
 
 export default function Home() {
@@ -15,11 +15,5 @@ export default function Home() {
     if (state.status === "anonymous") router.replace("/login");
   }, [router, state.status]);
 
-  return (
-    <main className="pr-launch" role="status">
-      <Wordmark />
-      <span>Проверяем сессию</span>
-      <i aria-hidden="true" />
-    </main>
-  );
+  return <Launch label="Проверяем сессию" />;
 }

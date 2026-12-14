@@ -31,6 +31,17 @@ export function Wordmark() {
   return <span className="pr-brand"><i aria-hidden="true" />ВАУСТОРГ</span>;
 }
 
+export function Launch({ label }: { label: string }) {
+  return (
+    <main className="pr-launch" role="status">
+      <Wordmark />
+      <div className="pr-ride" aria-hidden="true" />
+      <span>{label}</span>
+      <i aria-hidden="true" />
+    </main>
+  );
+}
+
 export function Feature({art, title, description, children}: {art: "wheel" | "cubes" | "jenga"; title: ReactNode; description?: ReactNode; children?: ReactNode}) {
   return <div className={"pr-feature pr-" + art}>
     <strong>{title}</strong>

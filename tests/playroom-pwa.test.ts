@@ -3,8 +3,16 @@ import { runInNewContext } from "node:vm";
 import { describe, expect, it, vi } from "vitest";
 import sharp from "sharp";
 import manifest from "@/app/manifest";
+import { winterSeason } from "@/app/_ui/Winter";
 
 describe("installed workspace", () => {
+  it("uses Omsk midnight for both boundaries of the winter theme", () => {
+    expect(winterSeason(new Date("2026-11-30T17:59Z"))).toBe(false);
+    expect(winterSeason(new Date("2026-11-30T18:00Z"))).toBe(true);
+    expect(winterSeason(new Date("2027-01-14T17:59Z"))).toBe(true);
+    expect(winterSeason(new Date("2027-01-14T18:00Z"))).toBe(false);
+  });
+
   it("uses a role-neutral entry and local standalone icons of the declared size", async () => {
     const app = manifest();
     expect(app.display).toBe("standalone");

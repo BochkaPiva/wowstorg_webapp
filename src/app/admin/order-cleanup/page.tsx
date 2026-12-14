@@ -4,7 +4,7 @@ import Link from "next/link";
 import React from "react";
 import { AppShell } from "@/app/_ui/AppShell";
 import { FilterSelect } from "@/app/_ui/FilterSelect";
-import { SectionHeader } from "@/app/_ui/SectionHeader";
+import { AdminHeader } from "../AdminHeader";
 import { useAuth } from "@/app/providers";
 import { readJsonSafe } from "@/lib/fetchJson";
 import { useJsonResource } from "@/lib/use-json-resource";
@@ -72,7 +72,7 @@ export default function AdminCleanupPage(){
   return <AppShell title="Админка · Очистка">{forbidden?<p>Этот раздел доступен только сотрудникам ВАУСТОРГ.</p>:
     <main className={styles.workspace}>
 
-      <SectionHeader title="Очистка данных" mascot="admin" description="Безвозвратное удаление тестовых и больше не нужных сущностей. Сначала проверьте связи и последствия — восстановить удалённое из интерфейса нельзя." />
+      <AdminHeader title="Очистка данных" mascot="admin" description="Безвозвратное удаление тестовых и больше не нужных сущностей. Сначала проверьте связи и последствия — восстановить удалённое из интерфейса нельзя." />
       <nav className={styles.tabs} aria-label="Тип данных">
         <button type="button" className={entity==="orders"?styles.activeTab:""} onClick={()=>changeEntity("orders")}><strong>Заявки</strong><span>Основные и дополнительные</span></button>
         <button type="button" className={entity==="projects"?styles.activeTab:""} onClick={()=>changeEntity("projects")}><strong>Проекты</strong><span>Только завершённые</span></button>

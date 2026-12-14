@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Sheet } from "../_ui/Mobile";
-import { Icon } from "../_ui/Playroom";
+import { QueueModes } from "../_ui/QueueParts";
 import { WorkEntityIcon } from "@/app/_ui/WorkEntityIcon";
 import type { WorkCreateKind } from "@/lib/work-create";
 
@@ -16,14 +16,13 @@ export function WorkQueueHeader({ onCreate, metrics }: {
     setChoosing(false);
     onCreate(kind);
   }
-  return <header className="pr-workHead">
-    <h1 className="pr-title">Рабочая очередь</h1>
-    <p className="pr-lead">Главное сегодня — без лишних переходов.</p>
-    <div className="pr-tiles" aria-label="Сводка по выборке">
-      <div className="pr-tile"><Icon name="spark"/><span>Проекты · {metrics?.[0].value ?? "—"}</span></div>
-      <div className="pr-tile"><Icon name="calendar"/><span>Заявки · {metrics?.[1].value ?? "—"}</span></div>
+  return <header className="cc-page">
+    <div className="cc-head">
+      <div><h1>Рабочая очередь</h1>
+      {metrics && <div className="cc-muted">{metrics.map(m=><span key={m.label}>{m.value} {m.label} </span>)}</div>}</div>
+      <button className="cc-btn cc-primary" type="button" onClick={()=>setChoosing(true)}>+ Создать</button>
     </div>
-    <button className="pr-primary" type="button" onClick={()=>setChoosing(true)}>Создать работу</button>
+    <QueueModes/>
     {choosing && <Sheet title="Создать работу" onClose={()=>setChoosing(false)}>
       <button className="pr-primary" type="button" onClick={()=>choose("proposal")}><WorkEntityIcon kind="PROPOSAL"/>Составить КП</button>
       <button type="button" onClick={()=>choose("estimate")}><WorkEntityIcon kind="ESTIMATE"/>Составить смету</button>

@@ -523,3 +523,48 @@ export async function buildOperationsDashboard(userId: string): Promise<Operatio
     },
   };
 }
+
+// The week query is separate from the rolling signals. Navigating into the past
+// must never recalculate today's stale orders, deadlines or mute windows.
+export async function operationsWeek(monday: string) {
+  const end = addDaysYmd(monday, 7);
+  const range = { gte: parseDateOnlyToUtcMidnight(monday), lt: parseDateOnlyToUtcMidnight(end) };
+  const [tasks, orders, projects] = await Promise.all([
+    prisma.workTask.findMany({
+      where: { dueDate: range, archivedAt: null, completedAt: null },
+      select: { id: true, title: true, dueDate: true, dueTimeMinutes: true, projectId: true,
+        project: { select: { title: true, archivedAt: true, status: true } } },
+    }),
+    prisma.order.findMany({
+      where: { status: { in: [...ACTIVE_ORDER_STATUSES] },
+        OR: [{ readyByDate: range }, { startDate: range }, { endDate: range }] },
+      select: { id: true, readyByDate: true, startDate: true, endDate: true,
+        customer: { select: { name: true } } },
+    }),
+    prisma.project.findMany({
+      where: { archivedAt: null, status: { notIn: ["COMPLETED", "CANCELLED"] }, eventStartDate: range },
+      select: { id: true, title: true, eventStartDate: true, eventDateConfirmed: true },
+    }),
+  ]);
+  const events: Array<Pick<DashboardEvent,"id"|"kind"|"title"|"date"|"subtitle"|"href"> & { minutes?: number | null }> = [];
+  for (const task of tasks) {
+    if (!task.dueDate || task.project?.archivedAt || ["COMPLETED","CANCELLED"].includes(task.project?.status ?? "")) continue;
+    events.push({ id: "task:" + task.id, kind: "task_due", title: task.title, subtitle: task.project?.title,
+      date: dateOnly(task.dueDate)!, minutes: task.dueTimeMinutes, href: taskHref(task) });
+  }
+  for (const order of orders) {
+    for (const [kind, value] of [["order_ready", order.readyByDate], ["order_start", order.startDate], ["order_end", order.endDate]] as const) {
+      const date = dateOnly(value);
+      if (date && date >= monday && date < end) events.push({
+        id: kind + ":" + order.id, kind, title: order.customer.name, date, href: "/orders/" + order.id + "?from=dashboard",
+      });
+    }
+  }
+  for (const item of projects) {
+    events.push({ id: "project:" + item.id, kind: "project_event", title: item.title,
+      subtitle: item.eventDateConfirmed ? "Дата подтверждена" : "Предварительно",
+      date: dateOnly(item.eventStartDate)!, href: "/projects/" + item.id });
+  }
+  return { monday, events: events.sort((a,b) => a.date.localeCompare(b.date) ||
+    (a.minutes ?? 1440) - (b.minutes ?? 1440) || a.title.localeCompare(b.title,"ru") || a.id.localeCompare(b.id)) };
+}

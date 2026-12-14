@@ -1852,3 +1852,43 @@
  .work-card .work-card__actions :is(button,a){flex:1;justify-content:center}
 }
 @media(max-width:370px){.work-card:not([data-expanded]) .work-card__numbers{grid-area:amount;justify-self:start}}
+
+.work-page .work-controls{grid-row:auto}
+.work-page .work-card .work-card__summary{
+ grid-template-columns:46px minmax(0,1fr) auto;grid-template-areas:"mark name amount" "mark name state" "progress progress progress" "actions actions actions";
+ gap:4px 12px;padding:20px;align-items:center
+}
+.work-page .work-card .work-card__summary .work-card__numbers{grid-area:amount;justify-self:end;text-align:right;align-items:flex-end}
+.work-page .work-card .work-card__summary .work-card__state{grid-area:state;justify-self:end}
+.work-page .work-card .work-card__summary .work-customerMark{width:46px;height:46px}
+.work-page .work-card .work-card__summary .work-card__identity small{display:block;color:var(--cc-muted);font-size:12px;white-space:normal}
+.work-page .work-card .work-card__identity strong{font-size:19px}
+.work-page .work-card .work-card__summary .work-card__numbers strong{font-size:19px}
+.work-page .work-card .work-card__summary .work-card__state b{border-radius:8px;white-space:normal;background:#eee7fa;color:#623ba9}
+.work-page .work-card .work-card__summary .work-card__actions{justify-content:flex-end;border-top:1px solid var(--cc-line);padding:12px 0 0;margin-top:8px;gap:6px;max-width:none;align-items:center}
+.work-page .work-card .work-card__actions .work-card__expand{order:-2;margin-right:auto;background:none;color:var(--cc-violet);font-size:14px;padding:0;gap:4px}
+.work-page .work-card .work-card__actions .work-card__expand svg{transition:rotate .2s}
+.work-page .work-card[data-expanded] .work-card__expand svg{rotate:90deg}
+.work-page .work-card .work-card__actions .work-action--dark{border:1px solid var(--cc-line);color:var(--cc-ink);background:white;order:-1;padding:0 18px}
+.work-page .work-card .work-card__actions .work-action--accent{color:white;background:var(--cc-violet)}
+.work-page .work-card .work-card__actions :is(button,a){flex:0 1 auto;min-height:44px}
+.work-page .work-card .work-card__numbers small,.work-page .work-card .work-card__state small{display:none}
+.work-page .work-card .cc-qstep{margin:14px 0 6px}
+.work-page .work-orderLine>.cc-row{display:flex;white-space:normal;overflow-wrap:anywhere}
+.work-page .work-card__progress{padding:0 16px}
+.work-page .pr-queueLayout{display:block;margin-top:0}
+.work-page .pr-queueLinks{margin-top:22px}
+.work-page .pr-queueLinks .pr-tiles{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+@media(max-width:760px){
+ .work-page .work-card .work-card__summary{grid-template-columns:40px 1fr auto;grid-template-areas:"mark name name" "amount amount state" "progress progress progress" "actions actions actions";padding:15px;gap:7px 10px}
+ .work-page .work-card .work-card__summary .work-card__numbers{justify-self:start;align-items:flex-start;max-width:100%;margin-left:min(50px,7vw)}
+ .work-page .work-card .work-card__summary .work-customerMark{width:40px;height:40px;border-radius:13px}
+ .work-page .work-card .work-card__summary .work-card__state{max-width:118px}
+ .work-page .work-card .work-card__identity strong{font-size:18px}
+ .work-page .work-card .work-card__summary .work-card__actions{padding-top:10px;margin-top:0}
+ .work-page .work-card .work-card__actions .work-action{min-width:0;font-size:13px}
+ .work-page .work-card .cc-qstep{margin:10px -5px 5px}
+ .work-page .cc-head .cc-muted{font-size:11px}
+ .work-page .cc-head h1{font-size:clamp(21px,6.6vw,28px)}
+ .work-page .work-card .work-card__summary .work-card__numbers strong{font-size:16px;white-space:normal}
+}

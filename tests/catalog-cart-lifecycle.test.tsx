@@ -28,6 +28,7 @@ const savedDates = { readyByDate: "2026-11-19", startDate: "2026-11-20", endDate
 const storageKeys = { readyByDate: "catalog_readyByDate", startDate: "catalog_startDate", endDate: "catalog_endDate", rentalStartPartOfDay: "catalog_rentalStartPart", rentalEndPartOfDay: "catalog_rentalEndPart" };
 function storeDates() { for (const [field, key] of Object.entries(storageKeys)) localStorage.setItem(key, savedDates[field as keyof typeof savedDates]); }
 beforeEach(() => {
+  history.replaceState(null, "", "/cart");
   ctx.query = ""; ctx.status = "authenticated"; ctx.role = "WOWSTORG"; ctx.id = "one"; ctx.router.replace.mockReset(); ctx.router.push.mockReset();
   vi.useFakeTimers(); vi.setSystemTime(new Date("2026-10-13T12:00:00Z")); localStorage.clear(); storeDates();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -170,9 +171,60 @@ describe("catalog and cart scope ownership", () => {
     await respond(flights.filter(f => f.url === "/api/projects/p").at(-1)!, { project: { id: "p", title: "Project", customer: { id: "client", name: "Client" } } });
     await respond(latest(), { items: [item()] });
     expect(params()).not.toHaveProperty("startDate"); expect(stored("cart:project-demo:p")[0].qty).toBe(3);
-    click("Сохранить demo-черновик"); const mutation = flights.at(-1)!;
+    click("К оформлению"); click("Сохранить подборку"); const mutation = flights.at(-1)!;
     expect(mutation.init?.method).toBe("PATCH");
     expect(JSON.parse(mutation.init!.body as string)).toMatchObject({ estimateVersionId: "server-version", comment: "Client comment", lines: [{ id: "line", itemId: "item", qty: 3, plannedDays: 7, comment: "Line comment", periodGroup: "Group", pricePerDaySnapshot: 90 }] });
     await respond(mutation, {}, 409); expect(stored("cart:project-demo:p")[0].qty).toBe(3); expect(ctx.router.replace).not.toHaveBeenCalled();
+  });
+
+  it("only refreshes availability after the period is saved", async () => {
+    localStorage.setItem("cart", JSON.stringify([{ itemId: "item", qty: 3 }]));
+    render(CartPage);
+    const original = latest();
+    await respond(original, { items: [item()] });
+    act(() => container.querySelector<HTMLButtonElement>(".cf-date")!.click());
+    click("Change period");
+    expect(latest()).toBe(original);
+    click("Сохранить");
+    expect(params()).toMatchObject({ startDate: "2026-12-10", endDate: "2026-12-12" });
+    await respond(latest(), {items: [item("item", 1)]});
+    expect(stored()[0].qty).toBe(1);
+    expect(localStorage.getItem("catalog_endDate")).toBe("2026-12-12");
+  });
+
+  it("keeps a failed checkout editable and prevents a second submission while pending", async () => {
+    localStorage.setItem("cart", JSON.stringify([{ itemId: "item", qty: 2 }]));
+    render(CartPage);
+    await respond(latest(), { items: [item()] });
+    click("К оформлению");
+    expect(container.querySelector(".cf-composition")).toBeNull();
+    click("Выбрать заказчика");
+    change(container.querySelector<HTMLInputElement>('input[type="search"]')!, "Новый заказчик");
+    click("Сохранить");
+    change(container.querySelector<HTMLInputElement>(".cf-field input")!, "Событие");
+    const submit = container.querySelector<HTMLButtonElement>(".cf-action button")!;
+    act(() => { submit.click(); submit.click(); });
+    const mutations = flights.filter(f => f.init?.method === "POST");
+    expect(mutations).toHaveLength(1);
+    expect(JSON.parse(String(mutations[0].init!.body))).toMatchObject({
+      customerName: "Новый заказчик", eventName: "Событие", lines: [{itemId: "item", qty: 2}],
+    });
+    await respond(mutations[0], {error:{message:"Конфликт"}}, 409);
+    expect(stored()[0].qty).toBe(2);
+    expect(container.querySelector<HTMLInputElement>(".cf-field input")!.value).toBe("Событие");
+    expect(submit.disabled).toBe(false);
+  });
+
+  it("keeps warehouse-only prices and payment options out of partner checkout", async () => {
+    ctx.role = "GREENWICH";
+    localStorage.setItem("cart", JSON.stringify([{ itemId: "item", qty: 1 }]));
+    render(CartPage);
+    await respond(latest(), { items: [item()] });
+    click("К оформлению");
+    act(() => container.querySelector<HTMLButtonElement>(".cf-details:last-child .cf-edit")!.click());
+    act(() => container.querySelector<HTMLInputElement>(".cf-service input")!.click());
+    expect(container.querySelector(".cf-service input[inputmode=decimal]")).toBeNull();
+    expect(container.textContent).not.toContain("Способ оплаты");
+    expect(container.textContent).not.toContain("Внутренние расходы");
   });
 });

@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
+import {omskDate} from "@/lib/control-calendar";
 import { AppShell } from "@/app/_ui/AppShell";
-import { SectionHeader } from "@/app/_ui/SectionHeader";
+import { AdminHeader } from "../AdminHeader";
 import { DashboardSkeleton } from "@/app/_ui/Skeleton";
 import { useAuth } from "@/app/providers";
 import { useClientReady } from "@/lib/use-client-ready";
@@ -29,7 +30,7 @@ const TAB_META: Array<{
   {
     id: "overview",
     label: "Сводка бизнеса",
-    shortLabel: "Обзор",
+    shortLabel: "Сводка",
     description: "Факт, прогноз, структура результата и точки управленческого внимания.",
     basis: "Факт заявок — по дате завершения. Факт проектов — по окончанию мероприятия; без дат — временно по закрытию. Прогноз — по пересечению дат.",
   },
@@ -50,7 +51,7 @@ const TAB_META: Array<{
   {
     id: "requisites",
     label: "Реквизит и услуги",
-    shortLabel: "Реквизит",
+    shortLabel: "Реквизит и услуги",
     description: "Доходность проката, услуги, спрос и окупаемость складских позиций.",
     basis: "Период определяется по дате завершения заявки.",
   },
@@ -78,7 +79,7 @@ function dateOnlyLocal(date: Date) {
 }
 
 function presetScope(preset: PeriodPreset): Scope {
-  const now = new Date();
+  const now = new Date(omskDate()+"T12:00:00");
   const from = new Date(now);
   const to = new Date(now);
 
@@ -128,7 +129,17 @@ function formatDate(value: string | null) {
 export default function AdminAnalyticsPage() {
   const { state } = useAuth();
   const forbidden = state.status === "authenticated" && state.user.role !== "WOWSTORG";
-  const [activeTab, setActiveTab] = React.useState<Tab>("overview");
+  const [activeTab, selectTab] = React.useState<Tab>(() => {
+    const raw=typeof window==="undefined"?null:new URLSearchParams(location.search).get("tab");
+    return TAB_META.find(tab=>tab.id===raw)?.id ?? "overview";
+  });
+  const [updated,setUpdated]=React.useState<Record<string,string>>({});
+  function setActiveTab(tab:Tab){
+    selectTab(tab);
+    const url=new URL(location.href);
+    url.searchParams.set("tab",tab);
+    history.replaceState(history.state,"",url);
+  }
   const ready = useClientReady();
   const [storedV3, writeScopes] = useLocalStorageText("wowstorg.analytics.scopes.v3");
   const [storedV2] = useLocalStorageText("wowstorg.analytics.scopes.v2");
@@ -168,6 +179,7 @@ export default function AdminAnalyticsPage() {
           const entries = Object.entries(current).slice(-7);
           return { ...Object.fromEntries(entries), [cacheKey]: payload };
         });
+        setUpdated(current=>({...current,[cacheKey]:new Date().toLocaleTimeString("ru-RU",{timeZone:"Asia/Omsk",hour:"2-digit",minute:"2-digit"})}));
         setResult({ key: requestKey, error: null });
       })
       .catch((reason: unknown) => { if (!controller.signal.aborted) setResult({ key: requestKey, error: reason instanceof Error ? reason.message : "Ошибка загрузки." }); });
@@ -180,6 +192,17 @@ export default function AdminAnalyticsPage() {
     // Do not treat our own incomplete date input as an external preference reset.
     setScopeSource(text); setScopes(next); writeScopes(text);
   }
+
+  React.useEffect(()=>{
+    if(!ready) return;
+    const url=new URL(location.href);
+    if(url.searchParams.get("month")===omskDate().slice(0,7)){
+      const next=updateAnalyticsScope(restoredScopes(stored,defaults),"overview",presetScope("month"));
+      writeScopes(JSON.stringify(next));
+      url.searchParams.delete("month");
+      history.replaceState(history.state,"",url);
+    }
+  },[ready,stored,defaults,writeScopes]);
 
   function refresh() {
     const next = { ...cache }; delete next[cacheKey];
@@ -194,11 +217,13 @@ export default function AdminAnalyticsPage() {
   const exportSection = ({ overview: "global", requisites: "requisites", projects: "projects", customers: "customers", bonuses: "global", reconciliation: "global" } as const)[activeTab];
 
   return <AppShell title="Админка · Аналитика">{forbidden ? <div>Раздел доступен только команде Wowstorg.</div> : <section className={s.page} aria-label="Аналитика бизнеса">
-    <SectionHeader title={activeTab === "overview" ? "Результаты бизнеса" : activeMeta.label} mascot="admin" description="Финансы, проекты и клиенты. Выберите раздел и период для проверки результатов." tabs={<nav aria-label="Разделы аналитики">{["overview", "projects", "customers", "requisites", "bonuses", "reconciliation"].map(id => TAB_META.find(tab => tab.id === id)!).map(tab => <button key={tab.id} type="button" aria-pressed={activeTab === tab.id} onClick={() => setActiveTab(tab.id)}>{tab.shortLabel}</button>)}</nav>}>
+    <AdminHeader title="Бизнес-аналитика" mascot="admin" description="Финансы, проекты и клиенты. Выберите раздел и период для проверки результатов." tabs={<nav aria-label="Разделы аналитики">{["overview", "projects", "customers", "requisites", "bonuses", "reconciliation"].map(id => TAB_META.find(tab => tab.id === id)!).map(tab => <button key={tab.id} type="button" aria-pressed={activeTab === tab.id} onClick={() => setActiveTab(tab.id)}>{tab.shortLabel}</button>)}</nav>}>
     <div className={s.header}><div className={s.headingGroup}><details className={s.datePicker} data-ui-popup="settings"><summary>{formatDate(scope.from || null)} — {formatDate(scope.to || null)}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" stroke="currentColor" strokeWidth="1.5" fill="none" /></svg></summary><div className={`ui-popover ${s.datePopup}`}><div className={s.period}><label>С<input type="date" aria-label="Начало периода" value={scope.from} onChange={event => changeScope({ ...scope, from: event.target.value })} /></label><label>По<input type="date" aria-label="Конец периода" value={scope.to} onChange={event => changeScope({ ...scope, to: event.target.value })} /></label></div><p className={s.note}>{activeMeta.basis}</p></div></details></div><div className={s.controls}>
       <select className={s.field} aria-label="Быстрый выбор периода" value="" onChange={event => changeScope(presetScope(event.target.value as PeriodPreset))}><option value="" disabled>Выбрать период</option><option value="month">Этот месяц</option><option value="previousMonth">Прошлый месяц</option><option value="quarter">Квартал</option><option value="30days">30 дней</option><option value="year">Этот год</option></select>
-      {activeTab !== "reconciliation" && <><button type="button" className={s.button} disabled={loading || scopeError} onClick={refresh}>Обновить</button><a className={s.primary} href={scopeError || !data ? undefined : `/api/admin/analytics/export?${new URLSearchParams({ section: exportSection, ...scope })}`} aria-disabled={scopeError || !data}>Экспорт Excel</a></>}
-    </div></div></SectionHeader>
+      {activeTab !== "reconciliation" && <><button type="button" className={s.button} disabled={loading || scopeError} onClick={refresh}>Обновить</button><a className={s.primary} href={scopeError || !data ? undefined : `/api/admin/analytics/export?${new URLSearchParams({ section: exportSection, ...scope })}`} aria-disabled={scopeError || !data}>Excel</a></>}
+    </div></div>
+    {data && updated[cacheKey] && activeTab!=="reconciliation" && <p className="cc-muted">Обновлено в {updated[cacheKey]} · Омск</p>}
+    </AdminHeader>
     {scopeError ? <div className={s.error}>Укажите обе даты; начало периода не должно быть позже конца.</div> : activeTab === "reconciliation" && ready && state.status === "authenticated" ? <AnalyticsReconciliation scope={scope} /> : error ? <div className={s.error}>{error}<button className={s.button} onClick={refresh} type="button">Повторить</button></div> : !ready || !data ? <DashboardSkeleton /> : <>
       {loading && <span className={s.note} role="status">Обновляем данные…</span>}
       {activeTab !== "bonuses" && <AnalyticsDataQuality data={data} onDatesChanged={datesChanged} />}

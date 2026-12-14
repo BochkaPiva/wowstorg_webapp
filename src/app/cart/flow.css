@@ -1,0 +1,140 @@
+.app-shell[data-section=cart] {
+  --cf-paper:#fff;
+  --cf-violet:#6542d6;
+  --cf-soft:#f0eafa;
+  --cf-line:#eae4f2;
+  --cf-muted:#776f8a;
+  background:radial-gradient(ellipse at 92% 0,#e4d9fa88,transparent 50%),radial-gradient(ellipse at 0 90%,#ffe8ca88,transparent 50%),#f7f5fa;
+}
+.cf-flow,.cf-editor{font:500 15px/1.45 var(--pr-font);color:#29233d}
+.cf-flow{max-width:1120px;margin:auto}
+.cf-flow :is(button,a),.cf-editor button{transition:background .15s,transform .15s,color .15s;cursor:pointer}
+.cf-flow :is(button,a):active:not(:disabled),.cf-editor button:active:not(:disabled){transform:scale(.97)}
+.cf-flow :disabled,.cf-editor :disabled{cursor:default}
+.cf-flow :is(a,button):focus-visible,.cf-editor :is(button,input,textarea,select):focus-visible{outline:2px solid #6c46df;outline-offset:2px}
+.cf-flow h1,.cf-flow h2{margin:0;line-height:1.15;font-weight:750;letter-spacing:-.04em}
+.cf-flow h1{font-size:clamp(28px,4vw,42px)}
+.cf-flow h2{font-size:21px}
+.cf-header{margin-bottom:16px}
+.cf-header>:is(button,a),.cf-header nav,.cf-header nav>*{display:flex;align-items:center;gap:8px}
+.cf-header>:is(button,a){color:var(--cf-violet);min-height:44px;width:fit-content;font-weight:650}
+.cf-header nav{margin-top:10px;font-size:13px;font-weight:650;color:#887f98}
+.cf-header nav b{display:grid;place-items:center;border-radius:50%;height:25px;width:25px;border:1px solid #d6cce9}
+.cf-header nav i{width:26px;height:1px;background:#d6cce9}
+.cf-header [aria-current]{color:var(--cf-violet);opacity:1}
+.cf-header [aria-current] b{color:#fff;background:var(--cf-violet);border:0}
+.cf-header nav button:not(:disabled){color:#31805f;min-height:44px;margin-block:-9px}
+.cf-header nav button:not(:disabled) b{background:#dceee6;border:0}
+.cf-grid,.cf-column{display:grid;align-items:start;gap:14px;min-width:0}
+.cf-grid{grid-template-columns:minmax(0,1fr) clamp(300px,32%,370px);gap:24px}
+.cf-column:first-child{animation:cf-enter .32s cubic-bezier(.22,.8,.25,1)}
+.cf-grid aside{position:sticky;top:calc(var(--top,0px) + 86px)}
+.cf-card{background:var(--cf-paper);border:1px solid var(--cf-line);border-radius:23px;padding:20px;min-width:0;box-shadow:0 6px 20px #37127504}
+.cf-card small,.cf-flow .cf-edit small,.cf-editor small{display:block;color:var(--cf-muted,#776f8a);font-size:13px;font-weight:500;line-height:1.45;letter-spacing:0;margin-top:3px}
+.cf-card h2 small{display:inline}
+.cf-composition header,.cf-summary dl div,.cf-actions,.cf-action,.cf-item{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cf-composition header,.cf-details h2{padding-bottom:10px}
+.cf-composition header button{min-height:44px;margin-block:-9px;font-size:13px;color:#8a6477}
+.cf-composition ul{padding:0;margin:0;list-style:none}
+.cf-item{padding:18px 0;border-top:1px solid var(--cf-line)}
+.cf-item:last-child{padding-bottom:4px}
+.cf-product{display:flex;align-items:center;gap:14px;text-align:left;overflow-wrap:anywhere;font-weight:700;letter-spacing:-.02em}
+.cf-product i,.cf-edit i{display:grid;place-items:center;width:76px;aspect-ratio:1;border-radius:18px;overflow:hidden;background:var(--cf-soft);color:#8066c5;flex:none}
+.cf-product img{height:100%;width:100%;object-fit:contain}
+.cf-actions{gap:4px;font-variant-numeric:tabular-nums}
+.cf-actions strong{margin-right:12px;white-space:nowrap}
+.cf-qty{display:grid;grid-template-columns:44px 44px 44px;align-items:center;background:#f4effb;border-radius:15px}
+.cf-qty button,.cf-remove{height:44px;display:grid;place-items:center;color:#6842d6;font-size:21px}
+.cf-qty button:disabled{opacity:.35}
+.cf-item .cf-qty input{padding:0;text-align:center;border:0;width:100%;height:44px;background:transparent;font:700 16px var(--pr-font)}
+.cf-remove{width:44px;color:#88759c}
+.cf-remove:hover{color:#aa354e}
+.cf-add,.cf-primary,.cf-editor footer button{display:flex;justify-content:center;align-items:center;gap:8px;border-radius:15px;min-height:48px;color:#5834be;background:#f0eafa;font-weight:650;padding:8px 13px;text-align:center}
+.cf-flow .cf-primary,.cf-editor footer .cf-primary{color:#fff;background:#6542d6;min-height:52px;box-shadow:0 4px 12px #5032b62b}
+.cf-flow .cf-primary:hover,.cf-editor footer .cf-primary:hover{background:#542ec5}
+.cf-primary:disabled{opacity:.53}
+.cf-summary{background:linear-gradient(#fff,#fdfbff)}
+.cf-summary dl{display:grid;gap:7px;margin:12px 0 0;padding-bottom:10px}
+.cf-summary dt,.cf-action small,.cf-summary p{color:var(--cf-muted)}
+.cf-summary dd{font-weight:650;font-variant-numeric:tabular-nums}
+.cf-summary p{border-top:1px solid var(--cf-line);padding-top:12px;font-size:13px}
+.cf-action{padding:14px 16px;background:#ffffffed;backdrop-filter:blur(16px);border:1px solid #fff;box-shadow:0 4px 24px #29104812;border-radius:22px;gap:16px;flex-wrap:wrap}
+.cf-action strong{display:block;font-size:22px;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.035em;animation:cf-enter .2s ease-out}
+.cf-action button{flex:1}
+.cf-empty{display:grid;justify-items:center;gap:18px;padding:52px 20px}
+.cf-flow .cf-edit{display:flex;align-items:center;gap:12px;min-height:64px;width:100%;text-align:left;font-weight:650;line-height:1.3}
+.cf-edit i{width:40px;border-radius:13px;color:#6542d6}
+.cf-edit>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.cf-edit>svg{color:#9783af}
+.cf-edit small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cf-flow .cf-date{padding:13px 15px;background:#e8def9;border-radius:20px;min-height:70px}
+.cf-date i{background:#ffffffa8;width:44px}
+.cf-card .cf-edit:not(:disabled):hover,.cf-add:hover{color:#5a35bf}
+.cf-field,.cf-service label{display:grid;gap:7px;font-size:13px;font-weight:650;padding:11px 0}
+.cf-field,.cf-summary .cf-edit,.cf-edit+.cf-edit{border-top:1px solid var(--cf-line)}
+.cf-field input,.cf-editor :is(input:not([type=checkbox],[type=radio]),select,textarea){border:1px solid #e0d7f0;width:100%;min-width:0;min-height:48px;background:#fcfbfe;border-radius:14px;padding:11px 14px;font:500 16px var(--pr-font);color:inherit}
+.cf-segment{display:grid;grid-template-columns:1fr 1fr;padding:4px;background:#f2ecf9;border-radius:16px;margin:4px 0 8px;gap:4px}
+.cf-segment button,.cf-options button{min-height:44px;padding:6px 10px;font-weight:650;color:#776f8a;line-height:1.25;border-radius:13px}
+.cf-segment button[aria-pressed=true]{background:white;box-shadow:0 2px 6px #2910480c;color:#5032b6}
+.cf-editor{display:grid;gap:8px;min-width:0}
+.cf-editor footer{position:sticky;bottom:calc(-22px - var(--safe,0px));display:grid;gap:10px;grid-template-columns:1fr 1fr;background:#fcfbff;border-top:1px solid #ebe4f4;padding:12px 0 calc(12px + var(--safe,0px));margin-bottom:calc(-22px - var(--safe,0px));z-index:2}
+.cf-options{display:grid;gap:3px;max-height:42dvh;overflow:auto;overscroll-behavior:contain}
+.cf-options button{text-align:left;color:inherit;overflow-wrap:anywhere}
+.cf-options button[aria-pressed=true],.cf-options button:hover{background:#eee7fa;color:#5731af}
+.cf-service{border-bottom:1px solid #ebe4f4}
+.cf-service>label{display:flex;align-items:center;font-size:15px;font-weight:500;gap:14px;min-height:48px}
+.cf-service input[type=checkbox]{height:21px;width:21px;accent-color:#6542d6}
+.cf-service>div{animation:cf-enter .2s ease-out}
+.cf-editor .checkout-financeSummary{display:none}
+.cf-editor .checkout-financeTabs button{min-height:44px}
+.cf-editor .checkout-financeTabs{border-radius:14px;background:#f0eafa}
+.cf-editor .checkout-financeTabs button.is-active{background:#6542d6;color:white;border-radius:11px}
+.cf-editor .checkout-financeEditor summary{min-height:44px;display:flex;align-items:center}
+.app-shell[data-section=cart]:has(.cf-action) .pr-dock{display:none}
+.cf-flow [role=alert],.cf-editor [role=alert]{padding:12px;border-radius:12px;background:#fff0f2;color:#8e3440;margin-block:12px}
+.cf-flow [role=alert] button{margin-left:12px;text-decoration:underline}
+.cf-flow .cart-related summary{cursor:pointer;font-weight:650;min-height:44px;line-height:44px}
+body .pr-sheet:has(.cf-editor){backdrop-filter:blur(5px)}
+body .pr-sheet:has(.cf-editor) .pr-sheet-body{background:#fcfbff;animation:cf-rise .34s cubic-bezier(.22,.8,.25,1)}
+@keyframes cf-enter{from{opacity:0;transform:translateY(8px)}}
+@keyframes cf-rise{from{opacity:0;transform:translateY(35%)}}
+@media(min-width:821px){
+  body .pr-sheet:has(.cf-editor){place-items:center}
+  body .pr-sheet[open]:has(.cf-editor){display:grid}
+  body .pr-sheet:has(.cf-editor) .pr-sheet-body{position:relative;inset:auto;max-height:90dvh;border-radius:25px;animation-name:cf-enter}
+}
+@media(max-width:1050px){
+  .cf-item{display:block;position:relative;min-height:112px;padding-left:84px}
+  .cf-product i{position:absolute;left:0;top:50%;transform:translateY(-50%);width:72px}
+  .cf-actions{margin-top:10px;flex-wrap:wrap}
+  .cf-actions strong{margin-right:auto}
+}
+@media(max-width:820px){
+  .cf-flow:has(.cf-action){padding-bottom:calc(118px + env(safe-area-inset-bottom))}
+  .cf-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+  .cf-grid aside{position:static}
+  .cf-action{position:fixed;inset:auto 0 0;z-index:65;border-radius:23px 23px 0 0;padding:13px max(16px,env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  .cf-action>div{min-width:28%}
+  .cf-action button{min-width:130px}
+  .cf-card{padding:16px;border-radius:21px}
+  .cf-header{margin-top:-14px}
+  .cf-flow h1{font-size:clamp(26px,7.8vw,32px)}
+  .cf-flow h2{font-size:20px}
+  .cf-column{gap:12px}
+  body .pr-sheet:has(.cf-editor) .pr-sheet-body{inset:auto 0 var(--keyboard-inset,0px);width:100%;max-height:92dvh;border-radius:25px 25px 0 0}
+}
+@media(max-width:440px){
+  .cf-item{padding-left:0}
+  .cf-product{min-height:66px;padding-left:82px}
+  .cf-product i{transform:none;top:16px;width:68px}
+  .cf-actions{margin-top:14px}
+  .cf-action strong{font-size:clamp(17px,5vw,21px)}
+  .cf-action button{font-size:14px;padding-inline:8px}
+}
+@media(prefers-reduced-motion:reduce){.cf-flow *,.cf-editor *,body .pr-sheet:has(.cf-editor) .pr-sheet-body{animation:none!important;transition:none!important}}
+
+.cf-editor footer strong{grid-column:1/-1;font-size:14px}
+.cf-winter{display:none}
+[data-winter] .cf-winter{display:flex;align-items:center;min-height:76px;padding:12px 94px 12px 18px;font-weight:650;border-radius:22px;border:1px solid white;background:url(/playroom/winter-ride.webp) right 14px bottom / 68px auto no-repeat,linear-gradient(116deg,#eee7fe,#f9ecd4)}
+@media(prefers-reduced-motion:no-preference){[data-winter] .cf-winter{background-image:url(/playroom/winter-ride.gif),linear-gradient(116deg,#eee7fe,#f9ecd4)}}
+@media(min-width:821px){.cf-grid aside{max-height:calc(100dvh - 106px);overflow:auto;scrollbar-width:thin}.cf-grid .cf-action{position:sticky;bottom:0;order:3}.cf-grid .cf-winter{order:4}}

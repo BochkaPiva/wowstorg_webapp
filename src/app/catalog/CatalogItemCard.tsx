@@ -1,6 +1,5 @@
 "use client";
 
-import { catalogIllustration } from "./illustration";
 import Image from "next/image";
 import React from "react";
 
@@ -79,7 +78,6 @@ export const CatalogItemCard = React.memo(function CatalogItemCard({
     setQtyDraft(capped > 0 ? String(capped) : "");
   }
 
-  const illustration = catalogIllustration(item.name);
   const [failedPhoto, setFailedPhoto] = React.useState<string | null>(null);
   return (
     <article className="mk-card">
@@ -104,8 +102,6 @@ export const CatalogItemCard = React.memo(function CatalogItemCard({
                 frame.style.setProperty("--photo-backdrop", 'url("' + photo.currentSrc + '")');
               }}
             />
-          ) : illustration ? (
-            <Image src={"/playroom/"+illustration+".webp"} alt="Иллюстрация" fill unoptimized style={{objectFit:"contain"}} />
           ) : (
             <div className="mk-placeholder">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">

@@ -9,7 +9,7 @@ function art(name:string) {
   if (/фото|стенд|ширм/i.test(name)) return "stand";
   if (/оборуд|технич|техник|лототрон/i.test(name)) return "drum";
   if (/спорт|кольц/i.test(name)) return "rings";
-  return "cubes";
+  return "rings";
 }
 
 export function CategoryRail({categories,value,onChange}:{

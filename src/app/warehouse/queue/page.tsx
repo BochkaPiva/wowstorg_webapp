@@ -9,8 +9,8 @@ import React from "react";
 import { AppShell } from "@/app/_ui/AppShell";
 import { FilterSelect } from "@/app/_ui/FilterSelect";
 import { SearchIcon } from "@/app/_ui/SearchIcon";
-import { SectionHeader } from "@/app/_ui/SectionHeader";
-import { OrderStatusStepper, type OrderStatus } from "@/app/_ui/OrderStatusStepper";
+import { QueueModes, QueuePhoto, QueueSteps } from "@/app/_ui/QueueParts";
+import { type OrderStatus } from "@/app/_ui/OrderStatusStepper";
 import { useAuth } from "@/app/providers";
 import { withDetailReturn } from "@/lib/detail-return";
 import { formatRentalPeriodRangeRu, type RentalPartOfDay } from "@/lib/rental-days";
@@ -21,6 +21,7 @@ type QueueLine = {
   id: string;
   itemId: string;
   itemName: string;
+  photoId?: string|null;
   requestedQty: number;
   approvedQty: number | null;
   issuedQty: number | null;
@@ -87,7 +88,7 @@ const ARCHIVE_SORT_OPTIONS = [
 
 const SOURCE_OPTIONS = [
   { value: "all", label: "Все источники" },
-  { value: "GREENWICH_INTERNAL", label: "Greenwich" },
+  { value: "GREENWICH_INTERNAL", label: "Grinvich" },
   { value: "WOWSTORG_EXTERNAL", label: "Внешние" },
 ] as const;
 
@@ -305,7 +306,7 @@ function WarehouseQueueContent() {
     const action = tab === "active" ? quickActionFor(order) : null;
     const confirming = actionConfirmId === order.id;
     const lineCount = order.lines?.length ?? 0;
-    const sourceLabel = order.source === "WOWSTORG_EXTERNAL" ? "Внешняя" : "Greenwich";
+    const sourceLabel = order.source === "WOWSTORG_EXTERNAL" ? "Внешняя" : "Grinvich";
 
     return (
       <article key={order.id} className="queue-order" data-expanded={expanded || undefined} data-child={child || undefined}>
@@ -337,6 +338,7 @@ function WarehouseQueueContent() {
             <span className="queue-order__amount">{order.totalAmount != null ? formatMoney(order.totalAmount) : "—"}</span>
           </button>
 
+          <QueueSteps status={order.status as OrderStatus} />
           <div className="queue-order__actions">
             <span className="queue-order__actionSlot">
               {action ? (
@@ -366,17 +368,6 @@ function WarehouseQueueContent() {
           </div>
         </div>
 
-        {tab === "active" ? (
-          <div className="queue-order__progress" aria-label={`Этап заявки: ${STATUS_LABEL[order.status] ?? order.status}`}>
-            <OrderStatusStepper
-              status={order.status as OrderStatus}
-              source={order.source as "GREENWICH_INTERNAL" | "WOWSTORG_EXTERNAL"}
-              compactWindow={8}
-              showSummary={false}
-            />
-          </div>
-        ) : null}
-
         {confirming && action ? (
           <div className="queue-confirm" role="group" aria-label="Подтверждение действия">
             <span>{action.confirm}</span>
@@ -389,7 +380,7 @@ function WarehouseQueueContent() {
 
         {actionError?.id === order.id ? <div className="queue-inlineError" role="alert">{actionError.message}</div> : null}
 
-        <div id={`queue-preview-${order.id}`} className="queue-order__reveal" aria-hidden={!expanded}>
+        <div id={`queue-preview-${order.id}`} className="queue-order__reveal" inert={!expanded} aria-hidden={!expanded}>
           <div className="queue-order__revealInner">
             <div className="queue-preview">
               <section className="queue-preview__main">
@@ -404,7 +395,7 @@ function WarehouseQueueContent() {
                   <div className="queue-lines">
                     {order.lines!.slice(0, 7).map((line) => (
                       <div key={line.id} className="queue-line">
-                        <span>{line.itemName}</span>
+                        <span className="cc-row">{expanded && <QueuePhoto id={line.photoId}/>}{line.itemName}</span>
                         <strong>× {line.issuedQty ?? line.approvedQty ?? line.requestedQty}</strong>
                       </div>
                     ))}
@@ -469,12 +460,13 @@ function WarehouseQueueContent() {
         <div className="queue-empty">Этот раздел доступен только сотрудникам Wowstorg.</div>
       ) : (
         <div className="queue-page">
-          <SectionHeader title="Все заявки" mascot="orders" description="Реквизит, выдача и возврат. Текущие заявки и история работы." tabs={
+          <div className="cc-page">
+            <div className="cc-head"><h1>Рабочая очередь</h1><Link className="cc-btn cc-primary" href="/catalog">+ Заявка</Link></div>
+            <QueueModes warehouse />
               <div className="queue-tabs" role="tablist" aria-label="Область заявок">
                 <button type="button" role="tab" aria-selected={tab === "active"} onClick={() => { setTab("active"); setSort(DEFAULT_SORT); }}>Активные</button>
                 <button type="button" role="tab" aria-selected={tab === "archive"} onClick={() => { setTab("archive"); setSort(ARCHIVE_DEFAULT_SORT); }}>Архив</button>
               </div>
-            }>
 
             <div className="queue-filters">
               <label className="queue-search ui-search-field">
@@ -504,7 +496,7 @@ function WarehouseQueueContent() {
                 <button type="button" className="queue-statusFilters__reset" onClick={() => setStatusSet(new Set(STATUS_OPTIONS.map((option) => option.value)))}>Все</button>
               </div>
             ) : null}
-          </SectionHeader>
+          </div>
 
           {notice ? <div className="queue-notice" role="status">{notice}</div> : null}
           {loadError ? <div className="queue-error" role="alert">{loadError}<button type="button" onClick={() => void loadOrders()}>Повторить</button></div> : null}

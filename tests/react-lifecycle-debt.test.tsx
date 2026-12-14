@@ -212,7 +212,7 @@ describe("React debt: image and navigation identity", () => {
   it("keeps menu scrolling native and dismisses a downward swipe over a link at the top", () => {
     vi.stubGlobal("innerWidth", 390);
     render(<AppShell title="Работа">Контент</AppShell>);
-    const more = query(".pr-dock button");
+    const more = query('[aria-label="Открыть меню"]');
     click(more);
     const scroller = query(".pr-drawer-scroll");
     const link = query(".pr-drawer-scroll a");

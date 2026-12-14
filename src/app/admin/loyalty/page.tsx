@@ -3,7 +3,7 @@
 import * as React from "react";
 
 import { AppShell } from "@/app/_ui/AppShell";
-import { SectionHeader } from "@/app/_ui/SectionHeader";
+import { AdminHeader } from "../AdminHeader";
 import { useAuth } from "@/app/providers";
 import { readJsonSafe } from "@/lib/fetchJson";
 import { useReadResource } from "@/lib/use-json-resource";
@@ -163,7 +163,7 @@ export default function LoyaltyAdminPage() {
         <div className="mx-auto max-w-7xl pb-16">
 
 
-          <SectionHeader title="Лояльность Grinvich" mascot="loyalty" description="Рейтинг команды, персональные условия и история изменений — в одном месте." actions={<button type="button" onClick={() => void load()} disabled={loading}>Обновить</button>} tabs={
+          <AdminHeader title="Лояльность Grinvich" mascot="loyalty" description="Рейтинг команды, персональные условия и история изменений — в одном месте." actions={<button type="button" onClick={() => void load()} disabled={loading}>Обновить</button>} tabs={
           <div role="tablist" aria-label="Разделы лояльности">
             {([['people','Команда'],['offers','Предложения'],['rules','Правила'],['history','История и доставка']] as Array<[Tab,string]>).map(([id, label]) => (
               <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`rounded-full px-4 py-2 text-sm font-bold transition-colors ${tab === id ? "bg-[#6426cf] text-white" : "bg-white text-zinc-700 ring-1 ring-zinc-200 hover:bg-zinc-50"}`}>{label}</button>

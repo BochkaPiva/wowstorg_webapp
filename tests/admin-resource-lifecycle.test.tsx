@@ -130,7 +130,7 @@ describe("admin list lifecycle", () => {
     const item = (name: string) => ({ id: name, severity: "OK", item: { name }, actualJson: {}, expectedJson: {}, deltaJson: {}, explanationJson: null });
     await respond(first, { run: { itemResults: [item("Первый результат")] } });
     expect(container.textContent).toContain("Первый результат");
-    const manual = [...container.querySelectorAll("button")].find((entry) => entry.textContent?.includes("MANUAL"))!;
+    const manual = [...container.querySelectorAll("button")].find((entry) => entry.textContent?.includes("Ручной"))!;
     act(() => manual.click());
     expect(container.textContent).not.toContain("Первый результат");
     expect(flights.filter((entry) => entry.url.includes("runs?")).length).toBe(listRequests);

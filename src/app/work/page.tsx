@@ -1,4 +1,5 @@
 "use client";
+import { QueueSteps, QueueNote, QueuePhoto } from "../_ui/QueueParts";
 
 import { ArchiveControls } from "@/components/archive/ArchiveControls";
 
@@ -10,7 +11,7 @@ import { AppShell } from "@/app/_ui/AppShell";
 import { FilterSelect } from "@/app/_ui/FilterSelect";
 import { SearchIcon } from "@/app/_ui/SearchIcon";
 import {
-  OrderStatusStepper,
+
   orderStatusLabelRu,
   type OrderStatus,
 } from "@/app/_ui/OrderStatusStepper";
@@ -70,7 +71,8 @@ type WorkOrder = {
   endDate: string;
   totalAmount: number;
   note?: string | null;
-  lines: Array<{ id: string; name: string; requestedQty: number; approvedQty: number | null; issuedQty: number | null }>;
+  services?: string[];
+  lines: Array<{ id: string; photoId?: string|null; name: string; requestedQty: number; approvedQty: number | null; issuedQty: number | null }>;
   linesCount: number;
 };
 
@@ -545,7 +547,18 @@ export default function WorkQueuePage() {
   const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
   const [previews, setPreviews] = React.useState<Record<string, ProjectPreview>>({});
   const [previewBusy, setPreviewBusy] = React.useState<string | null>(null);
-  const [createKind, setCreateKind] = React.useState<WorkCreateKind | null>(null);
+  const [createKind, setCreateKind] = React.useState<WorkCreateKind | null>(() => {
+    if (typeof window==="undefined") return null;
+    const create=new URLSearchParams(location.search).get("create");
+    return create==="project" || create==="estimate" || create==="proposal" ? create : null;
+  });
+  React.useEffect(()=>{
+    const url=new URL(location.href);
+    if(url.searchParams.has("create")){
+      url.searchParams.delete("create");
+      window.history.replaceState(window.history.state,"",url);
+    }
+  },[]);
   const [createError, setCreateError] = React.useState<string | null>(null);
   const createFlight = React.useRef(false);
   const [createTitle, setCreateTitle] = React.useState("");
@@ -988,18 +1001,21 @@ export default function WorkQueuePage() {
                         )}
                       </span>
                       <span className="work-card__identity">
-                        <span className="work-card__overline">{KIND_LABEL[item.kind]} · {customerName}</span>
+                        <span className="work-card__overline">{KIND_LABEL[item.kind]} · {item.id.slice(0,6)} · {customerName}</span>
                         <strong>{item.title}</strong>
-                        <small>{item.owner.displayName} · обновлено {dateRu(item.updatedAt.slice(0, 10))}</small>
+                        <small>{item.owner.displayName} · {period(item)}{!item.dateConfirmed && item.startDate ? " · ориентировочно" : ""}</small>
                       </span>
                       <span className="work-card__state">
-                        <b data-ball={item.ball}>{PHASE_LABEL[item.phase]}</b>
+                        <b data-ball={item.ball}>{item.kind==="STANDALONE_ORDER" && item.orders[0] ? orderStatusLabelRu[item.orders[0].status] : PHASE_LABEL[item.phase]}</b>
                         <small>{period(item)}{!item.dateConfirmed && item.startDate ? " · ориентировочно" : ""}</small>
                       </span>
                       <span className="work-card__numbers">
                         <strong>{money(item.totalAmount)}</strong>
                         <small>{item.ordersCount} заявок · {item.tasksCount} задач</small>
                       </span>
+                      {item.kind!=="STANDALONE_ESTIMATE" && <div className="cc-progress">
+                        {item.kind==="PROJECT" ? <QueueSteps phase={item.phase}/> : <QueueSteps status={item.orders[0]?.status}/>}
+                      </div>}
                       <span className="work-card__actions">
                         {item.orders.length === 1 && item.kind === "STANDALONE_ORDER" && quickAction(item.orders[0]) ? (
                           <button
@@ -1053,13 +1069,13 @@ export default function WorkQueuePage() {
                           aria-expanded={isExpanded}
                           aria-controls={`work-preview-${item.key.replace(":", "-")}`}
                         >
-                          <span>{isExpanded ? "Свернуть" : "Сводка"}</span>
-                          <i aria-hidden="true">⌄</i>
+                          <Icon name="chev" size={16}/><span>{isExpanded ? "Свернуть" : "Сводка"}</span>
+
                         </button>
                       </span>
                     </div>
 
-                    {item.orders.length ? (
+                    {item.orders.length && item.kind==="PROJECT" && isExpanded ? (
                       <div
                         className="work-card__progress"
                         data-substeps={item.kind === "PROJECT" || undefined}
@@ -1086,9 +1102,7 @@ export default function WorkQueuePage() {
                             <header className="work-progressRow__head">
                               <span>
                                 <b>
-                                  {item.kind === "STANDALONE_ORDER"
-                                    ? "Прогресс заявки"
-                                    : `Заявка ${orderIndex + 1} из ${item.orders.length}`}
+                                  {`Заявка ${orderIndex + 1} из ${item.orders.length}`}
                                 </b>
                                 <strong>{order.title}</strong>
                                 {item.kind === "PROJECT" ? (
@@ -1098,24 +1112,17 @@ export default function WorkQueuePage() {
                               <span className="work-progressRow__meta">
                                 <span>Готовность {dateRu(order.readyByDate)}</span>
                                 <span>{money(order.totalAmount)}</span>
-                                {quickAction(order) && item.kind !== "STANDALONE_ORDER" ? (
+                                {quickAction(order) && item.kind === "PROJECT" ? (
                                   <button type="button" disabled={busy === order.id} onClick={() => setConfirmOrder(order)}>
                                     {quickAction(order)?.label}
                                   </button>
                                 ) : null}
-                                {item.kind !== "STANDALONE_ORDER" ? (
+                                {item.kind === "PROJECT" ? (
                                   <Link href={withDetailReturn(`/orders/${order.id}`, "work", "/work")}>Открыть заявку</Link>
                                 ) : null}
                               </span>
                             </header>
-                            <OrderStatusStepper
-                              status={order.status}
-                              source={order.source}
-                              showSummary={false}
-                              compactWindow={8}
-                              density={item.kind === "PROJECT" ? "compact" : "regular"}
-                              className="work-progressRow__stepper"
-                            />
+                            <QueueSteps status={order.status}/>
                             {view === "archive" && item.kind === "PROJECT" && (order.status === "CLOSED" || order.status === "CANCELLED") ? <ArchiveControls kind="order" id={order.id} /> : null}
                           </section>
                         ))}
@@ -1125,7 +1132,7 @@ export default function WorkQueuePage() {
                     <div
                       id={`work-preview-${item.key.replace(":", "-")}`}
                       className="work-card__reveal"
-                      aria-hidden={!isExpanded}
+                      inert={!isExpanded} aria-hidden={!isExpanded}
                     >
                       <div className="work-card__revealInner">
                         {item.kind === "STANDALONE_ORDER" && item.orders[0] ? (
@@ -1147,7 +1154,7 @@ export default function WorkQueuePage() {
                                 <div className="work-orderLines">
                                   {item.orders[0].lines.map((line) => (
                                     <div key={line.id} className="work-orderLine">
-                                      <span>{line.name}</span>
+                                      <span className="cc-row">{isExpanded && <QueuePhoto id={line.photoId}/>}{line.name}</span>
                                       <strong>× {lineQuantity(line)}</strong>
                                     </div>
                                   ))}
@@ -1184,12 +1191,8 @@ export default function WorkQueuePage() {
                                 </div>
                               </dl>
 
-                              {item.orders[0].note ? (
-                                <div className="work-orderNote">
-                                  <strong>Комментарий склада</strong>
-                                  <span>{item.orders[0].note}</span>
-                                </div>
-                              ) : null}
+                              {item.orders[0].services?.length ? <p>{item.orders[0].services.join(" · ")}</p> : null}
+                              <QueueNote id={item.orders[0].id} note={item.orders[0].note} refresh={refresh}/>
                             </aside>
                           </div>
                         ) : item.kind === "PROJECT" ? (

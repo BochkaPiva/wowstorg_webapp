@@ -710,3 +710,27 @@
   .queue-order:hover { transform: none; }
   .queue-skeleton span { animation: none; }
 }
+
+.queue-page .queue-order{border:1px solid white;background:#ffffffdf;border-radius:22px;box-shadow:0 8px 26px -24px #6449a0;padding:16px}
+.queue-page .queue-order .queue-order__summary{display:block;padding:0;min-height:0}
+.queue-page .queue-order .queue-order__toggle{width:100%;padding:0;min-height:0}
+.queue-page .queue-order .queue-order__actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;border-top:1px solid var(--cc-line);margin-top:14px;padding:12px 0 0}
+.queue-page .queue-order .queue-button{min-height:44px;border-radius:12px}
+.queue-page .queue-order .queue-button--disclosure{display:flex;gap:6px;order:-1;margin-right:auto;padding-inline:0;color:var(--cc-violet);border:0;background:none}
+.queue-page .queue-button--primary{background:var(--cc-violet);color:white;border:none}
+.queue-page .queue-order:not([data-expanded]) .queue-order__actionSlot,.queue-page .queue-order__actionSlot:empty{display:none}
+.queue-page .queue-preview{border:0;background:none;gap:12px;margin-top:12px}
+.queue-page .queue-line .cc-row{display:flex;white-space:normal;overflow-wrap:anywhere}
+.queue-page .queue-filters{margin-block:12px}
+.queue-page .queue-tabs{border-radius:15px;max-width:100%}
+.queue-page .queue-tabs button{min-height:44px;border-radius:12px}
+.queue-page .queue-tabs [aria-selected=true]{background:var(--cc-violet);color:white}
+@media(max-width:760px){
+ .queue-page .queue-order .queue-order__toggle{grid-template-columns:minmax(0,1fr) auto;gap:10px}
+ .queue-page .queue-order .queue-order__identity strong{white-space:normal;overflow-wrap:anywhere;font-size:17px}
+ .queue-page .queue-order .queue-order__actions .queue-button{flex:0 1 auto}
+ .queue-page .queue-preview :is(.queue-preview__main,.queue-preview__aside){padding:12px 0}
+ .queue-page .queue-filters{display:flex;flex-wrap:wrap;gap:8px}
+ .queue-page .queue-filters>*{flex:1;min-width:115px}
+ .queue-page .queue-filters .queue-search{flex:1 0 100%}
+}

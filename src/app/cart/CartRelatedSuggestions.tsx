@@ -347,14 +347,8 @@ export function CartRelatedSuggestions({
   }
 
   return (
-    <section className="cart-related" aria-label="Рекомендации к корзине">
-      <header className="cart-related-head">
-        <div>
-          <span className="cart-related-eyebrow">К вашей подборке</span>
-          <h2>Дополнить заказ</h2>
-        </div>
-        <p>Только связанный реквизит, который может пригодиться на площадке.</p>
-      </header>
+    <details className="cart-related" aria-label="Рекомендации к корзине">
+      <summary>Дополнить заказ</summary>
       {renderSection("Нужно для комплекта", shownRequired, "REQUIRED")}
       {renderSection("Можно добавить", shownRecommended, "RECOMMENDED")}
       {!expanded && hiddenGroupCount > 0 ? (
@@ -362,6 +356,6 @@ export function CartRelatedSuggestions({
           Показать ещё {hiddenGroupCount}
         </button>
       ) : null}
-    </section>
+    </details>
   );
 }

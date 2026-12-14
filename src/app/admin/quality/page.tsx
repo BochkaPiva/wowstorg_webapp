@@ -5,7 +5,7 @@ import * as React from "react";
 
 import { AppShell } from "@/app/_ui/AppShell";
 import { FilterSelect } from "@/app/_ui/FilterSelect";
-import { SectionHeader } from "@/app/_ui/SectionHeader";
+import { AdminHeader } from "../AdminHeader";
 import { ListSkeleton } from "@/app/_ui/Skeleton";
 import { useJsonResource } from "@/lib/use-json-resource";
 import { useAuth } from "@/app/providers";
@@ -80,7 +80,7 @@ export default function AdminQualityPage() {
   return (
     <AppShell title="Качество сервиса">
       <div className="quality-page">
-        <SectionHeader title="Качество сервиса" mascot="admin" description="Обратная связь Grinvich после закрытия заявок. Низкие оценки собраны отдельно для разбора причины." />
+        <AdminHeader title="Качество сервиса" mascot="admin" description="Обратная связь Grinvich после закрытия заявок. Низкие оценки собраны отдельно для разбора причины." />
         <section className="quality-overview">
           <div className="quality-average">
             <span>Средняя оценка</span>
@@ -108,7 +108,7 @@ export default function AdminQualityPage() {
           <header>
             <div><h2>Журнал оценок</h2><p>{data?.pagination.total ?? 0} записей по текущему фильтру</p></div>
             <div className="quality-filters">
-              <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Найти оценку" placeholder="Сотрудник, заказчик или заявка" />
+              <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Найти оценку" placeholder="Поиск по оценкам" />
               <FilterSelect value={rating} onChange={setRating} label="Фильтр по оценке" options={[
                 { value: "all", label: "Все оценки" },
                 ...[5, 4, 3, 2, 1].map((value) => ({ value: String(value), label: `${value} из 5` })),
@@ -136,7 +136,7 @@ export default function AdminQualityPage() {
                   <div><strong>{entry.order.eventName || entry.order.customer.name}</strong><span>{entry.order.customer.name}</span></div>
                   <p>{entry.comment || "Без комментария"}</p>
                 </div>
-                <div className="quality-list__author"><strong>{entry.author.displayName}</strong><span>@{entry.author.login}</span><Link href={`/orders/${entry.order.id}?from=admin-quality`}>Открыть заявку →</Link></div>
+                <div className="quality-list__author"><strong>{entry.author.displayName}</strong><span>@{entry.author.login}</span><Link href={`/orders/${entry.order.id}?from=admin-quality`}>Открыть заявку</Link></div>
               </article>
             ))}
           </div>

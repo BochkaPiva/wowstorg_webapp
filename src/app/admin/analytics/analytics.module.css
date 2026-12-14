@@ -109,3 +109,30 @@
 @media(max-width:1250px) {.sources {flex-direction:column;justify-content:center;}.sourceRows {width:100%;grid-template-columns:1fr 1fr;}.sourceTotal{display:block;grid-column:1/-1;}.donutTotal{display:none;}.donut {width:120px;height:120px;flex-basis:120px;}.header h1{font-size:26px;}}
 @media(max-width:900px) {.chartRow,.lowerRow {grid-template-columns:1fr;}.sources {flex-direction:row;}.sourceRows{grid-template-columns:1fr;}.forecast {grid-template-columns:1fr 1fr;}.controls {width:100%;}.header {align-items:flex-start;}.metric {padding:0 14px;}.metrics {row-gap:18px;}}
 @media(max-width:600px) {.metrics {grid-template-columns:1fr;padding:0 16px;}.metric {padding:14px 0;border-right:0;border-bottom:1px solid var(--wow-line);}.metric:last-child{border-bottom:0;}.value{font-size:25px;}.body{padding:16px;}.panelHeader {padding:16px 16px 0;}.period {width:100%;}.period input {width:130px;}.chart{height:240px;}.forecast{padding:16px;}.page .button,.page .primary,.tabs button,.filters button {min-height:44px;}.table td,.table th{padding:10px;}.sources{gap:12px;}.donut{width:115px;height:115px;flex-basis:115px;}.header h1{font-size:24px;}.tableFooter{align-items:flex-start;}}
+
+.page {margin:0;gap:14px;grid-template-columns:minmax(0,1fr)}
+.page .stack {gap:14px;grid-template-columns:minmax(0,1fr)}
+.page .panel,.page .forecast,.page .metrics {border-radius:21px;border-color:#fff;background:#ffffffe6;box-shadow:0 10px 28px -25px #57377858}
+.page .metrics{background:none;border:none;gap:10px;padding:0;box-shadow:none}
+.page .metrics .metric{border:0;border-radius:18px;background:#fff;padding:16px;overflow-wrap:anywhere}
+.page .metrics .metric:first-child{background:#e8ddfa;color:#4f318e}
+.page .metrics .metric:nth-child(2){background:#e0f2e7}
+.page .metrics .metric:nth-child(3){background:#ffefd2}
+.page .metrics .metric strong{font-size:clamp(19px,2vw,28px);white-space:normal;overflow-wrap:anywhere}
+.page .header {gap:8px;margin-bottom:8px}
+.page .header :is(.button,.primary,.field,.datePicker summary) {border:1px solid #fff;background:#ffffffb8;color:#40374f;border-radius:12px;min-height:44px}
+.page .header .primary{background:var(--cc-violet);color:white}
+.page .controls {gap:6px}
+.page .quiet,.page .button,.page .primary{border-radius:12px;min-height:44px}
+.page .quiet:hover,.page .button:hover {background:#eee7fa;color:var(--cc-violet)}
+.page .chart {width:100%;min-width:0}
+@media(max-width:760px){
+  .page .header .controls {display:grid;grid-template-columns:minmax(0,1fr) auto auto;width:100%}
+  .page .header .controls>*{min-width:0;width:100%;padding-inline:9px;font-size:12px;justify-content:center}
+  .page .header .headingGroup,.page .datePicker{width:100%}
+  .page .datePicker summary {justify-content:space-between}
+  .page .datePopup{width:100%}
+  .page .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .page .metrics .metric{padding:12px}
+  .page .metrics .metric:last-child:nth-child(odd){grid-column:1/-1}
+}

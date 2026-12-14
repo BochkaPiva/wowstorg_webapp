@@ -50,7 +50,7 @@ export function useExit(ref: RefObject<HTMLElement | null>, close: () => void) {
     const panel = node.querySelector<HTMLElement>(".app-drawer__panel, .pr-sheet-body, .mk-modal");
     const slide = panel?.animate([
       { transform: getComputedStyle(panel).transform },
-      { transform: window.innerWidth <= 760 ? "translateY(100%)" : "translateX(100%)" },
+      { transform: node.querySelector(".cf-editor") ? (window.innerWidth<=820?"translateY(100%)":"translateY(10px)") : window.innerWidth <= 760 ? "translateY(100%)" : "translateX(100%)" },
     ], { duration: 220, easing: "cubic-bezier(.4,0,.8,.6)", fill: "forwards" });
     const fade = node.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: "forwards" });
     fade.onfinish = () => {
@@ -77,7 +77,7 @@ export function useDragDismiss(close: () => void) {
     let active = false;
     let offset = 0;
     const begin = (target: EventTarget | null, x: number, y: number) => {
-      if (window.innerWidth > 760 || !(target instanceof Element) || panel.closest("[data-closing]")) return;
+      if (window.innerWidth > (panel.querySelector(".cf-editor")?820:760) || !(target instanceof Element) || panel.closest("[data-closing]")) return;
       if (target.closest("input,textarea,select,[contenteditable=true],[role=slider]")) return;
       const handle = target.closest(".app-drawer__head,.pr-grip,.pr-sheet-body>header");
       for (let el: Element | null = target; el && el !== panel.parentElement; el = el.parentElement) {
@@ -154,10 +154,10 @@ export function Dock({staff, open, onMore}: {staff:boolean;open:boolean;onMore:(
   const path = usePathname();
   const count = useBasket();
   const tabs = staff
-    ? [["/home","home","Главная"],["/work","doc","Очередь"],["/catalog","grid","Каталог"],["/tasks","check","Задачи"]] as const
+    ? [["/home","home","Главная"],["/work","doc","Очередь"],["/admin/analytics","chart","Аналитика"],["/admin","filter","Управление"]] as const
     : [["/home","home","Главная"],["/catalog","grid","Каталог"],["/cart","bag","Корзина"],["/orders","doc","Заявки"]] as const;
-  const tabIndex = tabs.findIndex(([href]) => path === href || path.startsWith(href + "/"));
-  const active = open ? tabs.length : tabIndex;
+  const tabIndex = staff && path==="/warehouse/queue" ? 1 : tabs.findIndex(([href]) => path === href || path.startsWith(href + "/"));
+  const active = open && !staff ? tabs.length : tabIndex;
   const marker = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const node = marker.current;
@@ -169,13 +169,13 @@ export function Dock({staff, open, onMore}: {staff:boolean;open:boolean;onMore:(
     }
     document.documentElement.dataset.lastTab = String(active);
   }, [active]);
-  return <nav className="pr-dock" aria-label="Быстрый доступ" inert={open}>
-    <span ref={marker} className="pr-marker" hidden={active<0} style={{width:100/(tabs.length+1)+"%",transform:"translateX("+active*100+"%)"}} />
+  return <nav className="pr-dock" data-staff={staff || undefined} aria-label="Быстрый доступ" inert={open}>
+    <span ref={marker} className="pr-marker" hidden={active<0} style={{width:100/(tabs.length+(staff?0:1))+"%",transform:"translateX("+active*100+"%)"}} />
     {tabs.map(([href,icon,label],i) => <Link key={href} href={href} aria-current={active === i ? "page" : undefined}>
       <Icon name={icon} /><span>{label}</span>
       {href === "/cart" && count > 0 && <b key={count}>{count>99 ? "99+" : count}</b>}
     </Link>)}
-    <button type="button" aria-expanded={open} onClick={onMore}><Icon name="more" />Ещё</button>
+    {!staff && <button type="button" aria-expanded={open} onClick={onMore}><Icon name="more" />Ещё</button>}
   </nav>;
 }
 
@@ -216,12 +216,20 @@ const SheetHost = createContext<HTMLElement | null>(null);
 export const useSheetHost = () => useContext(SheetHost);
 
 // Native modal dialogs keep focus, browser Back and Escape scoped to the top layer.
-export function Sheet({title,children,onClose,open=true,done}: {
-  title:string; children:ReactNode; onClose:()=>void; open?:boolean; done?:string;
+export function Sheet({title,children,onClose,open=true,done,beforeClose}: {
+  title:string; children:ReactNode; onClose:()=>void; open?:boolean; done?:string; beforeClose?:()=>boolean;
 }) {
   const [host,setHost] = useState<HTMLDivElement | null>(null);
   const ref = useRef<HTMLDialogElement>(null);
-  const close = useExit(ref,onClose);
+  const exit = useExit(ref,onClose);
+  const close = useCallback(()=>{
+    if(beforeClose && !beforeClose()){
+      const panel=ref.current?.querySelector<HTMLElement>(".pr-sheet-body");
+      if(panel)panel.style.transform="";
+      return;
+    }
+    exit();
+  },[beforeClose,exit]);
   const drag = useDragDismiss(close);
   useLayoutEffect(() => {
     if (!open) return;

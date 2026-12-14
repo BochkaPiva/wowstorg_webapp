@@ -22,24 +22,16 @@ import { addDays, catalogDatesFromStorage, todayDateOnly } from "@/lib/catalogDa
 import { ORDER_TAX_RATE } from "@/lib/constants";
 import type { OrderServicePaymentMethod } from "@/lib/order-service-internal-costs";
 import { billableRentalDaysFromDateOnly, type RentalPartOfDay } from "@/lib/rental-days";
-import { catalogIllustration } from "../catalog/illustration";
+import Image from "next/image";
+import {Icon} from "../_ui/Playroom";
+import {CatalogDateField} from "../catalog/CatalogDateField";
+import {CatalogRentalPeriodPicker} from "../catalog/CatalogRentalPeriodPicker";
+import {normalizeCatalogDates} from "@/lib/catalogDates";
+import {CartComposition, CheckoutDetails, CheckoutHeader, EditRow, PeoplePicker, PriceSummary, ResponsiveAction, Services, type Service} from "./Flow";
+import "./flow.css";
 import "./cart.css";
 import "../catalog/catalog.css";
 import "../checkout/checkout.css";
-
-function CartCatalogLink({ href }: { href: string }) {
-  return (
-    <Link href={href} className="cart-catalogLink">
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.35" aria-hidden="true">
-        <rect x="2" y="2" width="4.5" height="4.5" rx="1" />
-        <rect x="9.5" y="2" width="4.5" height="4.5" rx="1" />
-        <rect x="2" y="9.5" width="4.5" height="4.5" rx="1" />
-        <rect x="9.5" y="9.5" width="4.5" height="4.5" rx="1" />
-      </svg>
-      В каталог
-    </Link>
-  );
-}
 
 type CatalogItem = {
   id: string;
@@ -86,31 +78,6 @@ function formatMoneyRub(value: number): string {
     currency: "RUB",
     maximumFractionDigits: 0,
   }).format(value);
-}
-
-function Toggle({
-  checked,
-  onChange,
-  label,
-}: {
-  checked: boolean;
-  onChange: (next: boolean) => void;
-  label: string;
-}) {
-  return (
-    <button
-      type="button"
-      className={["co-toggle", checked ? "co-toggle--on" : ""].join(" ")}
-      onClick={() => onChange(!checked)}
-      role="switch"
-      aria-checked={checked}
-    >
-      <span className="co-toggleLabel">{label}</span>
-      <span className="co-toggleTrack" aria-hidden>
-        <span className="co-toggleThumb" />
-      </span>
-    </button>
-  );
 }
 
 type Customer = { id: string; name: string };
@@ -242,10 +209,7 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
   }
 
   const [customers, setCustomers] = React.useState<Customer[]>([]);
-  const [customerId, setCustomerId] = React.useState("");
   const [customerInput, setCustomerInput] = React.useState("");
-  const [customerDropdownOpen, setCustomerDropdownOpen] = React.useState(false);
-  const customerPickerRef = React.useRef<HTMLDivElement>(null);
   const [eventName, setEventName] = React.useState("");
   const [comment, setComment] = React.useState("");
   const [deliveryEnabled, setDeliveryEnabled] = React.useState(false);
@@ -266,7 +230,6 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
   const [demontageInternalCost, setDemontageInternalCost] = React.useState("");
   const [demontageInternalPaymentMethod, setDemontageInternalPaymentMethod] =
     React.useState<OrderServicePaymentMethod>("NON_CASH");
-  const [servicesOpen, setServicesOpen] = React.useState(false);
   const [rentalDiscountType, setRentalDiscountType] = React.useState<OrderDiscountType>("NONE");
   const [rentalDiscountPercent, setRentalDiscountPercent] = React.useState<OrderDiscountValue>("");
   const [rentalDiscountAmount, setRentalDiscountAmount] = React.useState<OrderDiscountValue>("");
@@ -331,8 +294,6 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
 
         // Заказчик в quick режиме берём с родительской заявки.
         setCustomerInput("");
-        setCustomerId("");
-        setCustomerDropdownOpen(false);
       } catch (e) {
         if (cancelled) return;
         setError(e instanceof Error ? e.message : "Не удалось загрузить родительскую заявку");
@@ -394,7 +355,6 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
             draftOrder: p.draftOrder ?? null,
           });
           setCustomerInput(p.customer.name);
-          setCustomerId(p.customer.id);
           setOrderType("external");
           setEventName((prev) => (prev.trim() ? prev : p.title));
         },
@@ -468,19 +428,6 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
     };
   }, []);
 
-  React.useEffect(() => {
-    if (!customerDropdownOpen) return;
-    function dismissOutside(event: Event) {
-      const picker = customerPickerRef.current;
-      if (picker && !event.composedPath().includes(picker)) setCustomerDropdownOpen(false);
-    }
-    document.addEventListener("pointerdown", dismissOutside, true);
-    document.addEventListener("focusin", dismissOutside, true);
-    return () => {
-      document.removeEventListener("pointerdown", dismissOutside, true);
-      document.removeEventListener("focusin", dismissOutside, true);
-    };
-  }, [customerDropdownOpen]);
 
   React.useEffect(() => {
     if (authRole !== "WOWSTORG") return;
@@ -634,13 +581,6 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
     : isProjectCart
       ? Boolean(projectContext?.customerId && !projectCartError)
       : Boolean(customerInputTrim);
-  const customerFiltered =
-    !customerInputTrim
-      ? customers
-      : customers.filter((c) =>
-          c.name.toLowerCase().includes(customerInputTrim.toLowerCase())
-        );
-
   const itemMap = new Map(items.map((i) => [i.id, i]));
   const lines = cart
     .map((l) => ({ line: l, item: itemMap.get(l.itemId) }))
@@ -936,43 +876,26 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
             lines: cart.map((l) => ({ itemId: l.itemId, qty: l.qty })),
           };
       if (isWarehouse && !isProjectCart) {
-        const dp = deliveryPrice.trim() ? Number(deliveryPrice.replace(",", ".")) : undefined;
-        const mp = montagePrice.trim() ? Number(montagePrice.replace(",", ".")) : undefined;
-        const dmp = demontagePrice.trim() ? Number(demontagePrice.replace(",", ".")) : undefined;
-        if (dp != null && !Number.isNaN(dp)) payload.deliveryPrice = dp;
-        if (mp != null && !Number.isNaN(mp)) payload.montagePrice = mp;
-        if (dmp != null && !Number.isNaN(dmp)) payload.demontagePrice = dmp;
-        const di = deliveryInternalCost.trim() ? Number(deliveryInternalCost.replace(",", ".")) : undefined;
-        const mi = montageInternalCost.trim() ? Number(montageInternalCost.replace(",", ".")) : undefined;
-        const dmi = demontageInternalCost.trim() ? Number(demontageInternalCost.replace(",", ".")) : undefined;
-        if (di != null && !Number.isNaN(di)) payload.deliveryInternalCost = di;
-        if (deliveryEnabled) payload.deliveryInternalPaymentMethod = deliveryInternalPaymentMethod;
-        if (mi != null && !Number.isNaN(mi)) payload.montageInternalCost = mi;
-        if (montageEnabled) payload.montageInternalPaymentMethod = montageInternalPaymentMethod;
-        if (dmi != null && !Number.isNaN(dmi)) payload.demontageInternalCost = dmi;
-        if (demontageEnabled) payload.demontageInternalPaymentMethod = demontageInternalPaymentMethod;
         payload.source = orderType === "greenwich" ? "GREENWICH_INTERNAL" : "WOWSTORG_EXTERNAL";
         if (orderType === "greenwich" && greenwichUserId)
           payload.greenwichUserId = greenwichUserId;
       }
-      if (isWarehouse && isProjectCart) {
+      if (isWarehouse) {
         const dp = deliveryPrice.trim() ? Number(deliveryPrice.replace(",", ".")) : undefined;
         const mp = montagePrice.trim() ? Number(montagePrice.replace(",", ".")) : undefined;
         const dmp = demontagePrice.trim() ? Number(demontagePrice.replace(",", ".")) : undefined;
-        if (dp != null && !Number.isNaN(dp)) payload.deliveryPrice = dp;
-        if (mp != null && !Number.isNaN(mp)) payload.montagePrice = mp;
-        if (dmp != null && !Number.isNaN(dmp)) payload.demontagePrice = dmp;
+        if (deliveryEnabled && dp != null && !Number.isNaN(dp)) payload.deliveryPrice = dp;
+        if (montageEnabled && mp != null && !Number.isNaN(mp)) payload.montagePrice = mp;
+        if (demontageEnabled && dmp != null && !Number.isNaN(dmp)) payload.demontagePrice = dmp;
         const di = deliveryInternalCost.trim() ? Number(deliveryInternalCost.replace(",", ".")) : undefined;
         const mi = montageInternalCost.trim() ? Number(montageInternalCost.replace(",", ".")) : undefined;
         const dmi = demontageInternalCost.trim() ? Number(demontageInternalCost.replace(",", ".")) : undefined;
-        if (di != null && !Number.isNaN(di)) payload.deliveryInternalCost = di;
+        if (deliveryEnabled && di != null && !Number.isNaN(di)) payload.deliveryInternalCost = di;
         if (deliveryEnabled) payload.deliveryInternalPaymentMethod = deliveryInternalPaymentMethod;
-        if (mi != null && !Number.isNaN(mi)) payload.montageInternalCost = mi;
+        if (montageEnabled && mi != null && !Number.isNaN(mi)) payload.montageInternalCost = mi;
         if (montageEnabled) payload.montageInternalPaymentMethod = montageInternalPaymentMethod;
-        if (dmi != null && !Number.isNaN(dmi)) payload.demontageInternalCost = dmi;
+        if (demontageEnabled && dmi != null && !Number.isNaN(dmi)) payload.demontageInternalCost = dmi;
         if (demontageEnabled) payload.demontageInternalPaymentMethod = demontageInternalPaymentMethod;
-      }
-      if (isWarehouse) {
         payload.clientPaymentMethod = clientPaymentMethod;
         payload.rentalDiscountType = canUseManualOrderDiscount ? rentalDiscountType : "NONE";
         payload.rentalDiscountPercent =
@@ -1034,114 +957,117 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
   }
   const catalogHref = catalogParams.size ? `/catalog?${catalogParams}` : "/catalog";
 
+  const [details,setDetails] = React.useState(()=> window.location.hash === "#checkout");
+  const sending = React.useRef(false);
+  const alertRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(()=>{
+    const sync = () => setDetails(window.location.hash === "#checkout");
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate",sync);
+  },[]);
+  React.useEffect(()=>{
+    if(error) alertRef.current?.focus();
+  },[error]);
+
+  function step(next:boolean) {
+    if(submitting || details===next)return;
+    const url=new URL(window.location.href);
+    url.hash=next?"checkout":"";
+    if(next) history.pushState({checkout:true},"",url);
+    else if(history.state?.checkout) history.back();
+    else history.replaceState(null,"",url);
+    setDetails(next);
+    document.scrollingElement?.scrollTo?.({top:0,behavior:"instant"});
+  }
+
+  const services:Service[]=[
+    {name:"Доставка",enabled:deliveryEnabled,price:deliveryPrice,cost:deliveryInternalCost,method:deliveryInternalPaymentMethod,comment:deliveryComment},
+    {name:"Монтаж",enabled:montageEnabled,price:montagePrice,cost:montageInternalCost,method:montageInternalPaymentMethod,comment:montageComment},
+    {name:"Демонтаж",enabled:demontageEnabled,price:demontagePrice,cost:demontageInternalCost,method:demontageInternalPaymentMethod,comment:demontageComment},
+  ];
+  function saveServices([d,m,r]:Service[]) {
+    setDeliveryEnabled(d.enabled);setDeliveryPrice(d.price);setDeliveryInternalCost(d.cost);
+    setDeliveryInternalPaymentMethod(d.method);setDeliveryComment(d.comment);
+    setMontageEnabled(m.enabled);setMontagePrice(m.price);setMontageInternalCost(m.cost);
+    setMontageInternalPaymentMethod(m.method);setMontageComment(m.comment);
+    setDemontageEnabled(r.enabled);setDemontagePrice(r.price);setDemontageInternalCost(r.cost);
+    setDemontageInternalPaymentMethod(r.method);setDemontageComment(r.comment);
+  }
+  const discount={type:rentalDiscountType,percent:rentalDiscountPercent,amount:rentalDiscountAmount};
+  const rows:[string,string][]=[["Аренда",formatMoneyRub(totalForPeriod)]];
+  if(rentalDiscountValue) rows.push(["Скидка","−"+formatMoneyRub(rentalDiscountValue)]);
+  services.forEach((s,i)=>{
+    if(s.enabled)rows.push([s.name,isWarehouse?formatMoneyRub([deliveryPriceNum,montagePriceNum,demontagePriceNum][i]):"По согласованию"]);
+  });
+  if(taxAmount) rows.push(["Надбавка "+Math.round(clientTaxRate*100)+"%",formatMoneyRub(taxAmount)]);
+  const message = error || projectCartError || itemsRead.error;
+  const needsEmployee = isWarehouse && !isProjectCart && !isQuickSupplement && orderType==="greenwich" && !greenwichUserId;
+  const missing = lines.length !== cart.length ? "Не все позиции доступны. Проверьте состав корзины." :
+    !isProjectDemoCart && (!startDate||!endDate||!checkoutReadyByDate) ? "Ожидаем даты аренды" :
+    details && needsEmployee ? "Выберите сотрудника Grinvich" :
+    details && !canSubmitCustomer ? isProjectCart ? "Загружаем данные проекта" : "Укажите заказчика" : "";
+  const shortDate=new Intl.DateTimeFormat("ru-RU",{day:"numeric",month:"short",year:startDate?.slice(0,4)!==todayDateOnly().slice(0,4)||endDate?.slice(0,4)!==startDate?.slice(0,4)?"numeric":undefined,timeZone:"UTC"});
+  const period = startDate && endDate ? shortDate.formatRange(new Date(startDate),new Date(endDate))+" · "+rentalDays+" дн." : "Период аренды";
+  const canEditFinance = details && isWarehouse && !isQuickSupplement && !isProjectDemoCart;
+  const label = !details?"К оформлению":submitting?"Сохраняем…":isProjectDemoCart?"Сохранить подборку":isQuickSupplement?"Оформить доп. выдачу":"Создать заявку";
+
   return (
     <AppShell title="Корзина" backHref={isProjectCart && projectId ? (returnTo ?? `/projects/${projectId}`) : undefined}>
-      <section className="cart-section">
-        <div className="cart-head">
-          <h1 className="pr-title">Корзина</h1>
-          <p className="pr-lead">{isProjectCart ? "Заявка проекта" : "Оформление заявки"}{startDate && endDate ? " · "+formatDateRu(startDate)+" – "+formatDateRu(endDate) : ""}</p>
-          <nav className="cart-flowSteps" aria-label="Этапы оформления">
-            <a href="#cart-composition" className="cart-flowStep is-complete">
-              <span>01</span><strong>Состав</strong><small>{lines.length > 0 ? `${lines.length} поз.` : "Выбор"}</small>
-            </a>
-            <a href="#checkout-details" className="cart-flowStep">
-              <span>02</span><strong>Детали</strong><small>Заказчик и услуги</small>
-            </a>
-            <span className={["cart-flowStep", canCheckout ? "is-ready" : ""].join(" ")}>
-              <span>03</span><strong>Отправка</strong><small>{canCheckout ? "Всё готово" : "После заполнения"}</small>
-            </span>
-          </nav>
-        </div>
-
-        {loading ? (
-          <ListSkeleton rows={4} />
-        ) : lines.length === 0 ? (
-          <div className="cart-empty">
-            <p className="cart-muted">Корзина пуста.</p>
-            <CartCatalogLink href={catalogHref} />
-          </div>
-        ) : (
-          <>
-            <section id="cart-composition" className="cart-flowPanel" aria-labelledby="cart-composition-title">
-              <div className="cart-flowPanelHead">
-                <div>
-                  <span>Шаг 1</span>
-                  <h2 id="cart-composition-title">Ваш реквизит</h2>
-                </div>
-                <strong>{lines.length} поз.</strong>
-              </div>
-            <div className="cart-list-head cart-compositionActions">
-              <CartCatalogLink href={catalogHref} />
-              <button
-                type="button"
-                className="cart-clearAll"
-                onClick={() => {
-                  clearCart(cartScope);
-                  setCart([]);
-                }}
-                aria-label="Очистить корзину"
-              >
-                Удалить все
-              </button>
-            </div>
-            <ul className="cart-list">
-              {lines.map(({ line, item }) => {
-                const price = getDisplayPrice(item);
-                const illustration = catalogIllustration(item.name);
-                const lineTotalPerDay = price * line.qty;
-                const lineTotalForPeriod = lineTotalPerDay * (rentalDays || 0);
-                const maxAvail = item.availability.availableForDates ?? item.availability.availableNow;
-                const canInc = maxAvail > 0 && line.qty < maxAvail;
-                return (
-                  <li key={item.id} className="cart-row">
-                    <button
-                      type="button"
-                      className="cart-row-main cart-rowProduct"
-                      onClick={() => setSelectedItemId(item.id)}
-                      aria-label={`Открыть карточку: ${item.name}`}
-                    >
-                      <div className="cart-thumbWrap" aria-hidden="true">
-                        {item.photo1Key ? (
-                          <img
-                            src={`/api/inventory/positions/${item.id}/photo?w=120`}
-                            alt=""
-                            className="cart-thumb"
-                            loading="lazy"
-                            decoding="async"
-                          />
-                        ) : (
-                          <div className="cart-thumbPlaceholder" style={illustration ? { background: "center / contain no-repeat url(/playroom/"+illustration+".webp)" } : undefined}>
-                            {!illustration && <span>WOW</span>}
-                          </div>
-                        )}
-                      </div>
-                      <div className="cart-rowText">
-                        <span className="cart-name">{item.name}</span>
-                        <span className="cart-meta">
-                          <strong>{price.toFixed(0)}</strong>{" "}
-                          <span className="cart-unit">р/сут</span> × {line.qty}
-                          {rentalDays > 0 ? (
-                            <>
-                              {" "}× {rentalDays} дн. ={" "}
-                              <strong>{lineTotalForPeriod.toFixed(0)}</strong>{" "}
-                              <span className="cart-unit">р</span>
-                            </>
-                          ) : (
-                            <>
-                              {" "}={" "}
-                              <strong>{lineTotalPerDay.toFixed(0)}</strong>{" "}
-                              <span className="cart-unit">р/сут</span>
-                            </>
-                          )}
-                        </span>
-                      </div>
+      <section className="cf-flow">
+        <CheckoutHeader details={details && cart.length>0} back={()=>step(false)} href={catalogHref}/>
+        {message && <div role="alert" ref={alertRef} tabIndex={-1}>{message}
+          {itemsRead.error && <button onClick={()=>void itemsRead.refresh()}>Повторить</button>}</div>}
+        {loading ? <ListSkeleton rows={4}/> : !lines.length ? (
+          <section className="cf-card cf-empty">
+            <Icon name="bag" size={40}/><h2>{cart.length?"Позиции недоступны":"Корзина пуста"}</h2>
+            <Link href={catalogHref} className="cf-primary">Выбрать реквизит</Link>
+          </section>
+        ) : <div className="cf-grid">
+          <div className="cf-column" key={String(details)}>
+            {isProjectDemoCart?<p>Подборка для проекта без бронирования</p>:
+            <EditRow title={period} icon="calendar" panelTitle="Даты аренды" variant="cf-date"
+              hint={checkoutReadyByDate?"Готовность "+shortDate.format(new Date(isQuickSupplement && readyByDate ? readyByDate : checkoutReadyByDate)):undefined}
+              disabled={isQuickSupplement}
+              value={{startDate:startDate??todayDateOnly(),endDate:endDate??todayDateOnly(),readyByDate:readyByDate??todayDateOnly(),rentalStartPartOfDay,rentalEndPartOfDay}}
+              onSave={v=>{
+                const n=normalizeCatalogDates(v);
+                setStartDate(n.startDate);setEndDate(n.endDate);setReadyByDate(n.readyByDate);
+                setRentalStartPartOfDay(n.rentalStartPartOfDay);setRentalEndPartOfDay(n.rentalEndPartOfDay);
+                localStorage.setItem("catalog_startDate",n.startDate);
+                localStorage.setItem("catalog_endDate",n.endDate);
+                localStorage.setItem("catalog_readyByDate",n.readyByDate);
+                localStorage.setItem("catalog_rentalStartPart",n.rentalStartPartOfDay);
+                localStorage.setItem("catalog_rentalEndPart",n.rentalEndPartOfDay);
+              }}>
+              {(v,set)=><>
+                <CatalogRentalPeriodPicker {...v} minDate={todayDateOnly()}
+                  onRangeChange={(a,b)=>set(normalizeCatalogDates({...v,startDate:a,endDate:b,readyByDate:v.readyByDate>a?a:v.readyByDate}))}
+                  onStartPartChange={part=>set({...v,rentalStartPartOfDay:part})}
+                  onEndPartChange={part=>set({...v,rentalEndPartOfDay:part})}/>
+                {isGreenwich && <CatalogDateField label="Готовность к дате" inputCaption="Дата" value={v.readyByDate}
+                  min={todayDateOnly()} max={v.startDate} onChange={d=>set({...v,readyByDate:d})}/>}
+              </>}
+            </EditRow>}
+            {!details ? <>
+              <CartComposition count={lines.length} clear={()=>{if(window.confirm("Очистить корзину?")){clearCart(cartScope);setCart([]);}}}>
+                {lines.map(({item,line})=>{
+                  const price=getDisplayPrice(item);
+                  const maxAvail=maxQtyForItem(item.id)??0;
+                  const canInc=line.qty<maxAvail;
+                  return <li className="cf-item" key={item.id}>
+                    <button className="cf-product" onClick={()=>setSelectedItemId(item.id)}>
+                      <i>{item.photo1Key ?
+                        <Image unoptimized width={76} height={76} alt="" src={"/api/inventory/positions/"+item.id+"/photo?w=160"}/>:
+                        <Icon name="image" size={26}/>}</i>
+                      <span>{item.name}<small>{formatMoneyRub(price)} / сутки · {rentalDays||1} дн.</small></span>
                     </button>
-                    <div className="cart-row-actions">
-                      <div className="cart-qty" aria-label="Количество">
+                    <div className="cf-actions">
+                      <strong>{formatMoneyRub(price*line.qty*(rentalDays||1))}</strong>
+                      <div className="cf-qty" aria-label="Количество">
                         <button
                           type="button"
                           onClick={() => setQty(item.id, line.qty - 1)}
-                          aria-label="Уменьшить"
+                          aria-label="Уменьшить" disabled={line.qty<=1}
                         >
                           −
                         </button>
@@ -1177,21 +1103,15 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
                           +
                         </button>
                       </div>
-                      <button
-                        type="button"
-                        className="cart-remove"
-                        onClick={() => remove(item.id)}
-                        aria-label="Удалить"
-                      >
-                        Удалить
-                      </button>
+                      <button className="cf-remove" aria-label={"Удалить "+item.name}
+                        onClick={()=>{if(window.confirm("Удалить «"+item.name+"» из корзины?"))remove(item.id)}}>
+                        <Icon name="trash" size={18}/></button>
                     </div>
-                  </li>
-                );
-              })}
-            </ul>
-
-            <CartRelatedSuggestions
+                  </li>;
+                })}
+              </CartComposition>
+              <Link className="cf-add" href={catalogHref}><Icon name="plus" size={19}/>Добавить реквизит</Link>
+              <CartRelatedSuggestions
               cartScope={cartScope}
               itemIds={cart.map((l) => l.itemId)}
               qtys={cart.map((l) => l.qty)}
@@ -1211,611 +1131,80 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
                 setQty(itemId, nextQty);
               }}
             />
-
-            {(isGreenwich || isWarehouse) ? (
-              <a className="cart-continueBtn" href="#checkout-details">
-                Продолжить оформление <span aria-hidden="true">↓</span>
-              </a>
-            ) : null}
-            </section>
-
-            {(isGreenwich || isWarehouse) ? (
-              <section id="checkout-details" className="cart-flowPanel cart-flowPanel--checkout" aria-labelledby="checkout-details-title">
-                <div className="co-head">
-                  <div className="cart-flowPanelHead cart-flowPanelHead--checkout">
-                    <div className="cart-checkoutHeading">
-                      <div className="cart-checkoutKicker">
-                        <span>Оформление заявки</span>
-                        <span aria-label="Шаг 2 из 2">02 / 02</span>
-                      </div>
-                      <h2 id="checkout-details-title" className="co-title">Детали заявки</h2>
-                    </div>
-                  </div>
-                  <p className="co-subtitle">
-                    {isQuickSupplement
-                      ? "Быстрая доп.-выдача: используем даты и заказчика из родительской заявки, при необходимости можно добавить доп. услуги."
-                      : isProjectDemoCart
-                        ? "Demo-черновик проекта: сохраняет корзину без дат и без создания реальной заявки."
-                      : isProjectCart
-                        ? "Заявка реквизита в рамках проекта: полная цена, заказчик из карточки проекта."
-                        : isWarehouse
-                          ? "Даты выбраны в каталоге. Укажи, на кого заявка, заказчика и доп. услуги."
-                          : "Даты выбраны в каталоге. Заполни заказчика и при необходимости доп. услуги."}
-                  </p>
-                </div>
-
-                <div className="cart-checkoutLayout">
-                  <div className="cart-checkoutMain">
-
-                {checkoutReadyByDate && startDate && endDate && !isProjectDemoCart ? (
-                  <div className="co-dates cart-dateContext">
-                    <div className="cart-dateContextHead">
-                      <span>Даты заявки</span>
-                      <small>Выбраны в каталоге</small>
-                    </div>
-                    <div className="cart-dateContextGrid">
-                      <div className="cart-dateCell">
-                        <span className="cart-dateCellLabel">Готовность</span>
-                        <strong>{formatDateRu(checkoutReadyByDate)}</strong>
-                      </div>
-                      <div className="cart-dateCell cart-dateCell--period">
-                        <span className="cart-dateCellLabel">Период аренды</span>
-                        <span className="cart-dateRange">
-                          <strong>{formatDateRu(startDate)}</strong>
-                          <span aria-hidden="true">→</span>
-                          <strong>{formatDateRu(endDate)}</strong>
-                        </span>
-                      </div>
-                      {!isQuickSupplement ? (
-                        <Link
-                          href={
-                            isProjectCart && projectId
-                              ? `/catalog?projectId=${encodeURIComponent(projectId)}&returnTo=${encodeURIComponent(returnTo ?? `/projects/${projectId}`)}`
-                              : "/catalog"
-                          }
-                          className="co-link cart-dateEdit"
-                        >
-                          <span>Изменить</span>
-                          <span aria-hidden="true">↗</span>
-                        </Link>
-                      ) : null}
-                    </div>
-                  </div>
-                ) : null}
-
-                {isProjectDemoCart ? (
-                  <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-950">
-                    <div className="font-semibold">Demo-заявка без дат</div>
-                    <div className="mt-1 text-red-900/80">
-                      Эта корзина не создаёт реальную складскую заявку и не резервирует остатки, пока ты не перейдёшь в
-                      режим с датами из карточки проекта.
-                    </div>
-                  </div>
-                ) : null}
-
-                {isProjectCart && projectCartError ? (
-                  <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
-                    {projectCartError}
-                  </div>
-                ) : null}
-
-                {isProjectCart && projectContext ? (
-                  <div className="rounded-lg border border-violet-200 bg-violet-50/80 px-3 py-2 text-sm text-zinc-800">
-                    <span className="font-semibold text-violet-900">Проект: </span>
-                    {projectContext.title}
-                    <div className="mt-1 text-zinc-600">
-                      Заказчик: <strong>{projectContext.customerName}</strong>
-                    </div>
-                  </div>
-                ) : null}
-
-                {!isQuickSupplement && isWarehouse && !isProjectCart ? (
-                  <div className="co-field cart-orderTypeField" style={{ marginBottom: "1rem" }}>
-                    <div className="co-label">Тип заявки</div>
-                    <div className="co-flipSwitchContainer">
-                      <div className="co-flipSwitch" role="radiogroup" aria-label="Тип заявки">
-                        <input
-                          type="radio"
-                          id="co-orderType-greenwich"
-                          name="co-orderType"
-                          checked={orderType === "greenwich"}
-                          onChange={() => setOrderType("greenwich")}
-                        />
-                        <input
-                          type="radio"
-                          id="co-orderType-external"
-                          name="co-orderType"
-                          checked={orderType === "external"}
-                          onChange={() => setOrderType("external")}
-                        />
-
-                        <label htmlFor="co-orderType-greenwich" className="co-switchButton">
-                          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
-                            <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"></path>
-                          </svg>
-                          <span>Grinvich</span>
-                          <span className="co-switchSub">на сотрудника</span>
-                        </label>
-
-                        <label htmlFor="co-orderType-external" className="co-switchButton">
-                          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
-                            <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8h5z"></path>
-                          </svg>
-                          <span>3-и лица</span>
-                          <span className="co-switchSub">сторонний заказчик</span>
-                        </label>
-
-                        <div className="co-switchCard" aria-hidden="true">
-                          <div className="co-cardFace co-cardFront" />
-                          <div className="co-cardFace co-cardBack" />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ) : null}
-
-                {activeCheckoutBonuses.length > 0 && !isProjectCart ? (
-                  <div className="cart-bonusChoice cart-bonusChoice--list" data-selected={selectedMonthlyBonus ? "true" : undefined}>
-                    <div className="cart-bonusChoice__copy">
-                      <span>Бонусы лидера · {activeCheckoutBonuses.length}</span>
-                      <strong>{isQuickSupplement ? "Сохраним для новой заявки" : "Выберите один бонус для этой заявки"}</strong>
-                      <small>{isQuickSupplement ? "Допвыдача продолжает родительскую заявку и не расходует персональный бонус." : "Бонус не включён по умолчанию. Персональная цена останется, если она выгоднее."}</small>
-                    </div>
-                    {isQuickSupplement ? (
-                      <Link href="/bonuses">Подробнее</Link>
-                    ) : (
-                      <div className="cart-bonusOptions" role="radiogroup" aria-label="Месячный бонус">
-                        {activeCheckoutBonuses.map((bonus) => {
-                          const selected = selectedMonthlyBonusId === bonus.id;
-                          return (
-                            <button
-                              key={bonus.id}
-                              type="button"
-                              role="radio"
-                              aria-checked={selected}
-                              className={selected ? "is-selected" : ""}
-                              onClick={() => setSelectedMonthlyBonusId(selected ? "" : bonus.id)}
-                            >
-                              <strong>+{bonus.discountPercent}%</strong>
-                              <span>{bonus.code}</span>
-                              <small>Итого уровня до {Math.min(100, activeTierDiscount + bonus.discountPercent)}%</small>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                ) : null}
-
-                <div className="cart-formSectionTitle">
-                  <span>О заявке</span>
-                  <small>Заполни поля по порядку — без лишних переходов</small>
-                </div>
-                <div className="co-grid cart-detailsGrid">
-                  {!isQuickSupplement && isWarehouse && !isProjectCart && orderType === "greenwich" ? (
-                    <label className="co-field co-field--customer">
-                      <div className="co-label">Сотрудник Grinvich *</div>
-                      <select
-                        value={greenwichUserId}
-                        onChange={(e) => setGreenwichUserId(e.target.value)}
-                        className="co-input"
-                      >
-                        <option value="">Выберите сотрудника</option>
-                        {greenwichUsers.map((u) => (
-                          <option key={u.id} value={u.id}>
-                            {u.displayName} · {u.ratingScore} б. · скидка {u.discountPercent}%{u.activeBonuses.length ? ` · бонусов ${u.activeBonuses.length}` : ""}
-                          </option>
-                        ))}
-                      </select>
-                      {greenwichUsers.length === 0 ? (
-                        <div className="co-help">Нет активных сотрудников Grinvich.</div>
-                      ) : selectedGreenwichUser ? (
-                        <div className="co-help">
-                          Уровень «{selectedGreenwichUser.tierName}»: цены каталога снижены на {selectedGreenwichUser.discountPercent}%.
-                          {selectedGreenwichUser.activeBonuses.length ? " Бонус лидера можно выбрать отдельно." : ""}
-                        </div>
-                      ) : null}
-                    </label>
-                  ) : null}
-                  {!isQuickSupplement ? (
-                    <>
-                      <div className="co-field co-field--customer">
-                        <div className="co-label">Заказчик *</div>
-                        <div className="co-combobox" ref={customerPickerRef} onKeyDown={(event) => {
-                          if (event.key !== "Escape" || !customerDropdownOpen) return;
-                          event.preventDefault();
-                          event.stopPropagation();
-                          event.currentTarget.querySelector("input")?.focus({ preventScroll: true });
-                          setCustomerDropdownOpen(false);
-                        }}>
-                          <input
-                            type="text"
-                            value={customerInput}
-                            readOnly={isProjectCart}
-                            onChange={(e) => {
-                              if (isProjectCart) return;
-                              const v = e.target.value;
-                              setCustomerInput(v);
-                              const t = v.trim();
-                              const match =
-                                t &&
-                                customers.find(
-                                  (c) =>
-                                    c.name.localeCompare(t, undefined, { sensitivity: "accent" }) === 0,
-                                );
-                              setCustomerId(match ? match.id : "");
-                              setCustomerDropdownOpen(true);
-                            }}
-                            onFocus={() => {
-                              if (!isProjectCart) setCustomerDropdownOpen(true);
-                            }}
-                            aria-label="Заказчик"
-                            className="co-input"
-                            placeholder="Выберите из списка или введите название заказчика"
-                            autoComplete="off"
-                            aria-expanded={customerDropdownOpen}
-                            aria-haspopup="listbox"
-                            aria-autocomplete="list"
-                          />
-                          {customerDropdownOpen ? (
-                            <div className="ui-popover co-combobox-dropdown" role="listbox" aria-label="Заказчики">
-                              {customerFiltered.length === 0 ? (
-                                <div className="co-combobox-empty">
-                                  {customerInputTrim
-                                    ? "Нет совпадений — будет создан новый заказчик"
-                                    : "Нет заказчиков в списке"}
-                                </div>
-                              ) : (
-                                customerFiltered.map((c) => (
-                                  <button
-                                    key={c.id}
-                                    type="button"
-                                    role="option"
-                                    aria-selected={c.id === customerId}
-                                    className="co-combobox-option"
-                                    onClick={() => {
-                                      customerPickerRef.current?.querySelector("input")?.focus({ preventScroll: true });
-                                      setCustomerInput(c.name);
-                                      setCustomerId(c.id);
-                                      setCustomerDropdownOpen(false);
-                                    }}
-                                  >
-                                    {c.name}
-                                  </button>
-                                ))
-                              )}
-                            </div>
-                          ) : null}
-                        </div>
-                        {isProjectCart ? (
-                          <div className="co-combobox-hint">Фиксировано из проекта.</div>
-                        ) : customerInputTrim && !matchedCustomer ? (
-                          <div className="co-combobox-hint">
-                            Будет создан новый заказчик «{customerInputTrim}»
-                          </div>
-                        ) : null}
-                      </div>
-
-                      <label className="co-field co-field--event">
-                        <div className="co-label">Название мероприятия или проекта</div>
-                        <input
-                          value={eventName}
-                          onChange={(e) => setEventName(e.target.value)}
-                          className="co-input"
-                          placeholder="Например, летний корпоратив"
-                        />
-                      </label>
-                    </>
-                  ) : null}
-
-                {!isQuickSupplement ? (
-                  <label className="co-field co-field--comment">
-                    <div className="co-label">Что ещё важно учесть?</div>
-                    <textarea
-                      value={comment}
-                      onChange={(e) => setComment(e.target.value)}
-                      className="co-textarea"
-                      placeholder="Площадка, задача или важные детали — необязательно"
-                    />
-                  </label>
-                ) : null}
-
-                {!isProjectDemoCart ? (
-                  <details
-                    className="co-services co-servicesDisclosure co-services--checkout"
-                    open={servicesOpen}
-                    onToggle={(event) => setServicesOpen(event.currentTarget.open)}
-                  >
-                  <summary className="co-servicesSummary">
-                    <span>
-                      <strong>Дополнительные услуги</strong>
-                      <small>Доставка, монтаж и демонтаж — только если нужны</small>
-                    </span>
-                    <span>{activeServicesCount > 0 ? `${activeServicesCount} выбрано` : "Добавить"}</span>
-                  </summary>
-                  <div className="co-servicesBody">
-                  <div className="co-serviceRow">
-                    <Toggle checked={deliveryEnabled} onChange={setDeliveryEnabled} label="Доставка" />
-                    {deliveryEnabled ? (
-                      <>
-                        {isGreenwich ? (
-                          <textarea
-                            value={deliveryComment}
-                            onChange={(e) => setDeliveryComment(e.target.value)}
-                            className="co-textarea co-textarea--compact"
-                            placeholder="Комментарий к доставке…"
-                          />
-                        ) : (
-                          <div className="co-priceRowGroup">
-                            <label className="co-priceRow">
-                              <span className="co-priceLabel">Стоимость, р</span>
-                              <input
-                                type="text"
-                                inputMode="decimal"
-                                value={deliveryPrice}
-                                onChange={(e) => setDeliveryPrice(e.target.value)}
-                                className="co-input co-input--price"
-                                placeholder="0"
-                              />
-                            </label>
-                            <label className="co-priceRow">
-                              <span className="co-priceLabel">Внутр., р</span>
-                              <input
-                                type="text"
-                                inputMode="decimal"
-                                value={deliveryInternalCost}
-                                onChange={(e) => setDeliveryInternalCost(e.target.value)}
-                                className="co-input co-input--price"
-                                placeholder="необяз."
-                              />
-                            </label>
-                            <label className="co-priceRow">
-                              <span className="co-priceLabel">Оплата</span>
-                              <select
-                                value={deliveryInternalPaymentMethod}
-                                onChange={(e) => setDeliveryInternalPaymentMethod(e.target.value as OrderServicePaymentMethod)}
-                                className="co-input co-input--price"
-                              >
-                                <option value="NON_CASH">Безнал</option>
-                                <option value="CASH">Наличка</option>
-                              </select>
-                            </label>
-                          </div>
-                        )}
-                      </>
-                    ) : null}
-                  </div>
-                  <div className="co-serviceRow">
-                    <Toggle checked={montageEnabled} onChange={setMontageEnabled} label="Монтаж" />
-                    {montageEnabled ? (
-                      <>
-                        {isGreenwich ? (
-                          <textarea
-                            value={montageComment}
-                            onChange={(e) => setMontageComment(e.target.value)}
-                            className="co-textarea co-textarea--compact"
-                            placeholder="Комментарий к монтажу…"
-                          />
-                        ) : (
-                          <div className="co-priceRowGroup">
-                            <label className="co-priceRow">
-                              <span className="co-priceLabel">Стоимость, р</span>
-                              <input
-                                type="text"
-                                inputMode="decimal"
-                                value={montagePrice}
-                                onChange={(e) => setMontagePrice(e.target.value)}
-                                className="co-input co-input--price"
-                                placeholder="0"
-                              />
-                            </label>
-                            <label className="co-priceRow">
-                              <span className="co-priceLabel">Внутр., р</span>
-                              <input
-                                type="text"
-                                inputMode="decimal"
-                                value={montageInternalCost}
-                                onChange={(e) => setMontageInternalCost(e.target.value)}
-                                className="co-input co-input--price"
-                                placeholder="необяз."
-                              />
-                            </label>
-                            <label className="co-priceRow">
-                              <span className="co-priceLabel">Оплата</span>
-                              <select
-                                value={montageInternalPaymentMethod}
-                                onChange={(e) => setMontageInternalPaymentMethod(e.target.value as OrderServicePaymentMethod)}
-                                className="co-input co-input--price"
-                              >
-                                <option value="NON_CASH">Безнал</option>
-                                <option value="CASH">Наличка</option>
-                              </select>
-                            </label>
-                          </div>
-                        )}
-                      </>
-                    ) : null}
-                  </div>
-                  <div className="co-serviceRow">
-                    <Toggle checked={demontageEnabled} onChange={setDemontageEnabled} label="Демонтаж" />
-                    {demontageEnabled ? (
-                      <>
-                        {isGreenwich ? (
-                          <textarea
-                            value={demontageComment}
-                            onChange={(e) => setDemontageComment(e.target.value)}
-                            className="co-textarea co-textarea--compact"
-                            placeholder="Комментарий к демонтажу…"
-                          />
-                        ) : (
-                          <div className="co-priceRowGroup">
-                            <label className="co-priceRow">
-                              <span className="co-priceLabel">Стоимость, р</span>
-                              <input
-                                type="text"
-                                inputMode="decimal"
-                                value={demontagePrice}
-                                onChange={(e) => setDemontagePrice(e.target.value)}
-                                className="co-input co-input--price"
-                                placeholder="0"
-                              />
-                            </label>
-                            <label className="co-priceRow">
-                              <span className="co-priceLabel">Внутр., р</span>
-                              <input
-                                type="text"
-                                inputMode="decimal"
-                                value={demontageInternalCost}
-                                onChange={(e) => setDemontageInternalCost(e.target.value)}
-                                className="co-input co-input--price"
-                                placeholder="необяз."
-                              />
-                            </label>
-                            <label className="co-priceRow">
-                              <span className="co-priceLabel">Оплата</span>
-                              <select
-                                value={demontageInternalPaymentMethod}
-                                onChange={(e) => setDemontageInternalPaymentMethod(e.target.value as OrderServicePaymentMethod)}
-                                className="co-input co-input--price"
-                              >
-                                <option value="NON_CASH">Безнал</option>
-                                <option value="CASH">Наличка</option>
-                              </select>
-                            </label>
-                          </div>
-                        )}
-                      </>
-                    ) : null}
-                  </div>
-                  </div>
-                </details>
-                ) : null}
-
-              </div>
-
-              {error ? <div className="co-error">{error}</div> : null}
-
-                  </div>
-
-                <aside className="cart-summaryRail" aria-label="Итог заявки">
-                <div className="cart-footer">
-                  <div className="cart-summaryEyebrow">Итог заявки</div>
-                  {isWarehouse && !isQuickSupplement && !isProjectDemoCart ? (
-                    <div className="checkout-financeControls">
-                      <fieldset className="checkout-paymentMethod">
-                        <legend>Оплата</legend>
-                        <div role="radiogroup" aria-label="Способ оплаты клиентом">
-                          <button
-                            type="button"
-                            role="radio"
-                            aria-checked={clientPaymentMethod === "NON_CASH"}
-                            className={clientPaymentMethod === "NON_CASH" ? "is-active" : ""}
-                            onClick={() => setClientPaymentMethod("NON_CASH")}
-                          >
-                            Безнал
-                          </button>
-                          <button
-                            type="button"
-                            role="radio"
-                            aria-checked={clientPaymentMethod === "CASH"}
-                            className={clientPaymentMethod === "CASH" ? "is-active" : ""}
-                            onClick={() => setClientPaymentMethod("CASH")}
-                          >
-                            Наличные
-                          </button>
-                        </div>
-                      </fieldset>
-                      {canUseManualOrderDiscount ? (
-                        <CompactOrderDiscountControl
-                          type={rentalDiscountType}
-                          percent={rentalDiscountPercent}
-                          amount={rentalDiscountAmount}
-                          rentalSubtotal={totalForPeriod}
-                          rentalDays={rentalDays}
-                          onTypeChange={setRentalDiscountType}
-                          onPercentChange={setRentalDiscountPercent}
-                          onAmountChange={setRentalDiscountAmount}
-                          disabled={submitting}
-                        />
-                      ) : (
-                        <div className="rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-semibold text-violet-900">
-                          Для Greenwich применяется одна лучшая скидка по каждой позиции: уровень или персональное предложение.
-                        </div>
-                      )}
-                    </div>
-                  ) : null}
-                  <div className="cart-total" style={{ fontSize: "1.35rem" }}>
-                    {isWarehouse && (deliveryPriceNum > 0 || montagePriceNum > 0 || demontagePriceNum > 0) ? (
-                      <>
-                        <span className="cart-totalLabel">Итого</span>
-                        <strong className="cart-totalValue">{formatMoneyRub(totalWithTax)}</strong>
-                        <span className="cart-total-detail">
-                          {isWarehouse && clientPaymentMethod === "CASH"
-                            ? "Наличные · налог не начисляется"
-                            : `До налога ${formatMoneyRub(totalWithServices)} · налог ${formatMoneyRub(taxAmount)}`}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="cart-totalLabel">Итого за период</span>
-                        <strong className="cart-totalValue">{formatMoneyRub(totalWithTax)}</strong>
-                        <span className="cart-total-detail">
-                          {isWarehouse && clientPaymentMethod === "CASH"
-                            ? "Наличные · налог не начисляется"
-                            : `До налога ${formatMoneyRub(totalWithServices)} · налог ${formatMoneyRub(taxAmount)}`}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                  <p className="cart-muted cart-note">
-                    Точная смета и доступность подтверждаются складом после создания заявки.
-                  </p>
-                  <button
-                    type="button"
-                    disabled={!canCheckout || submitting}
-                    onClick={submit}
-                    className="co-btn co-btn--primary"
-                  >
-                    {submitting
-                      ? isProjectDemoCart
-                        ? "Сохраняем demo…"
-                        : "Создаём заявку…"
-                      : isProjectDemoCart
-                        ? "Сохранить demo-черновик"
-                        : isQuickSupplement
-                          ? "Оформить доп.-заявку"
-                          : "Создать заявку"}
-                  </button>
-                </div>
-                </aside>
-                </div>
-              </section>
-            ) : (
-              <div className="cart-footer" style={{ marginTop: "1rem" }}>
-                <div className="cart-total">
-                  {rentalDays > 0 ? (
-                    <>
-                      Итого за период: <strong>{totalWithTax.toFixed(0)}</strong>{" "}
-                      <span className="cart-unit">р</span>
-                      <span className="cart-total-detail">
-                        {" "}(до налога {totalWithServices.toFixed(0)} + налог {taxAmount} р)
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      Итого в день: <strong>{(totalPerDay + Math.round(totalPerDay * ORDER_TAX_RATE)).toFixed(0)}</strong>{" "}
-                      <span className="cart-unit">р/сут</span>
-                    </>
-                  )}
-                </div>
-                <p className="cart-muted cart-note">
-                  Оформление заявки доступно только для Grinvich. Перейди в каталог, чтобы продолжить.
-                </p>
-              </div>
-            )}
-          </>
-          )}
-
+            </> : <>
+              {isQuickSupplement ? <p>Дополнительная выдача · получатель и даты из основной заявки</p> :
+              <CheckoutDetails title="Получатель">
+                {isWarehouse && !isProjectCart && <div className="cf-segment">
+                  <button aria-pressed={orderType==="greenwich"} onClick={()=>setOrderType("greenwich")}>Grinvich</button>
+                  <button aria-pressed={orderType==="external"} onClick={()=>setOrderType("external")}>Сторонний заказчик</button>
+                </div>}
+                {isWarehouse && orderType==="greenwich" && !isProjectCart &&
+                  <EditRow icon="people" title={selectedGreenwichUser?.displayName??"Выбрать сотрудника"} panelTitle="Сотрудник Grinvich"
+                    hint={selectedGreenwichUser?"Рейтинг "+selectedGreenwichUser.ratingScore+" · скидка "+activeTierDiscount+"%":undefined}
+                    value={greenwichUserId} onSave={setGreenwichUserId}>
+                    {(id,set)=><PeoplePicker choices={greenwichUsers.map(u=>({id:u.id,name:u.displayName,hint:u.tierName+" · рейтинг "+u.ratingScore+" · скидка "+u.discountPercent+"%"}))} value={id} onChange={set}/>}
+                  </EditRow>}
+                <EditRow icon="people" title={customerInputTrim || "Выбрать заказчика"} panelTitle="Заказчик"
+                  hint={isProjectCart?"Из карточки проекта":customerInputTrim&&!matchedCustomer?"Новый заказчик":undefined}
+                  disabled={isProjectCart} value={customerInput} onSave={v=>setCustomerInput(v.trim())}>
+                  {(name,set)=><PeoplePicker choices={customers} value={name} onChange={set} allowNew/>}
+                </EditRow>
+                <label className="cf-field">Название мероприятия
+                  <input value={eventName} onChange={e=>setEventName(e.target.value)}/>
+                </label>
+                <EditRow icon="edit" title="Комментарий" value={comment} hint={comment||"Необязательно"} onSave={setComment}>
+                  {(v,set)=><textarea rows={5} aria-label="Комментарий" value={v} onChange={e=>set(e.target.value)} placeholder="Площадка, задача или важные детали"/>}
+                </EditRow>
+              </CheckoutDetails>}
+              {!isProjectDemoCart && <CheckoutDetails title="Дополнительные услуги">
+                <EditRow icon="truck" title={activeServicesCount?"Изменить услуги":"Добавить услуги"} panelTitle="Дополнительные услуги"
+                  hint={activeServicesCount?services.filter(s=>s.enabled).map(s=>s.name).join(", "):"Доставка, монтаж, демонтаж"}
+                  value={services} onSave={saveServices}
+                  validate={list=>list.some(s=>s.enabled && [s.price,s.cost].some(x=>x.trim() && !/^\d+([.,]\d{1,2})?$/.test(x.trim())))?"Введите неотрицательную сумму с точностью до копеек":null}>
+                  {(v,set)=><Services staff={isWarehouse} value={v} onChange={set}/>}
+                </EditRow>
+              </CheckoutDetails>}
+            </>}
+          </div>
+          <aside className="cf-column">
+            <PriceSummary rows={rows} caption={cart.reduce((n,l)=>n+l.qty,0)+" шт. · "+(isProjectDemoCart?"без резерва":rentalDays+" дн.")}>
+              {canEditFinance && canUseManualOrderDiscount &&
+                <EditRow title="Скидка" icon="spark" hint={rentalDiscountValue?formatMoneyRub(rentalDiscountValue):"Не применяется"}
+                  value={discount} onSave={v=>{setRentalDiscountType(v.type);setRentalDiscountPercent(v.percent);setRentalDiscountAmount(v.amount)}}
+                  validate={v=>getOrderDiscountError({...v,rentalSubtotal:totalForPeriod})}>
+                  {(v,set)=><CompactOrderDiscountControl {...v} expanded rentalSubtotal={totalForPeriod} rentalDays={rentalDays}
+                    onTypeChange={type=>set(prev=>({...prev,type}))} onPercentChange={percent=>set(prev=>({...prev,percent}))} onAmountChange={amount=>set(prev=>({...prev,amount}))}/>}
+                </EditRow>}
+              {details && canApplyMonthlyBonus &&
+                <EditRow title="Бонус месяца" icon="spark" value={selectedMonthlyBonusId} onSave={setSelectedMonthlyBonusId}
+                  hint={selectedMonthlyBonus?selectedMonthlyBonus.code+" · "+selectedMonthlyBonus.discountPercent+"%":"Не применяется"}>
+                  {(v,set)=><div className="cf-options">
+                    <button aria-pressed={!v} onClick={()=>set("")}>Без бонуса</button>
+                    {activeCheckoutBonuses.map(b=><button key={b.id} aria-pressed={v===b.id} onClick={()=>set(b.id)}>
+                      {b.code} · +{b.discountPercent}% до {formatDateRu(b.validUntil.slice(0,10))}</button>)}
+                  </div>}
+                </EditRow>}
+              {canEditFinance &&
+                <EditRow title="Способ оплаты" icon="doc" value={clientPaymentMethod} onSave={setClientPaymentMethod}
+                  hint={clientPaymentMethod==="CASH"?"Наличные":"Безнал"}>
+                  {(v,set)=><div className="cf-segment">
+                    <button aria-pressed={v==="NON_CASH"} onClick={()=>set("NON_CASH")}>Безнал</button>
+                    <button aria-pressed={v==="CASH"} onClick={()=>set("CASH")}>Наличные</button>
+                  </div>}
+                </EditRow>}
+            </PriceSummary>
+            <div className="cf-winter">Праздники уже близко!</div>
+            {missing && <p role="status">{missing}</p>}
+            <ResponsiveAction total={formatMoneyRub(totalWithTax)} pending={submitting} label={label}
+              disabled={submitting || !!missing || !!projectCartError || (details && !canCheckout)}
+              action={async()=>{
+                if(!details){step(true);return;}
+                if(sending.current)return;
+                sending.current=true;
+                try{await submit()}finally{sending.current=false}
+              }}/>
+          </aside>
+        </div>}
         {selectedItemId ? (() => {
           const selectedItem = items.find((item) => item.id === selectedItemId);
           const selectedLine = cart.find((line) => line.itemId === selectedItemId);
@@ -1833,7 +1222,6 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
             />
           );
         })() : null}
-
       </section>
     </AppShell>
   );

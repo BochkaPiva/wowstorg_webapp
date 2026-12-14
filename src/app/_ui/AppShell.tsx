@@ -35,6 +35,7 @@ function Navigation({ role, onNavigate }: { role: string; onNavigate?: () => voi
       ["/proposals", "Коммерческие предложения", "doc"],
       ["/tasks", "Задачи", "check"],
       ["/inventory/items", "Инвентарь", "bag"],
+      ["/admin/analytics", "Аналитика", "chart"],
       ["/admin", "Администрирование", "filter"],
     ] as const : [
       ["/orders", "Мои заявки", "doc"],
@@ -46,7 +47,7 @@ function Navigation({ role, onNavigate }: { role: string; onNavigate?: () => voi
     : staff && path.startsWith("/orders/") ? "/warehouse/queue" : path.startsWith("/estimates/") ? "/work" : path;
   return <nav className="pr-nav" aria-label="Основная навигация">
     {entries.map(([href, label, icon]) => (
-      <Link key={href} href={href} onClick={onNavigate} aria-current={section === href || section.startsWith(href + "/") ? "page" : undefined}>
+      <Link key={href} href={href} onClick={onNavigate} aria-current={section === href || (section.startsWith(href + "/") && !(href==="/admin" && path.startsWith("/admin/analytics"))) ? "page" : undefined}>
         <Icon name={icon}/>{label}
       </Link>
     ))}
@@ -174,7 +175,7 @@ export function AppShell({
     : `${state.user.displayName} · ВАУСТОРГ`;
 
   return (
-    <div className="app-shell" data-section={pathname.split("/")[1]}>
+    <div className="app-shell" data-section={pathname.split("/")[1]} data-center={state.user.role==="WOWSTORG" && (/^\/(home|work|admin)(\/|$)/.test(pathname) || pathname==="/warehouse/queue") || undefined}>
       <aside className="app-sidebar" inert={navOpen}>
         <Brand />
         <Navigation role={state.user.role} />
@@ -191,7 +192,7 @@ export function AppShell({
           <div className="app-topbar__actions">
             <InAppNotifications enabled />
             <button type="button" onClick={e => { restoreNavFocus.current = e.currentTarget; setNavOpen(true); }} className="pr-avatar" title={headerSubtitle} aria-label="Открыть меню" aria-expanded={navOpen}>
-              {state.user.displayName.trim().slice(0,1).toUpperCase()}
+              {state.user.role==="WOWSTORG" ? <Icon name="menu" /> : state.user.displayName.trim().slice(0,1).toUpperCase()}
             </button>
           </div>
         </header>

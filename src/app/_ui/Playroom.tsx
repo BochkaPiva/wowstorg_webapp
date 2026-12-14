@@ -2,6 +2,15 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 const icons = {
+  truck: <><path d="M3 17V5h12v12H9m6-8h4l3 5v3h-2"/><circle cx="7" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></>,
+  edit: <path d="m3 17 14-14 4 4L7 21H3ZM14 6l4 4"/>,
+
+  menu: <path d="M4 6h16M4 12h16M4 18h16"/>,
+  alert: <><path d="M12 3 2 21h20L12 3Zm0 6v5m0 3v.2"/></>,
+  chart: <path d="M4 3v17h17M8 15v-4m5 4V6m5 9V9"/>,
+  people: <><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2m1-17a4 4 0 0 1 0 8m1 3q4 1 4 6"/></>,
+  trash: <path d="M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15m-9 4v7m4-7v7"/>,
+  send: <path d="M2 10 22 3l-7 19-4-8-9-4Zm9 4L22 3"/> ,
   search: <><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4"/></>,
   bag: <><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></>,
   home: <><path d="m3 11 9-8 9 8v9h-6v-6H9v6H3Z"/></>,

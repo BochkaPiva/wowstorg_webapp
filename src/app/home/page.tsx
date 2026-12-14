@@ -1,5 +1,7 @@
 "use client";
 
+import { DayHeader, Week } from "./Week";
+
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -500,97 +502,6 @@ function GreenwichDashboardBlock({ isGreenwich }: { isGreenwich: boolean }) {
 }
 
 type WowstorgDashboardEndedPosition = { id: string; name: string };
-type InventoryAuditStatus = {
-  id: string;
-  severity: "OK" | "WARNING" | "CRITICAL" | "FAILED";
-  kind: "AUTO" | "MANUAL";
-  startedAt: string;
-  finishedAt: string | null;
-  summaryJson: null | { totalItems?: number; okCount?: number; warningCount?: number; criticalCount?: number };
-  errorText: string | null;
-};
-
-function auditTone(status: InventoryAuditStatus["severity"]) {
-  if (status === "OK") return "border-emerald-200 bg-emerald-50 text-emerald-900";
-  if (status === "WARNING") return "border-amber-200 bg-amber-50 text-amber-900";
-  if (status === "CRITICAL") return "border-red-200 bg-red-50 text-red-900";
-  return "border-zinc-300 bg-zinc-100 text-zinc-800";
-}
-
-function auditDotTone(status: InventoryAuditStatus["severity"]) {
-  if (status === "OK") return "bg-emerald-500 shadow-emerald-300/80";
-  if (status === "WARNING") return "bg-amber-500 shadow-amber-300/80";
-  if (status === "CRITICAL") return "bg-red-500 shadow-red-300/80";
-  return "bg-zinc-500 shadow-zinc-300/80";
-}
-
-function useInventoryAuditStatus() {
-  const { data, loading, error } = useJsonResource<{ status?: InventoryAuditStatus }>("/api/admin/inventory-audit/status", "Ошибка загрузки");
-  return { row: data?.status ?? null, loading, error };
-}
-
-function InventoryAuditBadge() {
-  const { row, loading, error } = useInventoryAuditStatus();
-
-  if (loading) {
-    return (
-      <div className="inline-flex items-center rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-zinc-500">
-        Аудит: загрузка…
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <Link
-        href="/admin/inventory-audit"
-        className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-semibold text-red-800"
-      >
-        <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
-        Аудит: ошибка
-      </Link>
-    );
-  }
-
-  if (!row) {
-    return (
-      <Link
-        href="/admin/inventory-audit"
-        className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-semibold text-zinc-700"
-      >
-        <span className="h-2.5 w-2.5 rounded-full bg-zinc-400" />
-        Аудит не запускался
-      </Link>
-    );
-  }
-
-  const label =
-    row.severity === "OK"
-      ? "Все в норме"
-      : row.severity === "WARNING"
-        ? "Есть предупреждения"
-        : row.severity === "CRITICAL"
-          ? "Есть расхождения"
-          : "Проверка с ошибкой";
-
-  return (
-    <Link
-      href="/admin/inventory-audit"
-      className={[
-        "inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold transition hover:brightness-[0.98]",
-        auditTone(row.severity),
-      ].join(" ")}
-      title={`Последняя проверка ${fmtDateRu(row.startedAt)}`}
-    >
-      <span className={["block h-2.5 w-2.5 rounded-full shadow-sm", auditDotTone(row.severity)].join(" ")} />
-      <span>{label}</span>
-      <span className="hidden text-[11px] font-medium opacity-80 sm:inline">
-        {fmtDateRu(row.startedAt)} · {row.kind === "AUTO" ? "AUTO" : "MANUAL"}
-      </span>
-    </Link>
-  );
-}
-
 type WowstorgDashboardData = {
   activeCount: number;
   completedCount: number;
@@ -833,27 +744,27 @@ function OperationsDashboardBlock({ isWowstorg }: { isWowstorg: boolean }) {
   if (loading && !data) return <DashboardSkeleton />;
 
   return (
-    <div className="ops-dashboard">
+    <div className="ops-dashboard cc-operations">
       <section className="ops-overview" aria-label="Оперативная сводка">
-        <div className="ops-metric" data-tone="today"><span>Сегодня</span><strong>{data?.summary.todayCount ?? 0}</strong><small>события в рабочем плане</small></div>
-        <div className="ops-metric" data-tone="overdue"><span>Просрочено</span><strong>{data?.summary.overdueCount ?? 0}</strong><small>нужно закрыть в первую очередь</small></div>
-        <div className="ops-metric" data-tone="attention"><span>Требуют внимания</span><strong>{data?.summary.signalCount ?? 0}</strong><small>по заявкам и проектам</small></div>
-        {error ? <div className="col-span-full border-t border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800">{error}</div> : null}
+        <div className="ops-metric" data-tone="today"><span>Сегодня</span><strong>{data?.summary.todayCount ?? "—"}</strong><small>события в рабочем плане</small></div>
+        <div className="ops-metric" data-tone="overdue"><span>Просрочено</span><strong>{data?.summary.overdueCount ?? "—"}</strong><small>нужно закрыть в первую очередь</small></div>
+        <div className="ops-metric" data-tone="attention"><span>Требуют внимания</span><strong>{data?.summary.signalCount ?? "—"}</strong><small>по заявкам и проектам</small></div>
+        {error ? <div className="col-span-full border-t border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800">{error} <button className="cc-link" onClick={()=>void loadOperations()}>Повторить</button></div> : null}
       </section>
 
       <section className="ops-workspace" aria-label="Рабочий фокус">
         <div className="ops-pane">
-          <div className="ops-pane__header"><h2>Сегодня</h2><Link href="/tasks" className={LINK_SUBTLE}>Открыть доску</Link></div>
+          <div className="ops-pane__header"><h2>Срочные события</h2><Link href="/tasks" className={LINK_SUBTLE}>Открыть доску</Link></div>
           <div className="ops-pane__body ops-pane__body--events">
-            {!loading && !error && data?.today.length === 0 ? <div className="ops-empty"><strong>Спокойный день.</strong> Срочных событий нет.</div> : null}
-            {(data?.today ?? []).slice(0, 6).map((event) => <OperationEventCard key={event.id} event={event} />)}
+            {!loading && !error && data?.today.every(e=>e.urgency!=="overdue" && e.urgency!=="critical") ? <div className="ops-empty"><strong>Спокойный день.</strong> Срочных событий нет.</div> : null}
+            {(data?.today ?? []).filter(e=>e.urgency==="overdue" || e.urgency==="critical").map((event) => <OperationEventCard key={event.id} event={event} />)}
           </div>
         </div>
         <div className="ops-pane">
           <div className="ops-pane__header"><h2>Сигналы</h2><div className="flex gap-2"><Link href="/warehouse/queue" className={LINK_SUBTLE}>Заявки</Link><Link href="/projects" className={LINK_SUBTLE}>Проекты</Link></div></div>
           <div className="ops-pane__body">
             {!loading && !error && data?.signals.length === 0 ? <div className="ops-empty"><strong>Всё под контролем.</strong> Критичных сигналов нет.</div> : null}
-            {(data?.signals ?? []).slice(0, 5).map((signal) => (
+            {(data?.signals ?? []).map((signal) => (
               <div key={signal.id} className={["ops-signal", signalClass(signal.severity)].join(" ")} data-severity={signal.severity}>
                 <div className="flex items-start justify-between gap-2">
                   <Link href={signal.href} className="min-w-0 flex-1"><div className="flex items-center gap-2"><span className="text-[10px] font-black uppercase tracking-wide">{signalEntityLabel(signal.entityKind)}</span><div className="truncate text-sm font-bold">{signal.title}</div></div><div className="mt-0.5 line-clamp-2 text-xs opacity-80">{signal.reason}</div></Link>
@@ -865,17 +776,6 @@ function OperationsDashboardBlock({ isWowstorg }: { isWowstorg: boolean }) {
         </div>
       </section>
 
-      <section className="ops-timeline">
-        <div className="ops-timeline__header"><h2>Горизонт на пять дней</h2><Link href="/tasks" className={LINK_SUBTLE}>Все задачи</Link></div>
-        <div className="ops-days">
-          {(data?.upcomingDays ?? []).map((day) => (
-            <div key={day.date} className="ops-day" data-has-events={day.events.length > 0 ? "true" : "false"}>
-              <div className="ops-day__head"><strong>{day.label}</strong><span className="ops-day__meta">{day.events.length} · {fmtDateRu(day.date)}</span></div>
-              <div className="ops-day__body">{day.events.length === 0 ? <span className="text-xs text-zinc-500">Без событий</span> : day.events.map((event) => <OperationEventCard key={event.id} event={event} compact />)}</div>
-            </div>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }
@@ -887,7 +787,7 @@ function CollapsibleIssuanceCalendar() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="text-sm font-semibold text-zinc-900">Календарь загрузки</div>
-          <div className="mt-1 text-xs text-zinc-500">Годовой heatmap выдачи реквизита</div>
+          <div className="mt-1 text-xs text-zinc-500">Выдача реквизита за год</div>
         </div>
         <button
           type="button"
@@ -1024,7 +924,7 @@ function WowstorgDashboardBlock({ isWowstorg }: { isWowstorg: boolean }) {
 
       <div className="warehouse-board">
         <div className="warehouse-board__header">
-          <div><h2>Склад</h2><div className="mt-1"><InventoryAuditBadge /></div></div>
+          <div><h2>Склад</h2><Link className="cc-link" href="/admin/inventory-audit">Аудит</Link></div>
           <Link href="/inventory/warehouse-items" className={LINK_SUBTLE}>Открыть склад</Link>
         </div>
 
@@ -1076,7 +976,7 @@ export default function HomeDashboardPage() {
     state.status === "authenticated" && state.user.role === "GREENWICH";
 
   const activity = useJsonResource<{ activeCount?: number }>(
-    isGreenwich ? "/api/dashboard/greenwich" : isWowstorg ? "/api/dashboard/wowstorg" : null,
+    isGreenwich ? "/api/dashboard/greenwich" : null,
     "Ошибка загрузки",
   );
   const hasActiveOrders = activity.data ? (activity.data.activeCount ?? 0) > 0 : activity.error ? true : null;
@@ -1087,15 +987,12 @@ export default function HomeDashboardPage() {
     <AppShell title="Главная">
       <div className="relative space-y-6">
         <div className="relative z-10 space-y-6">
-          <div>
-            <h1 className="pr-title">{isGreenwich ? "Привет, команда!" : "Добрый день!"}</h1>
-            <p className="pr-lead" suppressHydrationWarning>Сегодня, {new Date().toLocaleDateString("ru-RU", {day:"numeric",month:"long"})}</p>
-            {isWowstorg ? <Feature art="cubes" title="Всё под контролем" description={activity.data?.activeCount!=null ? "Активных заявок · "+activity.data.activeCount : "Проекты, заявки и расчёты"}>
-              <Link href="/work">Рабочая очередь</Link>
-            </Feature> : <Feature art="wheel" title="Праздник начинается здесь" description="Реквизит для следующего события">
+          {isWowstorg ? <div className="cc-page"><DayHeader/><Week/></div> : isGreenwich ? <div>
+            <h1 className="pr-title">Привет, команда!</h1>
+            <Feature art="wheel" title="Праздник начинается здесь" description="Реквизит для следующего события">
               <Link href="/catalog">Открыть каталог</Link>
-            </Feature>}
-          </div>
+            </Feature>
+          </div> : null}
         {isGreenwich ? (
           <div className={DASH_SECTION_SHELL}>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
@@ -1119,7 +1016,7 @@ export default function HomeDashboardPage() {
         ) : null}
 
         {isWowstorg ? (
-          <div className={`${DASH_SECTION_SHELL} warehouse-home`}>
+          <div className="warehouse-home">
             <div className="space-y-6">
               <OperationsDashboardBlock isWowstorg={isWowstorg} />
               <WowstorgDashboardBlock isWowstorg={isWowstorg} />

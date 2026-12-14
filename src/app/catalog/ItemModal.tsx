@@ -1,6 +1,5 @@
 "use client";
 
-import { catalogIllustration } from "./illustration";
 import { openDialog, useDragDismiss, useExit } from "../_ui/Mobile";
 import React from "react";
 import { createPortal } from "react-dom";
@@ -89,7 +88,6 @@ export function ItemModal({
   const dialogRef = React.useRef<HTMLDialogElement>(null);
   const dismiss = useExit(dialogRef,onClose);
   const drag = useDragDismiss(dismiss);
-  const illustration = catalogIllustration(item.name);
   React.useLayoutEffect(() => {
     return openDialog(dialogRef.current!);
   }, []);
@@ -126,8 +124,8 @@ export function ItemModal({
                   <span className="mk-modalMediaHint">Увеличить</span>
                 </button>
               ) : (
-                <div className="mk-modalPlaceholder" style={illustration ? {backgroundImage:"url(/playroom/"+illustration+".webp)"} : undefined}>
-                  <span>{illustration ? "Иллюстрация" : "Фото пока нет"}</span>
+                <div className="mk-modalPlaceholder">
+                  <span>Фото пока нет</span>
                 </div>
               )}
             </div>

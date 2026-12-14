@@ -2,10 +2,10 @@
 
 import React from "react";
 import { useJsonResource } from "@/lib/use-json-resource";
-import { createPortal } from "react-dom";
+import { Sheet } from "../../_ui/Mobile";
 
 import { AppShell } from "@/app/_ui/AppShell";
-import { SectionHeader } from "@/app/_ui/SectionHeader";
+import { AdminHeader } from "../AdminHeader";
 import { ListSkeleton } from "@/app/_ui/Skeleton";
 import { useAuth } from "@/app/providers";
 import {
@@ -50,7 +50,12 @@ export default function AdminUsersPage() {
   const list = useJsonResource<{ users?: UserRow[] }>(allowed ? "/api/admin/users" : null, "Не удалось загрузить список пользователей");
   const users = list.data?.users ?? [];
   const [userSearch, setUserSearch] = React.useState("");
-  const filteredUsers = users.filter(user => [user.displayName,user.login].some(text=>text.toLowerCase().includes(userSearch.trim().toLowerCase())));
+  const [roleFilter, setRoleFilter] = React.useState("");
+  const [accessFilter, setAccessFilter] = React.useState("");
+  const filteredUsers = users.filter(user =>
+    (!roleFilter || user.role === roleFilter) &&
+    (!accessFilter || accessFilter === (!user.isActive ? "blocked" : user.mustSetPassword ? "pending" : "active")) &&
+    [user.displayName,user.login].some(text=>text.toLowerCase().includes(userSearch.trim().toLowerCase())));
   const loading = list.loading;
   const [actionError, setError] = React.useState<string | null>(null);
   const error = actionError ?? list.error;
@@ -127,7 +132,9 @@ export default function AdminUsersPage() {
 
   async function updateUser(e: React.FormEvent) {
     e.preventDefault();
-    if (!modal || modal === "create" || !("id" in modal)) return;
+    if (!modal || modal === "create" || !("id" in modal) || saving) return;
+    if (modal.isActive && !editForm.isActive &&
+      !window.confirm("Заблокировать аккаунт «"+modal.displayName+"»? Текущие сеансы завершатся, вход станет недоступен.")) return;
     setError(null);
     setSaving(true);
     try {
@@ -171,7 +178,7 @@ export default function AdminUsersPage() {
         <div className="text-sm text-zinc-600">Этот раздел доступен только Wowstorg (склад).</div>
       ) : (
         <div className="space-y-6">
-          <SectionHeader title="Пользователи" mascot="admin" description="Команда, роли и доступ к рабочему пространству." actions={
+          <AdminHeader title="Пользователи" mascot="admin" description="Команда, роли и доступ к рабочему пространству." actions={
             <button
               type="button"
               onClick={() => {
@@ -194,7 +201,17 @@ export default function AdminUsersPage() {
             <ListSkeleton rows={6} />
           ) : (
             <div className="rounded-2xl border border-zinc-200 bg-white overflow-hidden">
-              <div className="p-3"><input className="w-full rounded-xl border border-zinc-200 p-3" type="search" aria-label="Поиск пользователей" placeholder="Имя или логин" value={userSearch} onChange={event=>setUserSearch(event.target.value)} /></div>
+              <div className="p-3"><input className="w-full rounded-xl border border-zinc-200 p-3" type="search" aria-label="Поиск пользователей" placeholder="Имя или логин" value={userSearch} onChange={event=>setUserSearch(event.target.value)} />
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <select aria-label="Роль" className="rounded-xl border border-zinc-200 p-2" value={roleFilter} onChange={event=>setRoleFilter(event.target.value)}>
+                    <option value="">Все роли</option><option value="WOWSTORG">Склад</option><option value="GREENWICH">Grinvich</option>
+                  </select>
+                  <select aria-label="Доступ" className="rounded-xl border border-zinc-200 p-2" value={accessFilter} onChange={event=>setAccessFilter(event.target.value)}>
+                    <option value="">Все статусы</option><option value="active">Активирован</option>
+                    <option value="pending">Не активирован</option><option value="blocked">Заблокирован</option>
+                  </select>
+                </div>
+              </div>
               {!filteredUsers.length && <p className="p-4 text-sm">Пользователи не найдены</p>}
               <table className="pr-users w-full text-sm">
                 <thead>
@@ -243,12 +260,7 @@ export default function AdminUsersPage() {
             </div>
           )}
 
-          {modal === "create" &&
-            typeof document !== "undefined" &&
-            createPortal(
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-                <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl">
-                <h2 className="text-lg font-semibold text-zinc-900">Новый пользователь</h2>
+          {modal === "create" && <Sheet title="Новый пользователь" onClose={()=>{if(!saving)setModal(null)}}>
                 <form onSubmit={createUser} className="mt-4 space-y-3">
                   <div>
                     <label className="block text-xs font-medium text-zinc-500">ФИО</label>
@@ -326,18 +338,8 @@ export default function AdminUsersPage() {
                     </button>
                   </div>
                 </form>
-              </div>
-            </div>,
-              document.body
-            )}
-
-          {modal &&
-            typeof modal === "object" &&
-            typeof document !== "undefined" &&
-            createPortal(
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-                <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl">
-                <h2 className="text-lg font-semibold text-zinc-900">Редактировать: {modal.login}</h2>
+          </Sheet>}
+          {modal && typeof modal === "object" && <Sheet title={"Редактировать · "+modal.login} onClose={()=>{if(!saving)setModal(null)}}>
                 <form onSubmit={updateUser} className="mt-4 space-y-3">
                   <div>
                     <label className="block text-xs font-medium text-zinc-500">ФИО</label>
@@ -379,17 +381,17 @@ export default function AdminUsersPage() {
                       <span className="text-sm">Активен (может входить)</span>
                     </label>
                   </div>
-                  <div>
-                    <label className="block text-xs font-medium text-zinc-500">Новый пароль (оставьте пустым, чтобы не менять)</label>
+                  <details>
+                    <summary className="cursor-pointer py-3 text-sm font-semibold">Изменить пароль{editForm.password ? " · введён новый" : ""}</summary>
                     <input
-                      type="password"
+                      type="password" aria-label="Новый пароль" autoComplete="new-password"
                       minLength={6}
                       value={editForm.password}
                       onChange={(e) => setEditForm((f) => ({ ...f, password: e.target.value }))}
                       className="mt-1 w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm"
                       placeholder="не менее 6 символов"
                     />
-                  </div>
+                  </details>
 
                   {editForm.role === "GREENWICH" ? (
                     <div className="border-t border-zinc-100 pt-4">
@@ -510,10 +512,7 @@ export default function AdminUsersPage() {
                     </button>
                   </div>
                 </form>
-              </div>
-            </div>,
-              document.body
-            )}
+          </Sheet>}
         </div>
       )}
     </AppShell>

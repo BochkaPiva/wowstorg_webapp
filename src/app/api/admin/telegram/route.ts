@@ -38,10 +38,15 @@ function serializeRatingPolicy<
   };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const auth = await requireRole("WOWSTORG");
   if (!auth.ok) return auth.response;
 
+  if (new URL(request.url).searchParams.get("summary") === "1") {
+    // No recipient identifiers or test sends on the dashboard.
+    return jsonOk({ configured: isTelegramConfigured(), warehouse: Boolean(getWarehouseChatId()),
+      webhook: Boolean(getTelegramWebhookUrl() && getTelegramWebhookSecret()), checkedAt: new Date().toISOString() });
+  }
   const warehouseChatId = getWarehouseChatId() ?? null;
   const warehouseTopicId = getWarehouseTopicId() ?? null;
 

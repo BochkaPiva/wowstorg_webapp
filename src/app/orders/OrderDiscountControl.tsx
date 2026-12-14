@@ -186,6 +186,7 @@ export function OrderDiscountControl({
 }
 
 export function CompactOrderDiscountControl({
+  expanded,
   type,
   percent,
   amount,
@@ -197,6 +198,7 @@ export function CompactOrderDiscountControl({
   disabled = false,
 }: DiscountState & {
   rentalSubtotal: number;
+  expanded?: boolean;
   rentalDays?: number;
   onTypeChange: (value: OrderDiscountType) => void;
   onPercentChange: (value: OrderDiscountValue) => void;
@@ -220,7 +222,7 @@ export function CompactOrderDiscountControl({
   };
 
   return (
-    <details className="checkout-financeDisclosure">
+    <details className="checkout-financeDisclosure" open={expanded}>
       <summary className="checkout-financeSummary">
         <span>
           <small>Скидка на аренду</small>
@@ -231,8 +233,8 @@ export function CompactOrderDiscountControl({
       <div className="checkout-financeEditor">
         <div className="checkout-financeTabs" role="radiogroup" aria-label="Формат скидки">
           {([
-            ["PERCENT", "%"],
-            ["AMOUNT", "₽"],
+            ["PERCENT", expanded ? "Процент" : "%"],
+            ["AMOUNT", expanded ? "Сумма" : "₽"],
           ] as const).map(([value, label]) => (
             <button
               key={value}

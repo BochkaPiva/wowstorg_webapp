@@ -1,69 +1,58 @@
 "use client";
 
 import Link from "next/link";
-import { AppShell } from "@/app/_ui/AppShell";
-import { Tile } from "../_ui/Playroom";
-import { SectionHeader } from "@/app/_ui/SectionHeader";
-import { useAuth } from "@/app/providers";
-import styles from "./admin-index.module.css";
+import {AppShell} from "../_ui/AppShell";
+import {Icon} from "../_ui/Playroom";
+import {SystemHealth} from "../_ui/SystemHealth";
+import {useAuth} from "../providers";
+import {useJsonResource} from "@/lib/use-json-resource";
+import {omskDate} from "@/lib/control-calendar";
+import type {AdminAnalyticsData} from "@/server/admin-analytics";
 
-const groups = [
-  {
-    id: "people",
-    title: "Люди и отношения",
-    links: [
-      { href: "/admin/users", title: "Пользователи", description: "Учётные записи, роли, блокировка и сброс паролей." },
-      { href: "/admin/customers", title: "Заказчики", description: "Данные заказчиков для оформления заявок." },
-      { href: "/admin/loyalty", title: "Лояльность Grinvich", description: "Рейтинг, скидки и персональные предложения." },
-    ],
-  },
-  {
-    id: "control",
-    title: "Аналитика и контроль",
-    links: [
-      { href: "/admin/analytics", title: "Аналитика", description: "Аренда, прибыль и востребованность реквизита." },
-      { href: "/admin/quality", title: "Качество сервиса", description: "Оценки заявок, отзывы Grinvich и рейтинг команды." },
-      { href: "/admin/inventory-audit", title: "Аудит инвентаря", description: "Расхождения в остатках и история проверок." },
-    ],
-  },
-];
+const modules = [
+  ["users","Пользователи","Учётные записи и роли","people","lav"],
+  ["customers","Заказчики","Компании и дубли","people","mint"],
+  ["loyalty","Лояльность","Рейтинг и скидки","spark","peach"],
+  ["quality","Качество","Отзывы и оценки","check","mint"],
+  ["inventory-audit","Аудит инвентаря","Остатки и расхождения","bag","lav"],
+  ["telegram","Telegram","Бот и уведомления","send","lav"],
+  ["order-cleanup","Очистка данных","Проверка связей и удаление","trash","red"],
+] as const;
 
-export default function AdminIndexPage() {
-  const { state } = useAuth();
-  const forbidden = state.status === "authenticated" && state.user.role !== "WOWSTORG";
+function Revenue() {
+  const to=omskDate();
+  const from=to.slice(0,8)+"01";
+  const {data,error,refresh}=useJsonResource<AdminAnalyticsData>("/api/admin/analytics?from="+from+"&to="+to,"Нет данных");
+  const value=data?.overview?.finance?.fact?.revenueTotal;
+  return <section className="cc-adminhero cc-heroDark cc-card cc-span6">
+    <div><span className="cc-pill">{new Date(to).toLocaleDateString("ru-RU",{month:"long",year:"numeric",timeZone:"UTC"})}</span></div>
+    <div className="cc-content"><h2>Бизнес-аналитика</h2>
+      <strong className="cc-big">{value==null?"—":value.toLocaleString("ru-RU",{maximumFractionDigits:2})+" ₽"}</strong>
+      <small>{value!=null?"Фактическая выручка":error||"Загрузка…"}</small>
+    </div>
+    <div className="cc-heroactions"><Link className="cc-btn" href={"/admin/analytics?tab=overview&month="+to.slice(0,7)}>Открыть аналитику</Link>
+      {error && <button className="cc-btn" onClick={()=>void refresh()}>Повторить</button>}</div>
+    <svg aria-hidden className="cc-chartart" viewBox="0 0 200 130" fill="none">
+      <path d="M10 128C45 10 69 155 108 70S170 100 195 9" stroke="#fff9" strokeWidth="2" strokeDasharray="3 5"/>
+      <path d="M150 8q0 20 18 20-18 0-18 20 0-20-18-20 18 0 18-20Z" fill="#ffffff85"/>
+    </svg>
+  </section>;
+}
 
-  return (
-    <AppShell title="Администрирование">
-      {forbidden ? <p>Этот раздел доступен только сотрудникам ВАУСТОРГ.</p> : (
-        <div className={styles.workspace}>
-          <SectionHeader title="Управление" mascot="admin" description="Команда, аналитика и служебные инструменты." links={<><Link href="/admin/analytics">Аналитика</Link><Link href="/admin/loyalty">Лояльность Grinvich</Link><Link href="/inventory/items">Инвентарь</Link></>} />
-
-          <div className={styles.groups}>
-            {groups.map(group => (
-              <section key={group.id} aria-labelledby={group.id}>
-                <h3 id={group.id} className={styles.sectionTitle}>{group.title}</h3>
-                <div className="pr-tiles">
-                  {group.links.map((link,i) => <Tile key={link.href} href={link.href} title={link.title} icon={i===0?"grid":i===1?"doc":"spark"}/>)}
-                </div>
-              </section>
-            ))}
-          </div>
-
-          <section className={styles.technical} aria-labelledby="admin-tools">
-            <h3 id="admin-tools" className={styles.sectionTitle}>Служебные инструменты</h3>
-            <div className={styles.tools}>
-              <Link href="/admin/telegram" className={styles.link}>
-                <div><strong>Telegram</strong><p>Статус бота и проверка доставки уведомлений.</p></div>
-                <span className={styles.arrow} aria-hidden="true">↗</span>
-              </Link>
-              <Link href="/admin/order-cleanup" className={`${styles.link} ${styles.cleanup}`}>
-                <div><strong>Очистка данных</strong><p>Безвозвратное удаление заявок и завершённых проектов с проверкой связей.</p></div>
-                <span className={styles.arrow} aria-hidden="true">↗</span>
-              </Link>
-            </div>
-          </section>
+export default function AdminIndexPage(){
+  const {state}=useAuth();
+  return <AppShell title="Администрирование">
+    {state.status==="authenticated" && state.user.role==="WOWSTORG" ?
+      <div className="cc-page">
+        <h1 className="cc-head">Администрирование</h1>
+        <div className="cc-grid cc-bento"><Revenue/><SystemHealth compact/>
+          {modules.map(([path,title,hint,icon,tone])=>
+            <Link key={path} href={"/admin/"+path} className={"cc-card cc-module cc-span3"+(tone==="red"?" cc-dangerzone":"")}>
+              <span className={"cc-symbol cc-"+tone}><Icon name={icon}/></span>
+              <span className="cc-arr"><Icon name="chev" size={16}/></span>
+              <div><h2>{title}</h2><p>{hint}</p></div>
+            </Link>)}
         </div>
-      )}
-    </AppShell>
-  );
+      </div>:<p>Только для сотрудников ВАУСТОРГ</p>}
+  </AppShell>;
 }

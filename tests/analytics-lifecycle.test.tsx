@@ -23,6 +23,7 @@ const july = { from: "2026-07-01", to: "2026-07-31" };
 const august = { from: "2026-08-01", to: "2026-08-31" };
 function storeScopes() { localStorage.setItem("wowstorg.analytics.scopes.v3", JSON.stringify({ overview: july, bonuses: august, reconciliation: august })); }
 beforeEach(() => {
+  history.replaceState(null, "", "/admin/analytics");
   auth.status = "authenticated"; auth.role = "WOWSTORG"; auth.id = "one";
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   localStorage.clear(); flights = [];
@@ -51,10 +52,10 @@ describe("analytics scopes and request lifecycle", () => {
   it("uses one acknowledged result across common tabs and caches independent periods", async () => {
     storeScopes(); render(); await respond(latest(), "July fact");
     const count = flights.length;
-    for (const tab of ["Клиенты", "Проекты", "Реквизит"]) { click(tab); expect(container.textContent).toContain("July fact"); }
+    for (const tab of ["Клиенты", "Проекты", "Реквизит и услуги"]) { click(tab); expect(container.textContent).toContain("July fact"); }
     expect(flights).toHaveLength(count);
     click("Бонусы"); expect(period()).toEqual(august); await respond(latest(), "August bonus");
-    click("Обзор"); expect(container.textContent).toContain("July fact");
+    click("Сводка"); expect(container.textContent).toContain("July fact");
     expect(flights).toHaveLength(count + 1);
     click("Сверка"); expect(container.textContent).toContain("2026-08-01:2026-08-31");
     expect(flights).toHaveLength(count + 1);
@@ -89,7 +90,7 @@ describe("analytics scopes and request lifecycle", () => {
   it("invalidates every cached period after a date correction", async () => {
     storeScopes(); render(); await respond(latest(), "July old");
     click("Бонусы"); await respond(latest(), "August old");
-    click("Обзор"); click("Dates changed"); await respond(latest(), "July corrected");
+    click("Сводка"); click("Dates changed"); await respond(latest(), "July corrected");
     const count = flights.length;
     click("Бонусы"); expect(flights).toHaveLength(count + 1);
     expect(container.textContent).not.toContain("August old");

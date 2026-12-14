@@ -154,7 +154,7 @@ const orderSelect = {
       issuedQty: true,
       pricePerDaySnapshot: true,
       payMultiplierSnapshot: true,
-      item: { select: { id: true, name: true } },
+      item: { select: { id: true, name: true, photo1Key:true } },
     },
   },
 } satisfies Prisma.OrderSelect;
@@ -178,9 +178,11 @@ function serializeOrder(order: QueueOrder) {
     rentalEndPartOfDay: order.rentalEndPartOfDay,
     totalAmount,
     note: order.warehouseInternalNote,
+    services: [order.deliveryEnabled ? "Доставка" : "Самовывоз", order.montageEnabled && "Монтаж", order.demontageEnabled && "Демонтаж"].filter(Boolean),
     lines: order.lines.slice(0, 6).map((line) => ({
       id: line.id,
       name: line.item.name,
+      photoId: line.item.photo1Key ? line.item.id : null,
       requestedQty: line.requestedQty,
       approvedQty: line.approvedQty,
       issuedQty: line.issuedQty,

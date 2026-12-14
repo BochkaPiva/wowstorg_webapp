@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Keep the optional S3 adapter in ExcelJS's unzipper lazy on the server.
+  serverExternalPackages: ["exceljs"],
   async headers() {
     return [
       {

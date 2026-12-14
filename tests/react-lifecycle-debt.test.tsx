@@ -6,6 +6,7 @@ import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppShell } from "@/app/_ui/AppShell";
+import { CatalogItemCard } from "@/app/catalog/CatalogItemCard";
 import { CatalogDateField } from "@/app/catalog/CatalogDateField";
 import { CatalogMiniCart } from "@/app/catalog/CatalogMiniCart";
 import { CatalogRentalPeriodPicker } from "@/app/catalog/CatalogRentalPeriodPicker";
@@ -191,6 +192,50 @@ describe("React debt: image and navigation identity", () => {
     expect(query("img").getAttribute("src")).toBe("/first.jpg");
     render(photo(null));
     expect(container.textContent).toBe("ДИ");
+  });
+
+  it("fills the catalog thumbnail and recovers from a broken photo when a new one arrives", () => {
+    const card = (photo1Key: string) => <CatalogItemCard
+      item={{ id: "p", name: "3D ручка", type: "ASSET", pricePerDay: "800", photo1Key,
+        availability: { availableNow: 3 }, description: null }}
+      qtyInCart={0} onDetail={vi.fn()} onInc={vi.fn()} onDec={vi.fn()} onAdd={vi.fn()} onSetQty={vi.fn()}
+    />;
+    render(card("before"));
+    const image = query<HTMLImageElement>(".mk-cardPhoto");
+    expect(image.style.objectFit).toBe("cover");
+    act(() => { image.dispatchEvent(new Event("error")); });
+    expect(query(".mk-placeholder")).toBeTruthy();
+    render(card("after"));
+    expect(query(".mk-cardPhoto")).toBeTruthy();
+  });
+
+  it("keeps menu scrolling native and dismisses a downward swipe over a link at the top", () => {
+    vi.stubGlobal("innerWidth", 390);
+    render(<AppShell title="Работа">Контент</AppShell>);
+    const more = query(".pr-dock button");
+    click(more);
+    const scroller = query(".pr-drawer-scroll");
+    const link = query(".pr-drawer-scroll a");
+    function swipe(end: number) {
+      let claimed = false;
+      act(() => {
+        for (const [type, y] of [["touchstart", 120], ["touchmove", end], ["touchend", end]] as const) {
+          const event = new Event(type, { bubbles: true, cancelable: true });
+          Object.defineProperty(event, "touches", { value: [{ clientY: y, clientX: 80 }] });
+          link.dispatchEvent(event);
+          if (type === "touchmove") claimed = event.defaultPrevented;
+        }
+      });
+      return claimed;
+    }
+    scroller.scrollTop = 90;
+    expect(swipe(230)).toBe(false);
+    scroller.scrollTop = 0;
+    expect(swipe(55)).toBe(false);
+    expect(query(".app-drawer")).toBeTruthy();
+    expect(swipe(230)).toBe(true);
+    expect(document.querySelector(".app-drawer")).toBeNull();
+    expect(document.activeElement).toBe(more);
   });
 
   it("closes the menu on route changes without reopening on back navigation and restores scrolling", () => {

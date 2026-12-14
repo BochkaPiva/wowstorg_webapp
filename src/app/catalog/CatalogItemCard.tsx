@@ -34,6 +34,7 @@ function typeLabelRu(t: CatalogGridItem["type"]) {
 
 export const CatalogItemCard = React.memo(function CatalogItemCard({
   item,
+  eager = false,
   qtyInCart,
   onDetail,
   onAdd,
@@ -42,6 +43,7 @@ export const CatalogItemCard = React.memo(function CatalogItemCard({
   onSetQty,
 }: {
   item: CatalogGridItem;
+  eager?: boolean;
   qtyInCart: number;
   onDetail: (id: string) => void;
   onAdd: (id: string, pricePerDay: number) => void;
@@ -78,22 +80,21 @@ export const CatalogItemCard = React.memo(function CatalogItemCard({
   }
 
   const illustration = catalogIllustration(item.name);
+  const [failedPhoto, setFailedPhoto] = React.useState<string | null>(null);
   return (
     <article className="mk-card">
       <div className="mk-cardInner">
         <button type="button" aria-label={"Подробнее о позиции " + item.name} onClick={()=>onDetail(item.id)} className="mk-box">
-          {item.photo1Key ? (
+          {item.photo1Key && item.photo1Key !== failedPhoto ? (
             <Image
-              src={`/api/inventory/positions/${item.id}/photo?w=480`}
+              src={`/api/inventory/positions/${item.id}/photo?w=720`}
+              onError={() => setFailedPhoto(item.photo1Key)}
               alt=""
               fill
+              loading={eager ? "eager" : "lazy"}
               unoptimized
               className="mk-cardPhoto"
-              sizes="(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 320px"
-              style={{
-                objectFit: "contain",
-                borderRadius: "inherit",
-              }}
+              style={{ objectFit: "cover" }}
             />
           ) : illustration ? (
             <Image src={"/playroom/"+illustration+".webp"} alt="Иллюстрация" fill unoptimized style={{objectFit:"contain"}} />

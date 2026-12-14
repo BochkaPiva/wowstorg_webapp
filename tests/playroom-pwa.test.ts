@@ -11,7 +11,7 @@ describe("installed workspace", () => {
     expect(app.start_url).toBe("/");
     expect(app.icons?.some(icon => icon.purpose === "maskable")).toBe(true);
     for (const icon of app.icons ?? []) {
-      const { width, height } = await sharp("public" + icon.src).metadata();
+      const { width, height } = await sharp("public" + new URL(icon.src, "https://example.test").pathname).metadata();
       expect(width + "x" + height).toBe(icon.sizes);
     }
   });

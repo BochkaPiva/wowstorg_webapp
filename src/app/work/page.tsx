@@ -861,7 +861,8 @@ export default function WorkQueuePage() {
                   type="search"
                   value={queryInput}
                   onChange={(event) => setQueryInput(event.target.value)}
-                  placeholder="Найти клиента, проект или заявку"
+                  placeholder="Поиск по очереди"
+                  aria-label="Найти клиента, проект или заявку"
                 />
               </label>
               <button type="button" aria-label="Фильтры" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(!filtersOpen)}

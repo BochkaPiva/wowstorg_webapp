@@ -49,6 +49,7 @@ export function ItemModal({
 }) {
   const available = availableForDates ?? item.availability.availableNow;
   const canAddMore = available > qtyInCart;
+  const [failedPhoto, setFailedPhoto] = React.useState<string | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = React.useState(false);
   const [qtyDraft, setQtyDraft] = React.useState<string>(qtyInCart > 0 ? String(qtyInCart) : "");
   const [qtySource, setQtySource] = React.useState(qtyInCart);
@@ -101,15 +102,15 @@ export function ItemModal({
         onMouseDown={dismiss}
         inert={isPreviewOpen}
       >
-        <div className="mk-modal" onMouseDown={(event) => event.stopPropagation()}>
-          <div className="pr-grip" {...drag} aria-hidden="true"/>
+        <div ref={drag} className="mk-modal" onMouseDown={(event) => event.stopPropagation()}>
+          <div className="pr-grip" aria-hidden="true"/>
           <button className="mk-close" type="button" onClick={dismiss} aria-label="Закрыть карточку">
             ×
           </button>
 
           <div className="mk-modalGrid">
             <div className="mk-modalMedia">
-              {item.photo1Key ? (
+              {item.photo1Key && item.photo1Key !== failedPhoto ? (
                 <button
                   type="button"
                   className="mk-modalMediaBtn"
@@ -120,6 +121,7 @@ export function ItemModal({
                     src={`/api/inventory/positions/${item.id}/photo`}
                     alt={item.name}
                     decoding="async"
+                    onError={() => setFailedPhoto(item.photo1Key ?? null)}
                   />
                   <span className="mk-modalMediaHint">Увеличить</span>
                 </button>

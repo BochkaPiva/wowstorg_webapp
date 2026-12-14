@@ -845,9 +845,10 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
           <div className="mk-headIntro">
             <div className="mk-headCopy">
               <h1 className="pr-title">
-                {isQuickSupplement ? "Дополнить текущую выдачу" : isProjectDemoCatalog ? "Соберите предварительную смету" : <>Что нужно<br />для <span>праздника?</span></>}
+                {isQuickSupplement ? "Дополнить текущую выдачу" : isProjectDemoCatalog ? "Соберите предварительную смету" : "Каталог"}
               </h1>
             </div>
+            <button type="button" className="pr-filters" aria-label="Настроить каталог" aria-expanded={showFilters} onClick={()=>setShowFilters(!showFilters)}><Icon name="filter"/></button>
             <Link
               href={cartHref}
               className="mk-cartPill mk-headCart"
@@ -871,10 +872,6 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
               <span className="mk-headCartArrow" aria-hidden="true">→</span>
             </Link>
           </div>
-
-          {!isQuickSupplement && !isProjectDemoCatalog && <button type="button" className="pr-period" aria-expanded={periodOpen} onClick={()=>setPeriodOpen(true)}>
-            <Icon name="calendar" size={17} />{formatDateRu(startDate)}{endDate && endDate !== startDate ? " – " + formatDateRu(endDate) : ""}<Icon name="down" size={16} />
-          </button>}
 
           {!isQuickSupplement && !isProjectDemoCatalog ? (
             <Sheet title="Период аренды" open={periodOpen} done="Готово" onClose={()=>{ setPeriodOpen(false); setCatalogDateHelpOpen(false); }}>
@@ -959,7 +956,7 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
                   setCurrentPage(1);
                 }}
                 className="mk-search"
-                placeholder="Поиск по каталогу…"
+                placeholder="Поиск"
               />
               {query ? (
                 <button
@@ -977,7 +974,13 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
             </div>
           </div>
 
-          <button type="button" className="pr-filters" aria-label="Настроить каталог" aria-expanded={showFilters} onClick={()=>setShowFilters(!showFilters)}><Icon name="filter"/></button>
+          {!isQuickSupplement && !isProjectDemoCatalog && (
+            <button type="button" className="pr-period" aria-label={`Период аренды: ${formatDateRu(startDate)} — ${formatDateRu(endDate)}`} aria-expanded={periodOpen} onClick={() => setPeriodOpen(true)}>
+              <Icon name="calendar" size={17} />
+              <span>{formatDateRu(startDate).replace(/\.\d{4}$/, "")}{endDate && endDate !== startDate ? " – " + formatDateRu(endDate).replace(/\.\d{4}$/, "") : ""}</span>
+            </button>
+          )}
+
           </div>
           {showFilters && <Sheet title="Фильтры" done="Показать реквизит" onClose={()=>setShowFilters(false)}>
             <div className="pr-tabs">
@@ -998,9 +1001,11 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
           }}/>
           <div className="pr-results">
             <h2 className="pr-sub">{activeTab==="kits" ? "Готовые пакеты" : categories.find(c=>c.id===categoryId)?.name ?? "Весь реквизит"}</h2>
-            <button type="button" onClick={()=>{setCategoryId(null);setActiveTab("positions");setCurrentPage(1);setQuery("");}}>Все позиции <Icon name="arrow" size={16}/></button>
+            {activeTab !== "positions" || query ? (
+              <button type="button" onClick={()=>{setCategoryId(null);setActiveTab("positions");setCurrentPage(1);setQuery("");}}>Все позиции</button>
+            ) : pagination ? <span className="pr-count">{pagination.total} поз.</span> : null}
           </div>
-          {pagination && <span className="pr-count">{pagination.total} позиций</span>}
+
         </div>
 
         {catalogRelatedSuggestions}
@@ -1029,8 +1034,9 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
           ) : (
             <>
               <div className="mk-grid" aria-busy={loading || undefined}>
-                {items.map((it) => (
+                {items.map((it, index) => (
                   <CatalogItemCard
+                    eager={index < 4}
                     key={it.id}
                     item={it}
                     qtyInCart={qtyByItemId[it.id] ?? 0}
@@ -1057,8 +1063,9 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
           ) : (
             <>
               <div className="mk-grid" aria-busy={loading || undefined}>
-                {items.map((it) => (
+                {items.map((it, index) => (
                   <CatalogItemCard
+                    eager={index < 4}
                     key={it.id}
                     item={it}
                     qtyInCart={qtyByItemId[it.id] ?? 0}

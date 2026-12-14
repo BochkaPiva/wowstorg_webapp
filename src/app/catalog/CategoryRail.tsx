@@ -1,12 +1,13 @@
 "use client";
 
 import {useLayoutEffect, useRef} from "react";
-import {Icon} from "../_ui/Playroom";
+
 
 function art(name:string) {
+  if (/крафт/i.test(name)) return "jenga";
   if (/игр|розыгр|колес/i.test(name)) return "wheel";
   if (/фото|стенд|ширм/i.test(name)) return "stand";
-  if (/оборуд|техник|лототрон/i.test(name)) return "drum";
+  if (/оборуд|технич|техник|лототрон/i.test(name)) return "drum";
   if (/спорт|кольц/i.test(name)) return "rings";
   return "cubes";
 }
@@ -51,7 +52,7 @@ export function CategoryRail({categories,value,onChange}:{
       <button key={c.id??"packages"} type="button" className="pr-rail-item" aria-pressed={value===c.id}
         title={c.name} onClick={e=>{if(!moved.current || e.detail===0) onChange(c.id);}}
         style={{backgroundImage:"url(/playroom/"+(c.id ? art(c.name) : "jenga")+".webp)"}}>
-        <span>{c.name}</span><Icon name="arrow" size={17} />
+        <span>{c.name}</span>
       </button>)}
   </div>;
 }

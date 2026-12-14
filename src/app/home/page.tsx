@@ -17,7 +17,6 @@ import { useJsonResource } from "@/lib/use-json-resource";
 import { formatRentalPeriodRangeRu, type RentalPartOfDay } from "@/lib/rental-days";
 
 import { IssuanceCalendar } from "./IssuanceCalendar";
-import { WowstorgIdleText } from "./WowstorgIdleText";
 import "./dashboard.css";
 
 const BackgroundStackGame = dynamic(
@@ -720,6 +719,7 @@ function OperationEventCard({ event, compact = false }: { event: OperationsEvent
     <Link
       href={event.href}
       className="operation-card"
+      title={event.title}
       data-urgency={event.urgency}
       data-personal={isPersonalTask ? "true" : undefined}
     >
@@ -731,7 +731,7 @@ function OperationEventCard({ event, compact = false }: { event: OperationsEvent
                 Моя
               </span>
             ) : null}
-            <div className="line-clamp-2 min-w-0 text-sm font-semibold leading-snug text-zinc-950">{event.title}</div>
+            <div className="min-w-0 text-sm font-semibold leading-snug text-zinc-950">{event.title}</div>
           </div>
           {event.subtitle ? <div className="mt-0.5 truncate text-xs text-zinc-500">{event.subtitle}</div> : null}
         </div>
@@ -1015,7 +1015,7 @@ function WowstorgDashboardBlock({ isWowstorg }: { isWowstorg: boolean }) {
             ) : (
               <div className="mt-2 space-y-3">
                 <div className="text-sm text-zinc-600">Пока нет активных заявок.</div>
-                <WowstorgIdleText />
+                <Link className={LINK_SUBTLE} href="/warehouse/queue">Все заявки</Link>
               </div>
             )}
           </div>

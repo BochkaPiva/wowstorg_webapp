@@ -66,12 +66,11 @@ export function AppShell({
   const { state, refresh } = useAuth();
   const [navOpen, setNavOpen] = React.useState(false);
   const [navPathname, setNavPathname] = React.useState(pathname);
-  const menuTrigger = React.useRef<HTMLButtonElement>(null);
   const drawer = React.useRef<HTMLDialogElement>(null);
   const dismiss = useExit(drawer, () => setNavOpen(false));
   const drag = useDragDismiss(dismiss);
   const drawerClose = React.useRef<HTMLButtonElement>(null);
-  const restoreNavFocus = React.useRef(false);
+  const restoreNavFocus = React.useRef<HTMLElement | null>(null);
 
   // Close before committing the new route, including browser back/forward.
   if (navPathname !== pathname) {
@@ -129,11 +128,11 @@ export function AppShell({
 
   React.useLayoutEffect(() => {
     if (!navOpen) {
-      if (restoreNavFocus.current) menuTrigger.current?.focus({ preventScroll: true });
-      restoreNavFocus.current = false;
+      restoreNavFocus.current?.focus({ preventScroll: true });
+      restoreNavFocus.current = null;
       return;
     }
-    restoreNavFocus.current = true;
+
     const dialog = drawer.current;
     const close = dialog ? openDialog(dialog) : undefined;
     drawerClose.current?.focus({ preventScroll: true });
@@ -190,7 +189,7 @@ export function AppShell({
           <span className="sr-only">{title}</span>
           <div className="app-topbar__actions">
             <InAppNotifications enabled />
-            <button type="button" ref={menuTrigger} onClick={() => setNavOpen(true)} className="pr-avatar" title={headerSubtitle} aria-label="Открыть меню" aria-expanded={navOpen}>
+            <button type="button" onClick={e => { restoreNavFocus.current = e.currentTarget; setNavOpen(true); }} className="pr-avatar" title={headerSubtitle} aria-label="Открыть меню" aria-expanded={navOpen}>
               {state.user.displayName.trim().slice(0,1).toUpperCase()}
             </button>
           </div>
@@ -204,11 +203,11 @@ export function AppShell({
         </div>
       </div>
 
-      <Dock staff={state.user.role === "WOWSTORG"} open={navOpen} onMore={() => setNavOpen(true)} />
+      <Dock staff={state.user.role === "WOWSTORG"} open={navOpen} onMore={() => { restoreNavFocus.current = document.querySelector(".pr-dock button"); setNavOpen(true); }} />
       {navOpen ? (
         <dialog ref={drawer} onCancel={event=>{event.preventDefault(); dismiss();}} className="app-drawer" aria-modal="true" aria-label="Навигация">
           <button className="app-drawer__backdrop" type="button" tabIndex={-1} onClick={dismiss} aria-label="Закрыть меню" />
-          <aside className="app-drawer__panel" onKeyDown={(event) => {
+          <aside ref={drag} className="app-drawer__panel" onKeyDown={(event) => {
             if (event.key !== "Tab") return;
             const targets = event.currentTarget.querySelectorAll<HTMLElement>("a[href], button:not(:disabled)");
             if (event.shiftKey && event.target === targets[0]) {
@@ -219,11 +218,13 @@ export function AppShell({
               targets[0]?.focus();
             }
           }}>
-            <div className="app-drawer__head" {...drag}>
+            <div className="app-drawer__head">
               <Brand />
               <button ref={drawerClose} className="app-iconButton" type="button" onClick={dismiss} aria-label="Закрыть меню">×</button>
             </div>
-            <Navigation role={state.user.role} onNavigate={() => setNavOpen(false)} />
+            <div className="pr-drawer-scroll">
+              <Navigation role={state.user.role} onNavigate={() => setNavOpen(false)} />
+            </div>
             <div className="app-sidebar__footer">
               <span>{state.user.displayName}</span>
               <button type="button" onClick={logout}>Выйти</button>

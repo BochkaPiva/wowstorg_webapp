@@ -13,7 +13,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body,
-      icon: "/playroom/icon-192.png",
+      icon: "/playroom/icon-192.png?v=dino",
       badge: "/icon.png",
       data: { href },
       tag: typeof payload.notificationId === "string" ? payload.notificationId : undefined,

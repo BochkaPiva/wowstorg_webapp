@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createContext, useContext, useState, useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode, type RefObject, type PointerEvent } from "react";
+import { createContext, useContext, useState, useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { loadCart } from "@/lib/cart";
 import { Icon } from "./Playroom";
 
@@ -48,54 +48,116 @@ export function useExit(ref: RefObject<HTMLElement | null>, close: () => void) {
     if (node.dataset.closing) return;
     node.dataset.closing = "true";
     const panel = node.querySelector<HTMLElement>(".app-drawer__panel, .pr-sheet-body, .mk-modal");
-    const slide = panel?.animate([{ transform: getComputedStyle(panel).transform }, { transform: window.innerWidth <= 760 ? "translateY(100%)" : "translateX(100%)" }], {duration:220, easing:"ease-in", fill:"forwards"});
-    const fade = node.animate([{opacity:1},{opacity:0}],{duration:240,fill:"forwards"});
+    const slide = panel?.animate([
+      { transform: getComputedStyle(panel).transform },
+      { transform: window.innerWidth <= 760 ? "translateY(100%)" : "translateX(100%)" },
+    ], { duration: 220, easing: "cubic-bezier(.4,0,.8,.6)", fill: "forwards" });
+    const fade = node.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: "forwards" });
     fade.onfinish = () => {
       if (ref.current !== node) return;
       latest.current();
-      delete node.dataset.closing;
-      slide?.cancel();
-      fade.cancel();
+      // Keep the final frame until React actually hides the dialog.
+      requestAnimationFrame(() => {
+        delete node.dataset.closing;
+        slide?.cancel();
+        fade.cancel();
+        if (panel) panel.style.transform = "";
+      });
     };
   }, [ref]);
 }
 
+// A passive pointer handler alone loses touches to native scrolling on iOS.
+// Only claim a downward drag that starts at the top of the scrollable surface.
 export function useDragDismiss(close: () => void) {
-  const start = useRef<number | null>(null);
-  return {
-    onPointerDown(e: PointerEvent<HTMLElement>) {
-      if (window.innerWidth>760 || !e.isPrimary || (e.target as Element).closest("a,button,input")) return;
-      e.currentTarget.setPointerCapture(e.pointerId);
-      start.current=e.clientY;
-    },
-    onPointerMove(e: PointerEvent<HTMLElement>) {
-      if(start.current===null || !e.isPrimary) return;
-      e.currentTarget.parentElement!.style.translate="0 "+Math.max(0,e.clientY-start.current)+"px";
-    },
-    onPointerUp(e: PointerEvent<HTMLElement>) {
-      if(start.current===null || !e.isPrimary) return;
-      const panel=e.currentTarget.parentElement!;
-      const distance=e.clientY-start.current;
-      start.current=null;
-      if(distance>80) { close(); return; }
-      panel.style.translate="";
-      if(distance>0 && panel.animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-        panel.animate([{translate:"0 "+distance+"px"},{translate:"0 0"}],{duration:180,easing:"ease-out"});
-    },
-    onPointerCancel(e: PointerEvent<HTMLElement>) {
-      start.current=null;
-      e.currentTarget.parentElement!.style.translate="";
-    },
-  };
+  return useCallback((panel: HTMLElement | null) => {
+    if (!panel) return;
+    let start: { x: number; y: number; time: number } | null = null;
+    let distance = 0;
+    let active = false;
+    let offset = 0;
+    const begin = (target: EventTarget | null, x: number, y: number) => {
+      if (window.innerWidth > 760 || !(target instanceof Element) || panel.closest("[data-closing]")) return;
+      if (target.closest("input,textarea,select,[contenteditable=true],[role=slider]")) return;
+      const handle = target.closest(".app-drawer__head,.pr-grip,.pr-sheet-body>header");
+      for (let el: Element | null = target; el && el !== panel.parentElement; el = el.parentElement) {
+        if (!handle && el.scrollTop > 0) return;
+      }
+      start = { x, y, time: performance.now() };
+    };
+    const move = (event: Event, x: number, y: number) => {
+      if (!start) return;
+      const dy = y - start.y;
+      if (!active) {
+        if (Math.max(Math.abs(dy), Math.abs(x - start.x)) < 6) return;
+        if (dy <= Math.abs(x - start.x) || !event.cancelable) {
+          start = null;
+          return;
+        }
+        active = true;
+        const transform = getComputedStyle(panel).transform;
+        offset = !transform || transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m42;
+        panel.getAnimations?.().forEach(animation => animation.cancel());
+      }
+      if (event.cancelable) event.preventDefault();
+      distance = Math.max(0, dy);
+      panel.style.transform = "translate3d(0," + (distance + offset) + "px,0)";
+    };
+    const finish = (cancelled: boolean) => {
+      const elapsed = start ? performance.now() - start.time : 0;
+      start = null;
+      if (!active) return;
+      active = false;
+      if (!cancelled && (distance >= 70 || (distance > 28 && distance / elapsed > .55))) {
+        close();
+        return;
+      }
+      const from = panel.style.transform;
+      panel.style.transform = "";
+      if (panel.animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        panel.animate([{ transform: from }, { transform: "translateY(0)" }], {
+          duration: 190, easing: "cubic-bezier(.22,.8,.25,1)",
+        });
+      }
+    };
+    const controller = new AbortController();
+    const { signal } = controller;
+    panel.addEventListener("touchstart", e => {
+      if (e.touches.length !== 1) return finish(true);
+      begin(e.target, e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true, signal });
+    panel.addEventListener("touchmove", e => {
+      if (e.touches.length === 1) move(e, e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: false, signal });
+    panel.addEventListener("touchend", e => {
+      if (active && e.cancelable) e.preventDefault();
+      finish(false);
+    }, { passive: false, signal });
+    panel.addEventListener("touchcancel", () => finish(true), { signal });
+    panel.addEventListener("pointerdown", e => {
+      if (e.pointerType === "touch" || e.button !== 0 || !(e.target instanceof Element)) return;
+      if (!e.target.closest(".app-drawer__head,.pr-grip,.pr-sheet-body>header") || e.target.closest("button,a")) return;
+      begin(e.target, e.clientX, e.clientY);
+      if (start) panel.setPointerCapture(e.pointerId);
+    }, { signal });
+    panel.addEventListener("pointermove", e => {
+      if (e.pointerType !== "touch") move(e, e.clientX, e.clientY);
+    }, { signal });
+    panel.addEventListener("lostpointercapture", e => {
+      if (e.pointerType !== "touch") finish(false);
+    }, { signal });
+    return () => controller.abort();
+  }, [close]);
 }
 
 export function Dock({staff, open, onMore}: {staff:boolean;open:boolean;onMore:()=>void}) {
   const path = usePathname();
   const count = useBasket();
   const tabs = staff
-    ? [["/work","home","Очередь"],["/catalog","grid","Каталог"],["/tasks","check","Задачи"]] as const
+    ? [["/home","home","Главная"],["/work","doc","Очередь"],["/catalog","grid","Каталог"],["/tasks","check","Задачи"]] as const
     : [["/home","home","Главная"],["/catalog","grid","Каталог"],["/cart","bag","Корзина"],["/orders","doc","Заявки"]] as const;
-  const active = open ? tabs.length : tabs.findIndex(([href]) => path === href || path.startsWith(href + "/"));
+  const tabIndex = tabs.findIndex(([href]) => path === href || path.startsWith(href + "/"));
+  const active = open ? tabs.length : tabIndex;
   const marker = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const node = marker.current;
@@ -166,8 +228,8 @@ export function Sheet({title,children,onClose,open=true,done}: {
     return openDialog(ref.current!);
   }, [open]);
   return <dialog ref={ref} className="pr-sheet" aria-label={title} onCancel={e=>{ e.preventDefault(); close(); }} onClick={e=>{ if(e.target === e.currentTarget) close(); }}>
-    <section key={String(open)} className="pr-sheet-body">
-      <header {...drag}>
+    <section key={String(open)} ref={drag} className="pr-sheet-body">
+      <header>
         <h2>{title}</h2><button aria-label="Закрыть" type="button" onClick={close}><Icon name="close"/></button>
       </header>
       <div className="pr-sheet-content"><SheetHost.Provider value={host}>{children}</SheetHost.Provider></div>

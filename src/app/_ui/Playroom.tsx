@@ -28,7 +28,7 @@ export function Icon({name, size = 22}: {name: keyof typeof icons; size?: number
 }
 
 export function Wordmark() {
-  return <span className="pr-brand"><i><Icon name="spark"/></i>wowstorg<span>.</span></span>;
+  return <span className="pr-brand"><i aria-hidden="true" />ВАУСТОРГ</span>;
 }
 
 export function Feature({art, title, description, children}: {art: "wheel" | "cubes" | "jenga"; title: ReactNode; description?: ReactNode; children?: ReactNode}) {

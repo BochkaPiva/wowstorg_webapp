@@ -28,15 +28,45 @@ function releaseExit(node: HTMLElement) {
   exitAnimations.delete(node);
 }
 
+// Dialogs may overlap while a picker hands off to an editor. Restore the
+// previous body style only once, after the last dialog has gone away.
+let lockCount = 0;
+let previousOverflow = "";
+function lockScroll() {
+  if (lockCount++ === 0) {
+    previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+  }
+  return () => {
+    if (--lockCount === 0) document.body.style.overflow = previousOverflow;
+  };
+}
+
 // Older embedded browsers may implement <dialog> without showModal.
 export function openDialog(node: HTMLDialogElement) {
   if (typeof node.showModal === "function") {
+    // Let the stationary viewport take focus first. Focusing a child during
+    // its slide-in scrolls the dialog itself to follow the moving button.
+    const viewport = node.matches(".app-drawer,.pr-sheet,.pr-itemDialog,.ed-modal");
+    const auto = node.hasAttribute("autofocus");
+    if (viewport) node.setAttribute("autofocus", "");
     node.showModal();
+    const unlock = lockScroll();
+    if (viewport) {
+      if (!auto) node.removeAttribute("autofocus");
+      if (!window.matchMedia?.("(pointer: coarse)").matches) {
+        const field = window.innerWidth > 760 ? node.querySelector<HTMLElement>("[data-desktop-focus]") : null;
+        const close = node.querySelector<HTMLElement>('button[aria-label^="Закрыть"]:not([tabindex="-1"])');
+        (field ?? close)?.focus({preventScroll:true});
+      }
+    }
     return () => {
       node.close();
       releaseExit(node);
+      unlock();
     };
   }
+  const unlock = lockScroll();
   node.setAttribute("open", "");
   const onKey = (event: KeyboardEvent) => {
     if (event.key === "Escape") node.dispatchEvent(new Event("cancel", {cancelable:true}));
@@ -46,6 +76,7 @@ export function openDialog(node: HTMLDialogElement) {
     node.removeAttribute("open");
     releaseExit(node);
     window.removeEventListener("keydown", onKey);
+    unlock();
   };
 }
 
@@ -61,12 +92,16 @@ export function useExit(ref: RefObject<HTMLElement | null>, close: () => void) {
     if (node.dataset.closing) return;
     node.dataset.closing = "true";
     const panel = node.querySelector<HTMLElement>(".app-drawer__panel, .pr-sheet-body, .mk-modal");
+    const mobile = window.innerWidth <= (node.querySelector(".cf-editor") ? 820 : 760);
+    const centered = !mobile && (node.classList.contains("pr-itemDialog") || !!node.querySelector(".cf-editor"));
+    const destination = mobile ? "translateY(100%)" : centered ? "translateY(10px)" : "translateX(100%)";
     const slide = panel?.animate([
       { transform: getComputedStyle(panel).transform },
-      { transform: node.querySelector(".cf-editor") ? (window.innerWidth<=820?"translateY(100%)":"translateY(10px)") : window.innerWidth <= 760 ? "translateY(100%)" : "translateX(100%)" },
+      { transform: destination },
     ], { duration: 220, easing: "cubic-bezier(.4,0,.8,.6)", fill: "forwards" });
-    const backdrop = node.querySelector<HTMLElement>(".app-drawer__backdrop") ?? node;
-    const fade = backdrop.animate([{ opacity: getComputedStyle(backdrop).opacity }, { opacity: 0 }], { duration: 220, fill: "forwards" });
+    const backdrop = node.querySelector<HTMLElement>(".app-drawer__backdrop,.pr-sheet-shade") ?? node;
+    const surface = centered ? node : backdrop;
+    const fade = surface.animate([{ opacity: getComputedStyle(surface).opacity }, { opacity: 0 }], { duration: 220, fill: "forwards" });
     exitAnimations.set(node, () => {
       fade.onfinish = null;
       delete node.dataset.closing;
@@ -91,7 +126,7 @@ export function useDragDismiss(close: () => void) {
     let offset = 0;
     const begin = (target: EventTarget | null, x: number, y: number) => {
       if (window.innerWidth > (panel.querySelector(".cf-editor")?820:760) || !(target instanceof Element) || panel.closest("[data-closing]")) return;
-      if (target.closest("input,textarea,select,[contenteditable=true],[role=slider]")) return;
+      if (target.closest("input,textarea,select,[contenteditable=true],[role=slider],[popover]")) return;
       const handle = target.closest(".app-drawer__head,.pr-grip,.pr-sheet-body>header");
       for (let el: Element | null = target; el && el !== panel.parentElement; el = el.parentElement) {
         if (!handle && el.scrollTop > 0) return;
@@ -199,14 +234,17 @@ export function MobileRuntime() {
     const viewport = window.visualViewport;
     const root = document.documentElement;
     const measure = () => {
+      if (viewport?.scale && viewport.scale !== 1) return;
       const height = viewport?.height ?? window.innerHeight;
-      const keyboard = !!document.activeElement?.matches("textarea,input,[contenteditable=true]") && window.innerHeight - height > 130;
+      const keyboard = window.innerHeight - height > 130 &&
+        (root.hasAttribute("data-keyboard") || !!document.activeElement?.matches("textarea,input,[contenteditable=true]"));
       root.toggleAttribute("data-keyboard",keyboard);
-      root.style.setProperty("--visible-height", height + "px");
+      root.style.setProperty("--visible-height", Math.round(height) + "px");
       root.style.setProperty("--keyboard-inset", keyboard ? Math.max(0, window.innerHeight - height - (viewport?.offsetTop ?? 0)) + "px" : "0px");
     };
     const online = () => root.toggleAttribute("data-offline",!navigator.onLine);
     measure(); online();
+    window.addEventListener("resize",measure);
     viewport?.addEventListener("resize",measure);
     viewport?.addEventListener("scroll",measure);
     document.addEventListener("focusin",measure);
@@ -214,6 +252,7 @@ export function MobileRuntime() {
     window.addEventListener("online",online);
     window.addEventListener("offline",online);
     return () => {
+      window.removeEventListener("resize",measure);
       viewport?.removeEventListener("resize",measure);
       viewport?.removeEventListener("scroll",measure);
       document.removeEventListener("focusin",measure);
@@ -249,6 +288,7 @@ export function Sheet({title,children,onClose,open=true,done,beforeClose}: {
     return openDialog(ref.current!);
   }, [open]);
   return <dialog ref={ref} className="pr-sheet" aria-label={title} onCancel={e=>{ e.preventDefault(); close(); }} onClick={e=>{ if(e.target === e.currentTarget) close(); }}>
+    <div aria-hidden="true" className="pr-sheet-shade"/>
     <section key={String(open)} ref={drag} className="pr-sheet-body">
       <header>
         <h2>{title}</h2><button aria-label="Закрыть" type="button" onClick={close}><Icon name="close"/></button>

@@ -260,7 +260,7 @@ export default function AdminUsersPage() {
             </div>
           )}
 
-          {modal === "create" && <Sheet title="Новый пользователь" onClose={()=>{if(!saving)setModal(null)}}>
+          {modal === "create" && <Sheet title="Новый пользователь" beforeClose={() => !saving} onClose={() => setModal(null)}>
                 <form onSubmit={createUser} className="mt-4 space-y-3">
                   <div>
                     <label className="block text-xs font-medium text-zinc-500">ФИО</label>
@@ -339,7 +339,7 @@ export default function AdminUsersPage() {
                   </div>
                 </form>
           </Sheet>}
-          {modal && typeof modal === "object" && <Sheet title={"Редактировать · "+modal.login} onClose={()=>{if(!saving)setModal(null)}}>
+          {modal && typeof modal === "object" && <Sheet title={"Редактировать · "+modal.login} beforeClose={() => !saving} onClose={() => setModal(null)}>
                 <form onSubmit={updateUser} className="mt-4 space-y-3">
                   <div>
                     <label className="block text-xs font-medium text-zinc-500">ФИО</label>

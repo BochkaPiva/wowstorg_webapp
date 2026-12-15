@@ -19,7 +19,7 @@ export function WorkQueueHeader({ onCreate, metrics }: {
   return <header className="cc-page">
     <div className="cc-head">
       <div><h1>Рабочая очередь</h1>
-      {metrics && <div className="cc-muted">{metrics.map(m=><span key={m.label}>{m.value} {m.label} </span>)}</div>}</div>
+      <div className="cc-muted">{metrics?.map(m=><span key={m.label}>{m.value} {m.label} </span>)}</div></div>
       <button className="cc-btn cc-primary" type="button" onClick={()=>setChoosing(true)}>+ Создать</button>
     </div>
     <QueueModes/>

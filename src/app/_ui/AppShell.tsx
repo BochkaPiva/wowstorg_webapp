@@ -151,15 +151,6 @@ export function AppShell({
     return close;
   }, [navOpen]);
 
-  React.useEffect(() => {
-    if (!navOpen) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [navOpen]);
-
   async function logout() {
     try {
       await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);

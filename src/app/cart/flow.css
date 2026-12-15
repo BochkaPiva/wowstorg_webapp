@@ -94,10 +94,8 @@
 .cf-flow [role=alert],.cf-editor [role=alert]{padding:12px;border-radius:12px;background:#fff0f2;color:#8e3440;margin-block:12px}
 .cf-flow [role=alert] button{margin-left:12px;text-decoration:underline}
 .cf-flow .cart-related summary{cursor:pointer;font-weight:650;min-height:44px;line-height:44px}
-body .pr-sheet:has(.cf-editor){backdrop-filter:blur(5px)}
-body .pr-sheet:has(.cf-editor) .pr-sheet-body{background:#fcfbff;animation:cf-rise .34s cubic-bezier(.22,.8,.25,1)}
+body .pr-sheet:has(.cf-editor) .pr-sheet-body{background:#fcfbff;animation:pr-up .3s var(--wow-ease)}
 @keyframes cf-enter{from{opacity:0;transform:translateY(8px)}}
-@keyframes cf-rise{from{opacity:0;transform:translateY(35%)}}
 @media(min-width:821px){
   body .pr-sheet:has(.cf-editor){place-items:center}
   body .pr-sheet[open]:has(.cf-editor){display:grid}
@@ -121,7 +119,7 @@ body .pr-sheet:has(.cf-editor) .pr-sheet-body{background:#fcfbff;animation:cf-ri
   .cf-flow h1{font-size:clamp(26px,7.8vw,32px)}
   .cf-flow h2{font-size:20px}
   .cf-column{gap:12px}
-  body .pr-sheet:has(.cf-editor) .pr-sheet-body{inset:auto 0 var(--keyboard-inset,0px);width:100%;max-height:92dvh;border-radius:25px 25px 0 0}
+  body .pr-sheet:has(.cf-editor) .pr-sheet-body{inset:auto 0 var(--keyboard-inset,0px);width:100%;max-height:min(92dvh,calc(var(--visible-height,100dvh) - var(--top) - 12px));border-radius:25px 25px 0 0}
 }
 @media(max-width:440px){
   .cf-item{padding-left:0}

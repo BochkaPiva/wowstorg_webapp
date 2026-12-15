@@ -266,7 +266,7 @@ export default function StandaloneEstimatePage() {
           </section>
 
           {convertOpen ? (
-            <Sheet title="Создать проект" onClose={() => { if (!busy) setConvertOpen(false); }}>
+            <Sheet title="Создать проект" beforeClose={() => !busy} onClose={() => setConvertOpen(false)}>
               <form onSubmit={convert} aria-busy={busy}>
                 {error && <p className="standalone-estimate-alert" role="alert">{error}</p>}
                 <p className="standalone-estimate-convert__copy">

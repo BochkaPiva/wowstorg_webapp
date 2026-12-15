@@ -1,19 +1,16 @@
 "use client";
 
 import React from "react";
+import { openDialog } from "../_ui/Mobile";
 import styles from "./contractors.module.css";
 
 /** Same catalog detail pattern as ItemModal: protected overlay, photo/content, bounded scroll. */
 export function CatalogDialog({ children, onClose, label }: { children: React.ReactNode; onClose: () => void; label: string }) {
   const ref = React.useRef<HTMLDialogElement>(null);
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     const node = ref.current;
     if (!node) return;
-    const previous = document.activeElement as HTMLElement | null;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    node.showModal();
-    return () => { node.close(); document.body.style.overflow = overflow; if (previous?.isConnected) previous.focus({ preventScroll: true }); };
+    return openDialog(node);
   }, []);
   return <dialog ref={ref} className={styles.detailDialog} aria-label={label} onCancel={(event) => { event.preventDefault(); onClose(); }} onPointerDown={(event) => {
     if (event.target !== event.currentTarget) return;

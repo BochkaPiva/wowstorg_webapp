@@ -1,6 +1,7 @@
 "use client";
 
-import { BackButton } from "./BackLink";
+import { createPortal } from "react-dom";
+import { Sheet } from "./Mobile";
 import Link from "next/link";
 import Image from "next/image";
 import React from "react";
@@ -125,7 +126,9 @@ export function InAppNotifications({ enabled }: { enabled: boolean }) {
   const cursorRef = React.useRef<NotificationCursor | null>(null);
   const initializedRef = React.useRef(false);
   const panelOpenRef = React.useRef(false);
-  const panelRef = React.useRef<HTMLDivElement | null>(null);
+  const [activeError, setActiveError] = React.useState(false);
+  const [historyError, setHistoryError] = React.useState(false);
+  const [historyLoading, setHistoryLoading] = React.useState(false);
 
   React.useEffect(() => {
     panelOpenRef.current = panelOpen;
@@ -136,15 +139,17 @@ export function InAppNotifications({ enabled }: { enabled: boolean }) {
     if (withLoading) setLoading(true);
     try {
       const res = await fetch(`/api/me/notifications?view=active&limit=${ACTIVE_LIMIT}`, { cache: "no-store" });
-      if (!res.ok) return;
-      const json = await readJsonSafe<NotificationsResponse>(res);
-      if (!json) return;
+      const json = res.ok ? await readJsonSafe<NotificationsResponse>(res) : null;
+      if (!json) return setActiveError(true);
+      setActiveError(false);
       setRows(json.rows ?? []);
       setUnreadCount(json.unreadCount ?? 0);
       if (!initializedRef.current && json.cursor) {
         cursorRef.current = json.cursor;
         initializedRef.current = true;
       }
+    } catch {
+      setActiveError(true);
     } finally {
       if (withLoading) setLoading(false);
     }
@@ -174,8 +179,8 @@ export function InAppNotifications({ enabled }: { enabled: boolean }) {
   React.useEffect(() => {
     if (!enabled) return;
     void loadActive(true);
-    const timer = window.setInterval(() => void pollNew(), POLL_INTERVAL_MS);
-    const onFocus = () => void pollNew().then(() => loadActive());
+    const timer = window.setInterval(() => void pollNew().catch(() => undefined), POLL_INTERVAL_MS);
+    const onFocus = () => void pollNew().catch(() => undefined).then(() => loadActive());
     const onVisibility = () => {
       if (document.visibilityState === "visible") onFocus();
     };
@@ -194,31 +199,18 @@ export function InAppNotifications({ enabled }: { enabled: boolean }) {
     return () => window.clearTimeout(timer);
   }, [activeToast]);
 
-  React.useEffect(() => {
-    if (!panelOpen) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (panelRef.current && !panelRef.current.contains(event.target as Node)) setPanelOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setPanelOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [panelOpen]);
-
   const loadHistory = React.useCallback(async () => {
-    setLoading(true);
+    setHistoryLoading(true);
     try {
       const res = await fetch(`/api/me/notifications?view=history&limit=${HISTORY_LIMIT}`, { cache: "no-store" });
-      if (!res.ok) return;
-      const json = await readJsonSafe<NotificationsResponse>(res);
-      setHistoryRows(json?.rows ?? []);
+      const json = res.ok ? await readJsonSafe<NotificationsResponse>(res) : null;
+      if (!json) return setHistoryError(true);
+      setHistoryError(false);
+      setHistoryRows(json.rows ?? []);
+    } catch {
+      setHistoryError(true);
     } finally {
-      setLoading(false);
+      setHistoryLoading(false);
     }
   }, []);
 
@@ -233,12 +225,13 @@ export function InAppNotifications({ enabled }: { enabled: boolean }) {
     const idSet = new Set(ids);
     setRows((current) => current.filter((row) => !idSet.has(row.id)));
     setUnreadCount((count) => Math.max(0, count - ids.length));
-    await fetch("/api/me/notifications", {
+    const response = await fetch("/api/me/notifications", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ids }),
     }).catch(() => null);
-  }, []);
+    if (!response?.ok) await loadActive();
+  }, [loadActive]);
 
   const markAllRead = React.useCallback(async () => {
     if (busy || unreadCount === 0) return;
@@ -253,10 +246,11 @@ export function InAppNotifications({ enabled }: { enabled: boolean }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ markAll: true }),
       });
-      if (!res.ok) {
-        setRows(previousRows);
-        setUnreadCount(previousUnread);
-      }
+      if (!res.ok) throw new Error();
+    } catch {
+      setRows(current => mergeNotificationRows(current, previousRows, ACTIVE_LIMIT));
+      setUnreadCount(count => count + previousUnread);
+      setActiveError(true);
     } finally {
       setBusy(false);
     }
@@ -357,20 +351,21 @@ export function InAppNotifications({ enabled }: { enabled: boolean }) {
   if (!enabled) return null;
   const visibleRows = showHistory ? historyRows : rows;
 
+  const failed = showHistory ? historyError : activeError;
+  const refresh = () => showHistory ? loadHistory() : loadActive(true);
+  function openCenter() {
+    setShowHistory(false);
+    setSettingsOpen(false);
+    setActiveToast([]);
+    setPanelOpen(true);
+    void loadActive(true);
+  }
   return (
-    <div className="relative" ref={panelRef}>
+    <div className="relative">
       <button
         type="button"
-        onClick={() => {
-          const nextOpen = !panelOpen;
-          setPanelOpen(nextOpen);
-          if (nextOpen) {
-            setShowHistory(false);
-            setSettingsOpen(false);
-            setActiveToast([]);
-            void loadActive();
-          }
-        }}
+        onClick={openCenter}
+        aria-haspopup="dialog"
         className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-800 transition-colors hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
         aria-label="Открыть уведомления"
         aria-expanded={panelOpen}
@@ -380,41 +375,42 @@ export function InAppNotifications({ enabled }: { enabled: boolean }) {
         {unreadCount > 0 ? <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-violet-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">{unreadCount > 99 ? "99+" : unreadCount}</span> : null}
       </button>
 
-      {panelOpen ? (
-        <section className="fixed inset-x-3 top-16 z-50 max-h-[calc(100vh-5rem)] overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-lg sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-[400px]" aria-label="Центр уведомлений">
-          <header className="flex items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                {showHistory ? <BackButton onClick={() => setShowHistory(false)} aria-label="Вернуться к актуальным уведомлениям">Актуальные</BackButton> : null}
-                <h2 className="text-sm font-bold text-zinc-950">{showHistory ? "История" : "Актуальное"}</h2>
+      {panelOpen && createPortal(
+        <Sheet title="Центр уведомлений" onClose={() => setPanelOpen(false)}>
+          <div className="pr-inbox">
+            <div className="pr-inbox-bar">
+              <div role="group" aria-label="Список уведомлений">
+                <button type="button" aria-pressed={!showHistory} onClick={() => setShowHistory(false)}>
+                  Новые{unreadCount > 0 && <span>{unreadCount > 99 ? "99+" : unreadCount}</span>}
+                </button>
+                <button type="button" aria-pressed={showHistory} onClick={openHistory}>История</button>
               </div>
-              {!showHistory && unreadCount > 0 ? <p className="mt-0.5 text-xs text-zinc-500">{unreadCount} требуют просмотра</p> : null}
+              {!showHistory && <>
+                <button type="button" onClick={() => void markAllRead()} disabled={busy || unreadCount === 0} title="Отметить всё прочитанным" aria-label="Отметить всё прочитанным"><CheckIcon /></button>
+                <button type="button" onClick={() => setSettingsOpen(value => !value)} title="Настройки уведомлений" aria-label="Настройки уведомлений" aria-expanded={settingsOpen}><SettingsIcon /></button>
+              </>}
             </div>
-            {!showHistory ? (
-              <div className="flex items-center gap-1">
-                <button type="button" onClick={() => void markAllRead()} disabled={busy || unreadCount === 0} className="grid h-8 w-8 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-35" title="Отметить всё прочитанным" aria-label="Отметить всё прочитанным"><CheckIcon /></button>
-                <button type="button" onClick={() => setSettingsOpen((value) => !value)} className="grid h-8 w-8 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900" title="Настройки уведомлений" aria-label="Настройки уведомлений" aria-expanded={settingsOpen}><SettingsIcon /></button>
-              </div>
-            ) : null}
-          </header>
+            {settingsOpen && !showHistory ? <div className="border-b border-zinc-200 bg-zinc-50 px-4 py-3"><BrowserPushControl state={pushState} busy={pushBusy} onEnable={enableBrowserPush} onDisable={disableBrowserPush} /></div> : null}
 
-          {settingsOpen && !showHistory ? <div className="border-b border-zinc-200 bg-zinc-50 px-4 py-3"><BrowserPushControl state={pushState} busy={pushBusy} onEnable={enableBrowserPush} onDisable={disableBrowserPush} /></div> : null}
+            <div key={String(showHistory)} className="pr-inbox-list">
+              {failed && <div role="alert">Не удалось обновить уведомления. <button type="button" onClick={() => void refresh()}>Повторить</button></div>}
+              {(showHistory ? historyLoading : loading) && visibleRows.length === 0 ? <NotificationListSkeleton /> : visibleRows.length === 0 ? failed ? null : (
+                <div className="pr-inbox-empty text-center">
+                  <div className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-zinc-100 text-zinc-500"><CheckIcon /></div>
+                  <p className="mt-3 text-sm font-semibold text-zinc-900">{showHistory ? "История пока пуста" : "Всё просмотрено"}</p>
+                  {!showHistory ? <p className="mt-1 text-xs text-zinc-500">Новые события появятся здесь.</p> : null}
+                </div>
+              ) : <div className="divide-y divide-zinc-100">{visibleRows.map((row) => <NotificationListItem key={row.id} row={row} active={!showHistory} onRead={markRead} onClose={() => setPanelOpen(false)} />)}</div>}
+            </div>
 
-          <div className="max-h-[430px] overflow-y-auto overscroll-contain">
-            {loading && visibleRows.length === 0 ? <NotificationListSkeleton /> : visibleRows.length === 0 ? (
-              <div className="px-6 py-10 text-center">
-                <div className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-zinc-100 text-zinc-500"><CheckIcon /></div>
-                <p className="mt-3 text-sm font-semibold text-zinc-900">{showHistory ? "История пока пуста" : "Всё просмотрено"}</p>
-                {!showHistory ? <p className="mt-1 text-xs text-zinc-500">Новые события появятся здесь.</p> : null}
-              </div>
-            ) : <div className="divide-y divide-zinc-100">{visibleRows.map((row) => <NotificationListItem key={row.id} row={row} active={!showHistory} onRead={markRead} onClose={() => setPanelOpen(false)} />)}</div>}
           </div>
+        </Sheet>, document.body
+      )}
 
-          {!showHistory ? <footer className="border-t border-zinc-200 px-4 py-2.5 text-center"><button type="button" onClick={openHistory} className="text-xs font-semibold text-zinc-600 hover:text-zinc-950">Посмотреть историю</button></footer> : null}
-        </section>
-      ) : null}
-
-      {activeToast.length > 0 ? <NotificationToast rows={activeToast} onClose={() => setActiveToast([])} onOpenCenter={() => { setActiveToast([]); setShowHistory(false); setPanelOpen(true); }} onRead={markRead} /> : null}
+      {activeToast.length > 0 && !panelOpen && createPortal(
+        <NotificationToast rows={activeToast} onClose={() => setActiveToast([])} onOpenCenter={openCenter} onRead={markRead} />,
+        document.body
+      )}
     </div>
   );
 }
@@ -458,7 +454,7 @@ function NotificationToast({ rows, onClose, onOpenCenter, onRead }: { rows: InAp
   const batched = rows.length > 1;
   const href = !batched ? hrefFor(row) : null;
   return (
-    <div className="fixed right-4 top-20 z-[60] w-[min(92vw,360px)]" role="status" aria-live="polite">
+    <div className="pr-inbox-toast" role="status" aria-live="polite">
       <div className="rounded-xl bg-zinc-950 p-3 text-white shadow-lg">
         <div className="flex items-start gap-3">
           <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/10 text-white"><BellIcon className="h-4 w-4" /></div>

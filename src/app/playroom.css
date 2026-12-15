@@ -82,7 +82,19 @@ body .app-drawer__head .app-iconButton{color:inherit;background:#f4effa;border:0
 .pr-sheet-body h2,.pr-sub{font:700 21px/1.2 var(--pr-font);letter-spacing:-.04em}
 .pr-sheet-body>header button{display:grid;place-items:center;border-radius:50%;width:44px;height:44px;background:var(--wow-paper)}
 .pr-sheet-content{overflow:auto;overscroll-behavior:contain;padding:4px 20px calc(22px + var(--safe));display:grid;gap:10px}
-html:has(dialog[open],.app-drawer){overflow:hidden;overscroll-behavior:none}
+html:has(dialog[open]){overflow:hidden;overscroll-behavior:none}
+/* A hidden overflow box is still programmatically scrollable during showModal. */
+body dialog[open]:is(.pr-sheet,.app-drawer,.pr-itemDialog,.ed-modal),
+body .pr-itemDialog>.mk-modalOverlay:not(.mk-modalOverlay--dateHelp){
+  overflow:clip;
+  overscroll-behavior:none;
+}
+body dialog[open] :is(.app-drawer__panel,.pr-sheet-body,.mk-modal){
+  overflow-anchor:none;
+}
+dialog[data-closing] :is(.app-drawer__panel,.pr-sheet-body,.mk-modal){pointer-events:none}
+body .app-drawer__head button:focus:not(:focus-visible),
+.pr-sheet-body>header button:focus:not(:focus-visible){outline:none}
 body .app-drawer__panel { overflow:hidden; background:linear-gradient(155deg,#f9f6fe,#f4f1f8 70%,#fcf5ee); }
 .pr-drawer-scroll { margin-bottom:12px; overflow-y:auto; overscroll-behavior:contain; min-height:0; scrollbar-width:thin; }
 .app-drawer__head,.app-drawer__panel .app-sidebar__footer,.pr-sheet-body>header { flex:none; }
@@ -91,8 +103,24 @@ body .app-drawer__panel { overflow:hidden; background:linear-gradient(155deg,#f9
 .app-drawer__panel .app-sidebar__footer span { min-width:0; overflow-wrap:anywhere; }
 .pr-sheet-content { min-height:0; }
 .pr-sheet::backdrop { background:transparent; }
-body .pr-sheet { background:#21163866; }
-body .pr-sheet[open] { animation:pr-fade .2s; }
+.pr-sheet-shade{position:absolute;inset:0;background:#21163866;animation:pr-fade .2s both;pointer-events:none}
+.pr-inbox{display:flex;flex-direction:column;min-height:0;height:min(50dvh,480px);margin:0 -8px}
+.pr-sheet-content:has(.pr-inbox){grid-template-rows:minmax(0,1fr);overflow:hidden}
+.pr-inbox-bar,.pr-inbox-bar [role=group],.pr-inbox-bar button{display:flex;align-items:center;gap:4px}
+.pr-inbox-bar{padding:0 2px 12px;border-bottom:1px solid var(--wow-line)}
+.pr-inbox-bar [role=group]{margin-right:auto;background:var(--wow-paper);border-radius:15px;padding:3px}
+.pr-inbox-bar button{justify-content:center;min-height:44px;min-width:44px;border-radius:12px;color:#625774;font-size:14px;font-weight:600}
+.pr-inbox-bar [aria-pressed]{min-height:40px;padding:0 clamp(6px,2vw,14px)}
+.pr-inbox-bar [aria-pressed=true]{color:#522bad;background:white;box-shadow:0 2px 6px #32204714}
+.pr-inbox-bar span{font-size:12px;color:#633ac6}
+.pr-inbox-bar button:disabled{opacity:.35}
+.pr-inbox-bar>button:is(:hover,[aria-expanded=true]){background:var(--wow-purple-soft);color:#542db7}
+.pr-inbox-list{min-height:0;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+.pr-inbox-list>.pr-inbox-empty{min-height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:18px}
+.pr-inbox-list [role=alert]{padding:16px;font-size:14px}
+.pr-inbox-list [role=alert] button{color:var(--wow-purple);font-weight:650;min-height:44px}
+.pr-inbox-toast{position:fixed;top:calc(76px + var(--top));right:max(12px,env(safe-area-inset-right));z-index:60;width:min(calc(100% - 24px),360px)}
+@media(max-width:360px){.pr-inbox-bar button{font-size:12px}.pr-inbox-bar [aria-pressed]{padding:0 5px}}
 :where(.pr-sheet-content,.pr-side)>:is(button,a),.app-shell .pr-primary{display:flex;align-items:center;justify-content:center;gap:9px;font-size:15px;font-weight:650;border-radius:15px;background:#eee7fa;color:#5731af;min-height:48px;padding:10px 15px}
 .app-shell .pr-primary,.pr-sheet-content>.pr-primary{background:var(--wow-purple);color:white}
 .pr-title{font:730 43px/1.08 var(--pr-font);letter-spacing:-.055em;overflow-wrap:anywhere}
@@ -151,7 +179,6 @@ body .pr-sheet[open] { animation:pr-fade .2s; }
   body .app-content,body .app-content:has(.project-detail-page){padding-top:4px}
   .pr-title{font-size:clamp(29px,9vw,36px)}
   .pr-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
-  body [aria-label="Центр уведомлений"]{top:calc(66px + var(--top));max-height:calc(100dvh - var(--top) - var(--dock) - 74px);border-radius:22px;overflow:auto}
 }
 @media(max-width:760px){
   body .app-drawer__panel,.pr-sheet-body{inset:auto 0 var(--keyboard-inset,0px);width:100%;height:auto;max-height:calc(var(--visible-height,100dvh) - var(--top) - 14px);border-radius:27px 27px 0 0;animation:pr-up .34s var(--wow-ease);padding-top:9px}
@@ -289,14 +316,12 @@ body .ui-select .ui-select__trigger,.app-shell .ui-search-field{border-color:var
 .app-shell .quality-overview :is(strong,small,span,em){color:#214b40}
 .app-shell .quality-distribution i{background:#ffffffa8}
 .app-shell .quality-distribution b{background:#397459}
-body .work-createDialog{border:0;border-radius:25px;box-shadow:0 26px 90px #2211381a;max-height:calc(var(--visible-height,100dvh) - 25px - var(--top))}
 body .work-createDialog :is(input,button){border-radius:13px;min-height:44px}
 body .work-createDialog__field input:focus{outline:none}
 .app-content .cart-section :is(.cart-checkoutKicker,.cart-flowPanelHead--checkout,.cart-checkoutHeading){background:none}
 .app-content .cart-section .cart-qty{border:0}
 .app-content .cart-section .cart-thumbPlaceholder{background:#eee7fa;color:#6032bf}
 @media(max-width:760px){
- body .work-createDialog{position:fixed;inset:auto 0 var(--keyboard-inset,0px);width:100%;max-width:none;margin:0;border-radius:26px 26px 0 0;padding-bottom:var(--safe);animation:pr-up .32s var(--wow-ease)}
  .pr-users,.pr-users tbody{display:block}
  .pr-users thead{display:none}
  .pr-users tbody tr{display:grid;grid-template-columns:1fr auto;align-items:center;padding:12px;gap:6px 10px}
@@ -361,8 +386,7 @@ body .mk-head .mk-headIntro .mk-headCart .mk-headCartIcon svg{width:21px;height:
  .app-shell .project-detail-page .project-detail-hero__meta{padding-right:0}
  .pr-projectDetails summary.pr-feature{background-position:right -6px bottom}
  .task-drawer-layer .task-drawer{margin-top:auto;height:calc(var(--visible-height,100dvh) - 16px - var(--top));margin-bottom:var(--keyboard-inset,0px);border-radius:26px 26px 0 0;padding-bottom:var(--safe);animation:pr-up .34s var(--wow-ease)}
- body .work-createDialog{padding:22px 18px calc(20px + var(--safe))}
- body [aria-label="Центр уведомлений"]{top:auto;bottom:calc(10px + var(--dock));max-height:calc(var(--visible-height,100dvh) - 30px - var(--dock) - var(--top));animation:pr-up .32s var(--wow-ease)}
+ body .work-createDialog input{font-size:16px}
 }
 @media(prefers-reduced-motion:no-preference){
  .work-monthGroup>.work-card:nth-child(-n+6),.my-orders__family:nth-child(-n+5),.queue-family:nth-child(-n+5){animation:pr-rise .24s var(--wow-ease) backwards}

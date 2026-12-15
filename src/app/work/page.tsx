@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import React from "react";
 
 import { AppShell } from "@/app/_ui/AppShell";
+import { Sheet } from "../_ui/Mobile";
 import { FilterSelect } from "@/app/_ui/FilterSelect";
 import { SearchIcon } from "@/app/_ui/SearchIcon";
 import {
@@ -618,9 +619,9 @@ export default function WorkQueuePage() {
       const next = new Set(current);
       if (next.has(item.key)) next.delete(item.key);
       else next.add(item.key);
-      setConfirmOrder(null);
       return next;
     });
+    setConfirmOrder(null);
     if (!expanded.has(item.key)) void loadPreview(item);
   }
 
@@ -878,13 +879,13 @@ export default function WorkQueuePage() {
                   aria-label="Найти клиента, проект или заявку"
                 />
               </label>
-              <button type="button" aria-label="Фильтры" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(!filtersOpen)}
+              <button type="button" aria-label="Фильтры" aria-haspopup="dialog" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(!filtersOpen)}
                 data-active={kind!=="all" || phase!=="all" || sort!=="priority" || undefined}><Icon name="filter"/></button>
             </div>
             <div className="work-presets pr-tabs" role="group" aria-label="Виды очереди">
               {VIEW_OPTIONS.map((option) => (
                 <button key={option.value} type="button" aria-pressed={view === option.value}
-                  hidden={!filtersOpen && view !== option.value && ["month","undated","all"].includes(option.value)}
+                  hidden={view !== option.value && ["month","undated","all"].includes(option.value)}
                   onClick={() => setView(option.value)}>
                   {option.value==="attention" ? "Активные" : option.label}{option.value==="estimates" && view==="estimates" && payload && !loading && !error ? " · "+payload.meta.estimates : null}
                 </button>
@@ -908,35 +909,39 @@ export default function WorkQueuePage() {
               </div>
             ) : null}
 
-            <div className="work-filters" hidden={!filtersOpen}>
-              <FilterSelect<typeof kind> label="Тип работы" caption="Тип" value={kind} onChange={setKind} options={[
-                { value: "all", label: "Вся работа" },
-                { value: "project", label: "Проекты" },
-                { value: "order", label: "Заявки" },
-                { value: "estimate", label: "Расчёты" },
-              ]} />
-              <FilterSelect<typeof phase> className="work-stageFilter" label="Этап" caption="Этап" value={phase} onChange={setPhase} options={[
-                { value: "all", label: "Все этапы" },
-                ...(Object.keys(PHASE_LABEL) as Phase[]).map((value) => ({ value, label: PHASE_LABEL[value] })),
-              ]} />
-              <FilterSelect<SortMode> className="work-sortFilter" label="Сортировка" caption="Сортировка" value={sort} onChange={setSort} options={[
-                { value: "priority", label: view === "archive" ? "Сначала новые" : "По этапу и дате" },
-                { value: "date", label: "По дате события" },
-                { value: "updated", label: "По последнему изменению" },
-                { value: "amount", label: "По сумме" },
-              ]} />
-              <button type="button" className="work-saveView" onClick={saveCurrentView} aria-label="Сохранить текущий вид" title="Сохранить текущий вид">
-                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                  <path d="M5.5 3.5h9v13L10 13.8l-4.5 2.7v-13Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-                </svg>
-              </button>
-              {(view === "all" || view === "month" || view === "warehouse" || view === "archive") ? (
-                <div className="work-dateFilters">
-                  <label className="ui-search-field"><span>С</span><input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
-                  <label className="ui-search-field"><span>По</span><input type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
-                </div>
-              ) : null}
-            </div>
+            <Sheet title="Фильтры очереди" open={filtersOpen} onClose={() => setFiltersOpen(false)} done="Готово">
+              <div className="work-filters">
+                <FilterSelect<typeof view> label="Вид очереди" caption="Вид очереди" value={view} options={VIEW_OPTIONS} onChange={setView} />
+                <FilterSelect<typeof kind> label="Тип работы" caption="Тип" value={kind} onChange={setKind} options={[
+                  { value: "all", label: "Вся работа" },
+                  { value: "project", label: "Проекты" },
+                  { value: "order", label: "Заявки" },
+                  { value: "estimate", label: "Расчёты" },
+                ]} />
+                <FilterSelect<typeof phase> className="work-stageFilter" label="Этап" caption="Этап" value={phase} onChange={setPhase} options={[
+                  { value: "all", label: "Все этапы" },
+                  ...(Object.keys(PHASE_LABEL) as Phase[]).map((value) => ({ value, label: PHASE_LABEL[value] })),
+                ]} />
+                <FilterSelect<SortMode> className="work-sortFilter" label="Сортировка" caption="Сортировка" value={sort} onChange={setSort} options={[
+                  { value: "priority", label: view === "archive" ? "Сначала новые" : "По этапу и дате" },
+                  { value: "date", label: "По дате события" },
+                  { value: "updated", label: "По последнему изменению" },
+                  { value: "amount", label: "По сумме" },
+                ]} />
+                <button type="button" className="work-saveView" onClick={saveCurrentView} aria-label="Сохранить текущий вид" title="Сохранить текущий вид">
+                  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path d="M5.5 3.5h9v13L10 13.8l-4.5 2.7v-13Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+                  </svg>
+                  Сохранить вид
+                </button>
+                {(view === "all" || view === "month" || view === "warehouse" || view === "archive") ? (
+                  <div className="work-dateFilters">
+                    <label className="ui-search-field"><span>С</span><input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
+                    <label className="ui-search-field"><span>По</span><input type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
+                  </div>
+                ) : null}
+              </div>
+            </Sheet>
             {view === "archive" ? (
               <div className="work-archiveOptions">
                 <div>
@@ -1129,6 +1134,7 @@ export default function WorkQueuePage() {
                       className="work-card__reveal"
                       inert={!isExpanded} aria-hidden={!isExpanded}
                     >
+                      <div className="work-card__clip">
                       <div className="work-card__revealInner">
                         {item.kind === "STANDALONE_ORDER" && item.orders[0] ? (
                           <div className="work-orderPreview">
@@ -1278,6 +1284,7 @@ export default function WorkQueuePage() {
                             {item.kind === "STANDALONE_ESTIMATE" ? "Открыть смету" : "Открыть полную карточку"}
                           </Link>
                         </div>
+                      </div>
                       </div>
                     </div>
                     {view === "archive" && (item.kind === "PROJECT" || item.kind === "STANDALONE_ORDER") ? <ArchiveControls kind={item.kind === "PROJECT" ? "project" : "order"} id={item.id} /> : null}

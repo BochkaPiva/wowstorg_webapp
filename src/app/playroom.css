@@ -48,11 +48,19 @@ body .app-sidebar,body .app-drawer__panel{padding:24px 14px;background:white;col
 .pr-nav{display:grid;gap:3px}
 .pr-nav a{display:flex;align-items:center;gap:10px;padding:10px 13px;color:#695f7d;font-size:14px;min-height:45px;border-radius:13px}
 .pr-nav svg,.pr-tile svg{flex:none}
-.pr-nav a:hover,.app-sidebar__footer button:hover{background:#f5f1fc;color:#452875}
-.pr-nav a[aria-current]{background:#e9dff9;font-weight:650;color:#5936a7}
-body .app-sidebar__footer{margin-top:auto;border-color:var(--wow-line);color:#716b82;padding:18px 8px 0;gap:12px}
-body .app-sidebar__footer :is(span,button){color:inherit}
-body .app-sidebar__footer button{min-height:44px}
+.pr-nav a:hover{background:#f5f1fc;color:#452875}
+.pr-nav a[aria-current]{background:white;box-shadow:0 3px 12px #63439315;font-weight:650;color:#5936a7}
+body .app-sidebar__footer{margin-top:auto;border-color:var(--wow-line);color:#615974;padding:14px 6px 0;gap:10px;font-size:13px}
+body .app-sidebar__footer span{font-weight:550;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+body .app-sidebar__footer button{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;
+  padding:0 12px;border:1px solid #e6deef;border-radius:13px;
+  background:#ffffffc9;color:#534963;font-size:13px;font-weight:650;
+}
+body .app-sidebar__footer button:is(:hover,:focus-visible){background:#f2ecff;border-color:#d6c6fb;color:#562fba}
+body .app-sidebar__footer button:active{background:#e8ddff;scale:.97}
+.app-sidebar .app-sidebar__footer{flex-direction:column;align-items:stretch}
+.app-sidebar .app-sidebar__footer span{text-align:center}
 body .app-topbar{position:sticky;top:0;min-height:calc(70px + var(--top));padding:calc(12px + var(--top)) max(var(--pr-gutter),env(safe-area-inset-right)) 12px max(var(--pr-gutter),env(safe-area-inset-left));background:var(--wow-paper);border:none;backdrop-filter:none;z-index:42}
 .app-shell .app-topbar__actions{gap:7px}
 .pr-avatar,body button[aria-label="Открыть уведомления"]{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid #e8e2f1;background:#ffffff8c;color:#242037}
@@ -75,8 +83,8 @@ body .app-drawer__head .app-iconButton{color:inherit;background:#f4effa;border:0
 .pr-sheet-body>header button{display:grid;place-items:center;border-radius:50%;width:44px;height:44px;background:var(--wow-paper)}
 .pr-sheet-content{overflow:auto;overscroll-behavior:contain;padding:4px 20px calc(22px + var(--safe));display:grid;gap:10px}
 html:has(dialog[open],.app-drawer){overflow:hidden;overscroll-behavior:none}
-body .app-drawer__panel { overflow:hidden; }
-.pr-drawer-scroll { overflow-y:auto; overscroll-behavior:contain; min-height:0; scrollbar-width:thin; }
+body .app-drawer__panel { overflow:hidden; background:linear-gradient(155deg,#f9f6fe,#f4f1f8 70%,#fcf5ee); }
+.pr-drawer-scroll { margin-bottom:12px; overflow-y:auto; overscroll-behavior:contain; min-height:0; scrollbar-width:thin; }
 .app-drawer__head,.app-drawer__panel .app-sidebar__footer,.pr-sheet-body>header { flex:none; }
 .app-drawer__backdrop:active { scale:1; }
 .pr-drawer-scroll .pr-nav a { min-height:48px; }

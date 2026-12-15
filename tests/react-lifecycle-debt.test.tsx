@@ -5,6 +5,7 @@ import { createRoot, hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { CustomerMark } from "@/app/_ui/WorkEntityIcon";
 import { AppShell } from "@/app/_ui/AppShell";
 import { CatalogItemCard } from "@/app/catalog/CatalogItemCard";
 import { CatalogDateField } from "@/app/catalog/CatalogDateField";
@@ -207,6 +208,36 @@ describe("React debt: image and navigation identity", () => {
     expect(query(".mk-placeholder")).toBeTruthy();
     render(card("after"));
     expect(query(".mk-cardPhoto")).toBeTruthy();
+  });
+
+  it("falls back to the entity icon for broken logos and retries a changed URL", () => {
+    render(<CustomerMark logoUrl="/logo-1" kind="PROJECT"/>);
+    act(() => { query("img").dispatchEvent(new Event("error")); });
+    expect(query("svg")).toBeTruthy();
+    render(<CustomerMark logoUrl="/logo-2" kind="PROJECT"/>);
+    expect(query("img").getAttribute("src")).toBe("/logo-2");
+  });
+
+  it("keeps the drawer exit frame until the dialog is hidden, even on repeated closes", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    render(<AppShell title="Работа">Контент</AppShell>);
+    click(query('[aria-label="Открыть меню"]'));
+    const dialog = query(".app-drawer");
+    const panel = query(".app-drawer__panel");
+    const backdrop = query(".app-drawer__backdrop");
+    const cancelledWhileOpen: boolean[] = [];
+    const cancel = () => cancelledWhileOpen.push(dialog.hasAttribute("open"));
+    const fade = { cancel, onfinish: null as (() => void) | null };
+    Object.assign(dialog, { animate: vi.fn() });
+    Object.assign(panel, { animate: vi.fn(() => ({ cancel })) });
+    Object.assign(backdrop, { animate: vi.fn(() => fade) });
+    click(backdrop);
+    click(backdrop);
+    expect(panel.animate).toHaveBeenCalledTimes(1);
+    expect(cancelledWhileOpen).toEqual([]);
+    act(() => { fade.onfinish?.(); });
+    expect(cancelledWhileOpen).toEqual([false, false]);
+    expect(document.querySelector(".app-drawer")).toBeNull();
   });
 
   it("keeps menu scrolling native and dismisses a downward swipe over a link at the top", () => {

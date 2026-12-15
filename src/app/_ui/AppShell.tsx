@@ -1,5 +1,6 @@
 "use client";
 
+import { Garland } from "./Festive";
 import { WinterSwitch } from "./Winter";
 import { Icon, Wordmark } from "./Playroom";
 import { Dock, openDialog, useBasket, useDragDismiss, useExit } from "./Mobile";
@@ -15,6 +16,15 @@ import { sectionBackHref, sectionBackLabel } from "@/lib/section-return";
 
 function Brand({partner}:{partner:boolean}) {
   return <Link href="/home" aria-label={(partner?"Grinvich":"ВАУСТОРГ")+", на главную"}><Wordmark partner={partner}/></Link>;
+}
+
+function AccountFooter({name, logout}: {name: string; logout: () => void}) {
+  return (
+    <div className="app-sidebar__footer">
+      <span title={name}>{name}</span>
+      <button type="button" onClick={logout}><Icon name="logout" size={17}/>Выйти</button>
+    </div>
+  );
 }
 
 function Navigation({ role, onNavigate }: { role: string; onNavigate?: () => void }) {
@@ -145,15 +155,10 @@ export function AppShell({
     if (!navOpen) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const closeBeyondMobile = () => {
-      if (window.innerWidth > 1100) setNavOpen(false);
-    };
-    window.addEventListener("resize", closeBeyondMobile);
     return () => {
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener("resize", closeBeyondMobile);
     };
-  }, [navOpen, dismiss]);
+  }, [navOpen]);
 
   async function logout() {
     try {
@@ -179,10 +184,7 @@ export function AppShell({
       <aside className="app-sidebar" inert={navOpen}>
         <Brand partner={state.user.role==="GREENWICH"}/>
         <Navigation role={state.user.role} />
-        <div className="app-sidebar__footer">
-          <span>{state.user.displayName}</span>
-          <button type="button" onClick={logout}>Выйти</button>
-        </div>
+        <AccountFooter name={state.user.displayName} logout={logout}/>
       </aside>
 
       <div className="app-workspace" inert={navOpen}>
@@ -197,6 +199,7 @@ export function AppShell({
             </button>
           </div>
         </header>
+        {pathname === "/home" && <Garland/>}
 
         <div className="app-content">
           <main className="app-content__main">
@@ -229,10 +232,7 @@ export function AppShell({
               <Navigation role={state.user.role} onNavigate={() => setNavOpen(false)} />
               <WinterSwitch />
             </div>
-            <div className="app-sidebar__footer">
-              <span>{state.user.displayName}</span>
-              <button type="button" onClick={logout}>Выйти</button>
-            </div>
+            <AccountFooter name={state.user.displayName} logout={logout}/>
           </aside>
         </dialog>
       ) : null}

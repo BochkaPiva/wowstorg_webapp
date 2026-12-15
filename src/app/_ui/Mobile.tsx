@@ -19,11 +19,23 @@ function quantity() {
 }
 export function useBasket() { return useSyncExternalStore(subscribe, quantity, () => 0); }
 
+// Cancelling a filled animation before React commits the close can flash
+// the fully open panel for one frame. Release it only after the dialog hides.
+const exitAnimations = new WeakMap<HTMLElement, () => void>();
+
+function releaseExit(node: HTMLElement) {
+  exitAnimations.get(node)?.();
+  exitAnimations.delete(node);
+}
+
 // Older embedded browsers may implement <dialog> without showModal.
 export function openDialog(node: HTMLDialogElement) {
   if (typeof node.showModal === "function") {
     node.showModal();
-    return () => node.close();
+    return () => {
+      node.close();
+      releaseExit(node);
+    };
   }
   node.setAttribute("open", "");
   const onKey = (event: KeyboardEvent) => {
@@ -32,6 +44,7 @@ export function openDialog(node: HTMLDialogElement) {
   window.addEventListener("keydown", onKey);
   return () => {
     node.removeAttribute("open");
+    releaseExit(node);
     window.removeEventListener("keydown", onKey);
   };
 }
@@ -52,17 +65,17 @@ export function useExit(ref: RefObject<HTMLElement | null>, close: () => void) {
       { transform: getComputedStyle(panel).transform },
       { transform: node.querySelector(".cf-editor") ? (window.innerWidth<=820?"translateY(100%)":"translateY(10px)") : window.innerWidth <= 760 ? "translateY(100%)" : "translateX(100%)" },
     ], { duration: 220, easing: "cubic-bezier(.4,0,.8,.6)", fill: "forwards" });
-    const fade = node.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: "forwards" });
+    const backdrop = node.querySelector<HTMLElement>(".app-drawer__backdrop") ?? node;
+    const fade = backdrop.animate([{ opacity: getComputedStyle(backdrop).opacity }, { opacity: 0 }], { duration: 220, fill: "forwards" });
+    exitAnimations.set(node, () => {
+      fade.onfinish = null;
+      delete node.dataset.closing;
+      slide?.cancel();
+      fade.cancel();
+      if (panel) panel.style.transform = "";
+    });
     fade.onfinish = () => {
-      if (ref.current !== node) return;
-      latest.current();
-      // Keep the final frame until React actually hides the dialog.
-      requestAnimationFrame(() => {
-        delete node.dataset.closing;
-        slide?.cancel();
-        fade.cancel();
-        if (panel) panel.style.transform = "";
-      });
+      if (ref.current === node) latest.current();
     };
   }, [ref]);
 }

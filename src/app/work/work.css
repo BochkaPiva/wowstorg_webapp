@@ -494,7 +494,7 @@
 .work-customerMark img {
   width: 100%;
   height: 100%;
-  padding: 13px;
+  padding: 0;
   object-fit: contain;
 }
 
@@ -505,8 +505,8 @@
 }
 
 .work-customerMark svg {
-  width: 48px;
-  height: 48px;
+  width: 58%;
+  height: 58%;
   stroke: currentColor;
   stroke-width: 1.7;
   stroke-linecap: round;
@@ -1736,7 +1736,6 @@
     height: 76px;
     align-self: start;
   }
-  .work-customerMark img { padding: 9px; }
   .work-customerMark b { font-size: 20px; }
   .work-card__state,
   .work-card__numbers { grid-column: 2; text-align: left; }
@@ -1823,7 +1822,7 @@
 .work-page .work-card{background:white;border-radius:22px;border:1px solid var(--wow-line);box-shadow:none}
 .work-page .work-card:before,.work-card:not([data-expanded]) .work-card__progress{display:none}
 .work-page .work-card .work-card__summary{display:grid;grid-template-columns:52px minmax(0,1fr) auto;grid-template-areas:"mark name state" "mark amount amount" "actions actions actions";padding:16px;gap:7px 12px;align-items:center}
-.work-card .work-card__summary .work-customerMark{grid-area:mark;width:52px;height:56px;min-height:0;align-self:start;padding:9px;border-radius:16px;color:#663bd1;background:#eee7fa}
+.work-card .work-card__summary .work-customerMark{grid-area:mark;width:52px;height:56px;min-height:0;align-self:start;grid-template:100% / 100%;padding:0;border-radius:16px;color:#663bd1;background:#eee7fa}
 .work-card .work-card__identity{grid-area:name;padding:0}
 .work-card .work-card__identity strong{font:650 16px/1.22 var(--pr-font);letter-spacing:-.02em;color:var(--wow-ink);overflow-wrap:anywhere;white-space:normal}
 .work-card .work-card__identity .work-card__overline{color:#716b82;text-transform:none;font-weight:450;font-size:12px;letter-spacing:0}

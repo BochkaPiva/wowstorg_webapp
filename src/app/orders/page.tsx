@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import React from "react";
 import { createPortal } from "react-dom";
 import { withDetailReturn } from "@/lib/detail-return";
@@ -11,7 +10,7 @@ import { FilterSelect } from "@/app/_ui/FilterSelect";
 import { ListSkeleton } from "@/app/_ui/Skeleton";
 import { OrderStatusStepper, orderStatusLabelRu } from "@/app/_ui/OrderStatusStepper";
 import { OrderFeedbackEditor, type ServiceFeedback } from "@/app/_ui/OrderServiceFeedback";
-import { WorkEntityIcon } from "@/app/_ui/WorkEntityIcon";
+import { CustomerMark } from "@/app/_ui/WorkEntityIcon";
 
 import { formatRentalPeriodRangeRu, type RentalPartOfDay } from "@/lib/rental-days";
 import "./orders.css";
@@ -473,9 +472,7 @@ export default function OrdersPage() {
         <div className="my-order__main">
           <div className="my-order__identity">
             <div className="my-order__logo" aria-hidden="true">
-              {o.customer.logoUrl ? (
-                <Image src={o.customer.logoUrl} alt="" width={96} height={96} unoptimized />
-              ) : <WorkEntityIcon kind="ORDER" />}
+              <CustomerMark logoUrl={o.customer.logoUrl} kind="ORDER" />
             </div>
             <div className="min-w-0">
               <span className="my-order__overline">

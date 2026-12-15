@@ -1,5 +1,5 @@
 "use client";
-import {Garland, WinterBanner} from "../_ui/Festive";
+import {WinterBanner} from "../_ui/Festive";
 
 import { DayHeader, Week } from "./Week";
 
@@ -722,7 +722,6 @@ export default function HomeDashboardPage() {
   return (
     <AppShell title="Главная">
       <div className="relative space-y-6">
-        <Garland/>
         <div className="relative z-10 space-y-6">
           {isWowstorg ? <div className="cc-page"><DayHeader/><Week/></div> : isGreenwich ? <div className="gv-home">
             <div className="gv-greeting"><h1 className="pr-title">Привет, команда!</h1>

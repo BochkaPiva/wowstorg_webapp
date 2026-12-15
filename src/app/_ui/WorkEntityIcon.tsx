@@ -1,4 +1,16 @@
+"use client";
+
+import Image from "next/image";
+import { useState } from "react";
+
 type WorkEntityIconKind = "ORDER" | "ESTIMATE" | "PROJECT" | "PROPOSAL";
+
+export function CustomerMark({logoUrl, kind}: {logoUrl?: string | null; kind: WorkEntityIconKind}) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  if (!logoUrl || logoUrl === failedUrl) return <WorkEntityIcon kind={kind}/>;
+  // The authenticated logo endpoint needs the current session cookie.
+  return <Image src={logoUrl} alt="" width={96} height={96} unoptimized onError={() => setFailedUrl(logoUrl)}/>;
+}
 
 export function WorkEntityIcon({
   kind,

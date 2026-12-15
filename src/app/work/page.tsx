@@ -16,7 +16,7 @@ import {
   type OrderStatus,
 } from "@/app/_ui/OrderStatusStepper";
 import { WorkQueueSkeleton } from "@/app/_ui/Skeleton";
-import { WorkEntityIcon } from "@/app/_ui/WorkEntityIcon";
+import { CustomerMark } from "@/app/_ui/WorkEntityIcon";
 import { useAuth } from "@/app/providers";
 import { useJsonResource } from "@/lib/use-json-resource";
 import { useLocalStorageText } from "@/lib/use-local-storage-text";
@@ -990,15 +990,10 @@ export default function WorkQueuePage() {
                   >
                     <div className="work-card__summary">
                       <span className="work-customerMark">
-                        {item.customer?.logoUrl ? (
-                          // The authenticated logo endpoint must receive the current session cookie.
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={item.customer.logoUrl} alt="" />
-                        ) : (
-                          <WorkEntityIcon
-                            kind={item.kind === "STANDALONE_ORDER" ? "ORDER" : item.kind === "STANDALONE_ESTIMATE" ? "ESTIMATE" : "PROJECT"}
-                          />
-                        )}
+                        <CustomerMark
+                          logoUrl={item.customer?.logoUrl}
+                          kind={item.kind === "STANDALONE_ORDER" ? "ORDER" : item.kind === "STANDALONE_ESTIMATE" ? "ESTIMATE" : "PROJECT"}
+                        />
                       </span>
                       <span className="work-card__identity">
                         <span className="work-card__overline">{KIND_LABEL[item.kind]} · {item.id.slice(0,6)} · {customerName}</span>

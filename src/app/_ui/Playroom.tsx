@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 const icons = {
+  logout: <path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m5-13 5 5-5 5M8 12h12"/>,
   truck: <><path d="M3 17V5h12v12H9m6-8h4l3 5v3h-2"/><circle cx="7" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></>,
   edit: <path d="m3 17 14-14 4 4L7 21H3ZM14 6l4 4"/>,
 

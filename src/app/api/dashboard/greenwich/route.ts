@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { omskDate } from "@/lib/control-calendar";
 import { reviewYears, yearReview } from "@/lib/year-review";
+import { usableStockUnits } from "@/lib/inventory-stock";
 import { prisma } from "@/server/db";
 import { requireUser } from "@/server/auth/require";
 import { jsonError, jsonOk } from "@/server/http";
@@ -33,17 +34,34 @@ export async function GET(request: Request) {
     if (!parsed.success) return jsonError(400,"За этот год итоги недоступны.");
     const year = parsed.data;
     const review = await getOrSetRuntimeCache(`dash:year:${userId}:${year}`, 60_000, async () => {
-      const orders = await prisma.order.findMany({
-        where: {
-          greenwichUserId:userId, source:"GREENWICH_INTERNAL", status:"CLOSED", parentOrderId:null,
-          startDate:{gte:new Date(Date.UTC(year,0,1)),lt:new Date(Date.UTC(year+1,0,1))},
-        },
-        select:{
-          startDate:true,
-          lines:{select:{itemId:true,issuedQty:true,item:{select:{name:true}}}},
-        },
-      });
-      return yearReview(orders,year);
+      const period = {
+        source:"GREENWICH_INTERNAL", status:"CLOSED", parentOrderId:null,
+        startDate:{gte:new Date(Date.UTC(year,0,1)),lt:new Date(Date.UTC(year+1,0,1))},
+      } as const;
+      const issued = {issuedQty:{gt:0},item:{internalOnly:false}};
+      const [orders,team,catalog] = await Promise.all([
+        prisma.order.findMany({
+          where: {...period,greenwichUserId:userId},
+          select:{
+            startDate:true,
+            lines:{where:issued,select:{itemId:true,issuedQty:true,item:{select:{name:true}}}},
+          },
+        }),
+        // Server-only peer sample. Share only the minimal ID pairs for this year.
+        getOrSetRuntimeCache(`dash:year-team:${year}`, 60_000, () => prisma.order.findMany({
+          where: {...period,greenwichUser:{role:"GREENWICH"}},
+          select:{greenwichUserId:true,lines:{where:issued,select:{itemId:true}}},
+        })),
+        prisma.item.findMany({
+          where:{
+            isActive:true, internalOnly:false, type:{not:"CONSUMABLE"}, total:{gt:0},
+            // Exclude the viewer's previous rentals across all years and supplements.
+            orderLines:{none:{issuedQty:{gt:0},order:{greenwichUserId:userId}}},
+          },
+          select:{id:true,name:true,total:true,inRepair:true,broken:true,missing:true},
+        }),
+      ]);
+      return yearReview(orders,year,{userId,team,candidates:catalog.filter(item=>usableStockUnits(item)>0)});
     });
     return jsonOk(review);
   }

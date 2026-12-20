@@ -148,6 +148,7 @@ function CatalogEntry() {
   const ready = useClientReady();
   const { state } = useAuth();
   const context = {
+    initialItemId: params.get("item"),
     quickParentId: params.get("quickParentId"), projectId: params.get("projectId"),
     projectMode: params.get("projectMode") === "demo" ? "demo" as const : "dated" as const,
     estimateVersionId: params.get("estimateVersionId"), returnTo: params.get("returnTo"),
@@ -156,7 +157,8 @@ function CatalogEntry() {
   return <CatalogContent key={JSON.stringify([state.user.id, state.user.role, context])} {...context} />;
 }
 
-function CatalogContent({ quickParentId, projectId, projectMode, estimateVersionId, returnTo }: {
+function CatalogContent({ quickParentId, projectId, projectMode, estimateVersionId, returnTo, initialItemId }: {
+  initialItemId: string | null;
   quickParentId: string | null; projectId: string | null; projectMode: "dated" | "demo";
   estimateVersionId: string | null; returnTo: string | null;
 }) {
@@ -189,7 +191,8 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
     cartDraft.current = next;
     setCartState(next);
   }, []);
-  const [selectedId, setSelectedId] = React.useState<string | null>(null);
+  const recommendation = isGreenwich && !cartScope && initialItemId && /^[a-zA-Z0-9_-]{1,128}$/.test(initialItemId) ? initialItemId : null;
+  const [selectedId, setSelectedId] = React.useState<string | null>(recommendation);
   const [categoryId, setCategoryId] = React.useState<string | null>(null);
   const [activeTab, setActiveTab] = React.useState<CatalogTab>("positions");
   const [currentPage, setCurrentPage] = React.useState(1);
@@ -263,8 +266,13 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
     (!listing.available || kit.lines.every(l=>available(kitItemsById[l.item.id])>=l.defaultQty)));
   if(listing.sort!=="default")visibleKits.sort((a,b)=>(listing.sort==="price"?kitPrice(a)-kitPrice(b):0)||a.name.localeCompare(b.name,"ru"));
 
+  // A suggested item may be outside the first page. Resolve it with the same date and role checks.
+  const suggested = useItems(recommendation && selectedId === recommendation
+    ? itemsUrl(new URLSearchParams({ ids: recommendation }), false, dates)
+    : null, read);
   const itemLookup = React.useMemo(() => {
     const map = new Map<string, CatalogItem>();
+    for (const item of suggested.data?.items ?? []) map.set(item.id, item);
     for (const item of items) map.set(item.id, item);
     for (const item of Object.values(kitItemsById)) {
       if (!map.has(item.id)) map.set(item.id, item);
@@ -273,7 +281,7 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
       if (!map.has(item.id)) map.set(item.id, item);
     }
     return map;
-  }, [cartItemsById, items, kitItemsById]);
+  }, [cartItemsById, items, kitItemsById, suggested.data]);
 
   const showAddedFeedback = React.useCallback((label: string, itemId?: string) => {
     if (cartFeedbackTimerRef.current !== null) {

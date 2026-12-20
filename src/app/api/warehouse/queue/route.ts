@@ -98,6 +98,8 @@ export async function GET(req: Request) {
     q && q.length > 0
       ? {
           OR: [
+            { eventName: { contains: q, mode: "insensitive" } },
+            { project: { title: { contains: q, mode: "insensitive" } } },
             { customer: { name: { contains: q, mode: "insensitive" } } },
             { greenwichUser: { displayName: { contains: q, mode: "insensitive" } } },
             { id: { contains: q, mode: "insensitive" } },
@@ -125,6 +127,7 @@ export async function GET(req: Request) {
     select: {
       id: true,
       status: true,
+      eventName: true,
       source: true,
       readyByDate: true,
       startDate: true,
@@ -201,6 +204,7 @@ export async function GET(req: Request) {
       createdAt: o.createdAt.toISOString(),
       warehouseInternalNote: o.warehouseInternalNote ?? null,
       project: o.project,
+      eventName: o.eventName,
       customer: o.customer,
       greenwichUser: o.greenwichUser
         ? {

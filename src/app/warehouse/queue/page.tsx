@@ -28,6 +28,7 @@ type QueueLine = {
 };
 
 type QueueOrder = {
+  eventName?: string|null;
   id: string;
   parentOrderId?: string | null;
   status: string;
@@ -323,8 +324,8 @@ function WarehouseQueueContent() {
             aria-controls={`queue-preview-${order.id}`}
           >
             <span className="queue-order__identity">
-              <strong>{order.customer.name}</strong>
-              <span>{sourceLabel}{order.project ? ` · ${order.project.title}` : ""}</span>
+              <strong>{order.eventName?.trim() || order.project?.title || order.customer.name}</strong>
+              <span>{[sourceLabel,(order.eventName?.trim() || order.project) && order.customer.name,order.eventName?.trim() && order.project?.title].filter(Boolean).join(" · ")}</span>
             </span>
             <span className="queue-status" data-status={order.status}>{STATUS_LABEL[order.status] ?? order.status}</span>
             <span className="queue-order__date">
@@ -471,7 +472,7 @@ function WarehouseQueueContent() {
             <div className="queue-filters">
               <label className="queue-search ui-search-field">
                 <SearchIcon />
-                <input type="search" value={qInput} onChange={(event) => setQInput(event.target.value)} placeholder="Клиент, сотрудник или ID" aria-label="Поиск заявок" />
+                <input type="search" value={qInput} onChange={(event) => setQInput(event.target.value)} placeholder="Событие, клиент, сотрудник или ID" aria-label="Поиск заявок" />
               </label>
               <FilterSelect value={sort} onChange={setSort} label="Сортировка" options={tab === "archive" ? ARCHIVE_SORT_OPTIONS : ACTIVE_SORT_OPTIONS} />
               <FilterSelect value={source} onChange={setSource} label="Источник" options={SOURCE_OPTIONS} />

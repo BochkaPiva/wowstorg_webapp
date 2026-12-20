@@ -26,6 +26,7 @@ import Image from "next/image";
 import {Icon} from "../_ui/Playroom";
 import {Period} from "../catalog/Period";
 import {useAvailability} from "../catalog/useAvailability";
+import { Sheet } from "../_ui/Mobile";
 import {CartComposition, CheckoutDetails, CheckoutHeader, EditRow, PeoplePicker, PriceSummary, ResponsiveAction, Services, type Service} from "./Flow";
 import "./flow.css";
 import "./cart.css";
@@ -954,6 +955,7 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
   }
   const catalogHref = catalogParams.size ? `/catalog?${catalogParams}` : "/catalog";
 
+  const [removal,setRemoval] = React.useState<{id:string;name:string}|"all"|null>(null);
   const [details,setDetails] = React.useState(()=> window.location.hash === "#checkout");
   const sending = React.useRef(false);
   const alertRef = React.useRef<HTMLDivElement>(null);
@@ -1038,7 +1040,7 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
                 localStorage.setItem("catalog_rentalEndPart",n.rentalEndPartOfDay);
               }}/>}
             {!details ? <>
-              <CartComposition count={lines.length} clear={()=>{if(window.confirm("Очистить корзину?")){clearCart(cartScope);setCart([]);}}}>
+              <CartComposition count={lines.length} clear={()=>setRemoval("all")}>
                 {lines.map(({item,line})=>{
                   const price=getDisplayPrice(item);
                   const maxAvail=maxQtyForItem(item.id)??0;
@@ -1093,7 +1095,7 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
                         </button>
                       </div>
                       <button className="cf-remove" aria-label={"Удалить "+item.name}
-                        onClick={()=>{if(window.confirm("Удалить «"+item.name+"» из корзины?"))remove(item.id)}}>
+                        onClick={()=>setRemoval({id:item.id,name:item.name})}>
                         <Icon name="trash" size={18}/></button>
                     </div>
                   </li>;
@@ -1212,6 +1214,16 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
           );
         })() : null}
       </section>
+      {removal && <Sheet title={removal==="all"?"Очистить корзину?":"Убрать из корзины?"} onClose={()=>setRemoval(null)}>
+        <div className="grid gap-4">
+          <p className="wrap-anywhere">{removal==="all"?"Будут удалены все позиции из этой подборки.":removal.name}</p>
+          <button type="button" className="min-h-12 rounded-2xl bg-rose-700 font-semibold text-white" onClick={()=>{
+            if(removal==="all"){clearCart(cartScope);setCart([])}else remove(removal.id);
+            setRemoval(null);
+          }}>{removal==="all"?"Очистить корзину":"Удалить позицию"}</button>
+          <button type="button" className="min-h-11" onClick={()=>setRemoval(null)}>Оставить</button>
+        </div>
+      </Sheet>}
     </AppShell>
   );
 }

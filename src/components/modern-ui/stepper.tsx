@@ -55,6 +55,25 @@ export function Stepper({
   const current = Math.min(Math.max(1, activeStep), total);
   const currentIdx = current - 1;
 
+  const viewport = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    const box = viewport.current;
+    const step = box?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (!box || !step) return;
+    // Pan only the strip. scrollIntoView would also move the page or enclosing dialog.
+    const center = () => {
+      if (box.clientWidth === 0 || box.scrollWidth <= box.clientWidth) return;
+      const origin = box.getBoundingClientRect();
+      const mark = step.getBoundingClientRect();
+      box.scrollLeft += mark.left - origin.left + (mark.width - box.clientWidth) / 2;
+    };
+    center();
+    if (typeof ResizeObserver === "undefined") return;
+    const resize = new ResizeObserver(center);
+    resize.observe(box);
+    return () => resize.disconnect();
+  }, [currentIdx, total, density, windowSize]);
+
   const safeWindow = Math.max(3, Math.min(8, windowSize));
   const half = Math.floor(safeWindow / 2);
   const wanted = new Set<number>([0, total - 1]);
@@ -79,6 +98,7 @@ export function Stepper({
 
   return (
     <div
+      ref={viewport}
       className={["w-full overflow-x-auto pb-1", className ?? ""].join(" ")}
       data-density={density}
     >

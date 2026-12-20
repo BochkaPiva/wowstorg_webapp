@@ -86,22 +86,65 @@
 @media (max-width: 700px) { .progress :global(.order-progress__summary) { flex-direction: column; gap: 6px; } }
 
 /* A single working surface: actions first, details in the main column, calculation alongside. */
-.editWorkspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 350px); align-items: start; gap: 24px; }
-.editContent { min-width: 0; background: #fff; border: 1px solid #e6e2e8; border-radius: 14px; overflow: clip; }
-.editNavigation { position: sticky; top: 72px; z-index: 5; display: flex; gap: 4px; overflow-x: auto; padding: 10px 16px; border-bottom: 1px solid #e8e4ea; background: rgba(255,255,255,.97); }
-.editNavigation a { flex: none; display: block; padding: 9px 12px; border-radius: 7px; color: #514958; font-size: 13px; font-weight: 650; text-decoration: none; }
-.editNavigation a:hover, .editNavigation a:focus-visible { background: #f3edfa; color: #6322b6; }
-.editSection { scroll-margin-top: 140px; border-bottom: 1px solid #eae7eb; }
-.editSection:last-child { border-bottom: 0; }
+.editWorkspace {display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,330px);align-items:start;gap:16px;scroll-margin-top:84px;min-width:0}
+.editContent,.editSummary {min-width:0;border:1px solid var(--wow-line);background:white;border-radius:22px}
+.editContent{container-type:inline-size}
+.editSection[hidden],.editWorkspace[data-summary=true] .editContent{display:none}
+.editWorkspace[data-summary=true] .editAside{grid-column:1/-1;width:min(100%,700px);justify-self:center;position:static}
+.editNavigation,.editBar{grid-column:1/-1;position:sticky;z-index:6;display:flex;align-items:center;padding:6px;gap:4px;background:#f2eef9;border:1px solid var(--wow-line);border-radius:18px}
+.editNavigation{top:70px}
+.editNavigation button,.editBar button{flex:1;min-height:44px;border-radius:13px;font-weight:650;font-size:14px;color:#655c78}
+.editNavigation button[aria-pressed=true]{background:white;color:#5732b6;box-shadow:0 2px 6px #2a104611}
+.editBar{bottom:calc(var(--dock,0px) + 8px + var(--safe,0px));background:#fff;box-shadow:0 5px 24px #29105012;display:grid;grid-template-columns:auto 1fr auto;padding:8px 12px;gap:14px}
+.editBar button{padding:4px 12px}
+.editBar .review{text-align:right;color:#28213c;justify-self:end;font-variant-numeric:tabular-nums}
+.review small{color:#655c78;display:block;font-size:11px}
+.editBar .commit{background:#633cca;color:white;padding-inline:22px}
+.editBar .commit:enabled:hover{background:#502baa}
+.editBar [role=alert]{grid-column:1/-1;font-size:14px;color:#a52642;max-height:22dvh;overflow:auto}
+.totalHead{background:#eee8fc;color:#522fa2;padding:20px;font-size:14px;font-weight:650}
+.lineGrid{display:grid;align-items:end;grid-template-columns:minmax(0,1fr) 140px minmax(135px,auto) 40px;gap:10px}
+.lineGrid>div:first-child{grid-column:1/4}
+.lineGrid>button{grid-area:1/4;align-self:center}
+.lineGrid>div:nth-child(2){grid-column:1/2;justify-self:start}
+.lineGrid>div:nth-child(3){grid-column:2/3}
+.lineGrid>label{grid-column:3/5}
+.lineGrid>div:nth-child(2)>div:last-child{min-height:44px;border-radius:12px}
+.lineGrid>div:nth-child(2) input{font-size:16px;max-width:52px}
+.lineComment{font-size:13px;color:#613fb5;margin-top:6px}
+.lineComment summary{cursor:pointer;width:fit-content;padding:7px 0;font-weight:550}
+.editWorkspace :is(input:not([type=checkbox],[type=radio]),textarea,select){border-radius:12px;min-width:0}
+.editWorkspace :is(input:not([type=checkbox],[type=radio]),select){min-height:42px}
+@container(max-width:585px){
+.lineGrid{grid-template-columns:minmax(118px,1fr) minmax(0,1fr) 40px;gap:9px 4px}
+.lineGrid>div:first-child{grid-column:1/3}
+.lineGrid>button{grid-area:1/3}
+.lineGrid>div:nth-child(3){grid-area:3/1/4/4;display:flex;align-items:center;gap:10px}
+.lineGrid>div:nth-child(3)>div{background:transparent;height:auto;padding:0;text-transform:none;letter-spacing:0;font-size:12px;margin:0}
+.lineGrid>label{grid-area:2/2/3/4;text-align:right}
+.lineGrid>label input{max-width:100%}
+.lineGrid>div:nth-child(2) button{padding-inline:9px}
+.editSection article{padding-inline:12px}
+}
+@media(max-width:760px){
+.editWorkspace{scroll-margin-top:72px}
+.editNavigation{padding:4px;gap:0;top:62px}
+.editNavigation button{font-size:12px;padding:0 5px;flex:auto}
+.editBar{gap:4px;padding:6px;bottom:calc(var(--dock,0px) + 5px)}
+.editBar button,.editBar .commit{font-size:12px;padding:6px;line-height:1.2}
+.editBar .review{justify-self:center;text-align:center}
+.editBar .commit{max-width:135px}
+.editWorkspace :is(input,textarea,select){font-size:16px}
+}
 .editSectionHeader { padding: 22px 20px 14px; }
 .editSectionHeader h2 { margin: 0; font-size: 17px; font-weight: 750; }
 .editNotice { padding: 16px 20px; color: #5a367a; background: #f7f2fc; font-size: 13px; font-weight: 650; }
-.editAside { position: sticky; top: 88px; scroll-margin-top: 100px; }
-.editSummary { overflow: hidden; border: 1px solid #e6e2e8; border-radius: 14px; background: white; }
+.editAside {min-width:0;position:sticky;top:142px;scroll-margin-top:140px}
+.editSummary{overflow:hidden}
 .contentSection { overflow: hidden; border: 1px solid #e6e2e8; border-radius: 12px; background: #fff; }
 .contentHeader { padding: 19px 20px; border-bottom: 1px solid #eae7eb; }
 .stageActions { position: relative; bottom: auto; z-index: 1; padding: 12px 16px; border: 1px solid #e6e2e8; border-radius: 12px; box-shadow: none; }
-@media (max-width: 1100px) { .editWorkspace { grid-template-columns: 1fr; } .editAside { position: static; } }
+@media (max-width: 1100px) { .editWorkspace { grid-template-columns: 1fr; } .editAside { position: static; } .editWorkspace[data-summary=false] .editAside{display:none} }
 @media (max-width: 700px) { .editWorkspace { gap: 14px; } .editNavigation { top: 64px; } .editSectionHeader { padding: 18px 16px 12px; } }
 
 .editingHero { padding: 18px 24px; }
@@ -270,4 +313,28 @@
 .workspaceHeader .headerFacts dd{font-size:14px}
 .workspaceHeader .headerActions :is(a,button){min-height:44px;border-radius:14px}
 .editSection,.editAside{border-color:var(--wow-line);border-radius:22px}
-@media(max-width:760px){.workspaceHeader .headerIdentity{padding:17px}.workspaceHeader .headerInformation{padding:16px}.workspaceHeader .headerActions{display:flex;flex-wrap:wrap}.workspaceHeader .headerActions>*{flex:auto}.editAside{bottom:calc(var(--dock) + 10px)}}
+@media(max-width:760px){.workspaceHeader .headerIdentity{padding:17px}.workspaceHeader .headerInformation{padding:16px}.workspaceHeader .headerActions{display:flex;flex-wrap:wrap}.workspaceHeader .headerActions>*{flex:auto}}
+
+.returnForm{font-size:14px;line-height:1.45;color:#675e7a;min-width:0}
+.returnForm summary{font-weight:650;color:#6035bd;cursor:pointer;padding:14px 0}
+.returnForm details p{margin:6px 0}
+.returnLine{padding:16px 0;border-top:1px solid var(--wow-line)}
+.returnLine select,.returnLine input{border-radius:12px;max-width:100%;font-size:16px;min-height:44px}
+.returnLine select{flex:1;min-width:120px}
+.returnFooter{position:sticky;bottom:calc(-22px - var(--safe));padding:12px 0 calc(12px + var(--safe));background:#fff;border-top:1px solid var(--wow-line)}
+.returnFooter button{width:100%;padding:14px;background:#633cca;color:white;border-radius:14px;font-weight:650}
+.returnFooter p{color:#a02240;padding-bottom:8px}
+
+.dates{min-width:0;display:grid;gap:12px;font-size:14px}
+.dates fieldset{display:grid;gap:20px;min-width:0;margin-bottom:6px}
+.dates label{display:grid;gap:6px;font-weight:650;color:#4b4260}
+.dates input{width:100%;min-width:0;appearance:none;min-height:49px;border:1px solid #ded6ec;background:#fff;border-radius:14px;padding:10px 12px;font-size:16px}
+.dates [role=group]{display:flex;background:#f3f0fa;padding:4px;border-radius:14px;gap:4px;margin-top:7px}
+.dates button{min-height:44px;font-weight:600}
+.dates [role=group] button{flex:1;color:#726887;border-radius:11px}
+.dates [aria-pressed=true]{background:white;box-shadow:0 2px 6px #3113630d;color:#5f38c0!important}
+.dates p{color:#6a607e;line-height:1.5}
+.dates [role=status]{color:#206951}
+.dates section,.dates [role=alert]{padding:14px 16px;background:#fff0ed;color:#912c3d;border-radius:14px;overflow-wrap:anywhere}
+.dates section p{margin-top:10px}
+.dates section~button:first-of-type{background:#ab2944}

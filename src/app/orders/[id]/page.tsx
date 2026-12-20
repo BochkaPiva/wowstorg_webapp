@@ -1,4 +1,6 @@
 "use client";
+import { OrderDecision } from "../OrderDecision";
+import { Sheet } from "@/app/_ui/Mobile";
 
 import React from "react";
 import { createPortal } from "react-dom";
@@ -1041,10 +1043,15 @@ export default function OrderDetailsPage() {
   const [busy, setBusy] = React.useState(false);
   const [dateDialogOpen, setDateDialogOpen] = React.useState(false);
   const [mobileActionsOpen, setMobileActionsOpen] = React.useState(false);
-  const orderEditSaveRef = React.useRef<HTMLButtonElement | null>(null);
-  const [showFloatingOrderSave, setShowFloatingOrderSave] = React.useState(false);
+  const [editPart,setEditPart] = React.useState<"details"|"items"|"services"|"total">("items");
+  const editPanel = React.useRef<HTMLDivElement>(null);
+  const openPart = (part: typeof editPart) => {
+    setEditPart(part);
+    requestAnimationFrame(()=>editPanel.current?.scrollIntoView?.({block:"start"}));
+  };
 
   type ReturnLineDraft = { comment: string; rows: SplitRowRaw[] };
+  const [cancelOpen,setCancelOpen] = React.useState(false);
   const [declareOpen, setDeclareOpen] = React.useState(false);
   const [declareDraft, setDeclareDraft] = React.useState<Record<string, ReturnLineDraft>>({});
   const [checkInDraft, setCheckInDraft] = React.useState<Record<string, ReturnLineDraft>>({});
@@ -1294,26 +1301,7 @@ export default function OrderDetailsPage() {
     setInternalNoteDraft(order.warehouseInternalNote ?? "");
   }, [order, isWarehouse]);
 
-  React.useEffect(() => {
-    if (!isEditing || typeof IntersectionObserver === "undefined") {
-      setShowFloatingOrderSave(false);
-      return;
-    }
 
-    const saveButton = orderEditSaveRef.current;
-    if (!saveButton) {
-      setShowFloatingOrderSave(false);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => setShowFloatingOrderSave(!entry.isIntersecting),
-      { threshold: 0.1 },
-    );
-
-    observer.observe(saveButton);
-    return () => observer.disconnect();
-  }, [isEditing]);
 
   React.useEffect(() => {
     if (!order) return;
@@ -1369,6 +1357,7 @@ export default function OrderDetailsPage() {
         if (isWarehouse) router.push("/warehouse/queue");
         else if (isGreenwich) router.push("/orders");
       }
+      return true;
     } catch {
       setActionError("Ошибка сети или ответа сервера");
     } finally {
@@ -1408,7 +1397,7 @@ export default function OrderDetailsPage() {
           splits: rows.map((r) => ({ condition: r.condition, qty: r.qty })),
         };
       });
-    await doAction("POST", `/api/orders/${orderId}/return-declared`, { lines });
+    if (await doAction("POST", `/api/orders/${orderId}/return-declared`, { lines })) setDeclareOpen(false);
   }
 
   async function submitCheckIn(payload: Record<string, ReturnLineDraft>) {
@@ -1483,6 +1472,7 @@ export default function OrderDetailsPage() {
     setEditGreenwichDiscountRequestComment(order.greenwichDiscountRequestComment ?? "");
     setDiscountRequestOpen(order.greenwichRequestedDiscountType !== "NONE");
     setIsEditing(true);
+    openPart(canEditOrderServicesOnly ? "services" : "items");
     setActionError(null);
     if (canEditOrderServicesOnly) {
       setCatalogItems([]);
@@ -1514,6 +1504,7 @@ export default function OrderDetailsPage() {
   function openDiscountRequestEditor() {
     if (!order) return;
     startEditing();
+    openPart("total");
     setDiscountRequestOpen(true);
     if (order.greenwichRequestedDiscountType === "NONE") {
       setEditGreenwichRequestedDiscountType("PERCENT");
@@ -1523,6 +1514,7 @@ export default function OrderDetailsPage() {
   function applyRequestedDiscount() {
     if (!order || order.greenwichRequestedDiscountType === "NONE") return;
     startEditing();
+    openPart("total");
     setEditRentalDiscountType(order.greenwichRequestedDiscountType);
     setEditRentalDiscountPercent(
       order.greenwichRequestedDiscountType === "PERCENT"
@@ -1571,6 +1563,7 @@ export default function OrderDetailsPage() {
         (expense.comment.trim().length > 0 || expense.cost !== ""),
     );
     if (incompleteHiddenExpense) {
+      openPart("services");
       setActionError("Укажите название для каждой скрытой траты.");
       return;
     }
@@ -1647,6 +1640,7 @@ export default function OrderDetailsPage() {
       return;
     }
     if (editLines.length === 0) {
+      openPart("items");
       setActionError("Должна быть хотя бы одна позиция.");
       return;
     }
@@ -1655,6 +1649,7 @@ export default function OrderDetailsPage() {
       return l.requestedQty === "" || Number.isNaN(n) || n < 1;
     });
     if (invalidQty) {
+      openPart("items");
       setActionError("Укажите количество (не менее 1) для каждой позиции.");
       return;
     }
@@ -1663,6 +1658,7 @@ export default function OrderDetailsPage() {
       return value === "" || value == null || !Number.isFinite(Number(value)) || Number(value) < 0;
     });
     if (invalidLinePrice) {
+      openPart("items");
       setActionError("Укажите стоимость для каждой позиции.");
       return;
     }
@@ -1671,7 +1667,8 @@ export default function OrderDetailsPage() {
     for (const row of editLines) {
       const max = catalogItemsById.get(row.itemId)?.availableForDates;
       if (max != null && Number(row.requestedQty) > max) {
-        setActionError(`«${row.itemName}»: доступно ${max} шт. на выбранные даты`);
+        openPart("items");
+      setActionError(`«${row.itemName}»: доступно ${max} шт. на выбранные даты`);
         return;
       }
     }
@@ -1682,6 +1679,7 @@ export default function OrderDetailsPage() {
       rentalSubtotal: editPricing?.rentalBeforeDiscount ?? 0,
     });
     if (discountError) {
+      openPart("total");
       setActionError(discountError);
       return;
     }
@@ -1690,6 +1688,7 @@ export default function OrderDetailsPage() {
       editGreenwichRequestedDiscountType !== "NONE" &&
       !editGreenwichDiscountRequestComment.trim()
     ) {
+      openPart("total");
       setActionError("Добавьте короткое обоснование скидки.");
       return;
     }
@@ -2010,7 +2009,7 @@ export default function OrderDetailsPage() {
               <div><dt>Период аренды</dt><dd>{fmtDateRentPart(order.startDate, order.rentalStartPartOfDay ?? "MORNING")} — {fmtDateRentPart(order.endDate, order.rentalEndPartOfDay ?? "MORNING")} · {formatRentalDays((isEditing ? editPricing : orderPricing)?.days ?? 0)}</dd></div>
             </dl>
             <div className={orderLayout.headerActions}>
-              {isEditing && canChangeOrderDates ? <button type="button" onClick={() => setDateDialogOpen(true)} className={orderSecondaryButtonClass}>Изменить даты</button> : null}
+              {!isEditing && canChangeOrderDates ? <button type="button" onClick={() => setDateDialogOpen(true)} className={orderSecondaryButtonClass}>Изменить даты</button> : null}
               {(canEditOrder || canEditOrderServicesOnly) && !isEditing ? <button type="button" onClick={startEditing} className={orderPrimaryButtonClass}>{canEditOrderServicesOnly ? "Изменить услуги" : "Редактировать заявку"}</button> : null}
               <OrderDocumentMenu orderId={order.id} estimateAvailable={Boolean(order.estimateFileKey)} isGreenwich={Boolean(isGreenwich)} showInternalEstimate={Boolean(isWarehouse)} />
             </div>
@@ -2094,7 +2093,7 @@ export default function OrderDetailsPage() {
             </button>
           )}
           {isWarehouse && order.status === "RETURN_DECLARED" ? null : null}
-          {/* Доп.-заявка: тоже нужна отправка на приёмку; «Быстрая доп.-выдача» только с основной выданной заявки */}
+          {/* Доп.-заявка: тоже нужна отправка на приёмку; «Добавить реквизит» только с основной выданной заявки */}
           {isGreenwich && order.status === "ISSUED" && order.greenwichUserId === user?.id && !order.parentOrderId && (
             <button
               type="button"
@@ -2102,7 +2101,7 @@ export default function OrderDetailsPage() {
               onClick={() => router.push(`/catalog?quickParentId=${orderId}`)}
               className={orderPrimaryButtonClass}
             >
-              {busy ? "…" : "Быстрая доп.-выдача"}
+              {busy ? "…" : "Добавить реквизит"}
             </button>
           )}
           {isGreenwich && order.status === "ISSUED" && order.greenwichUserId === user?.id && (
@@ -2116,18 +2115,19 @@ export default function OrderDetailsPage() {
                 }}
                 className={orderWarningButtonClass}
               >
-                {busy ? "…" : "Все в норме → на приёмку"}
+                {busy ? "…" : "Вернуть всё в норме"}
               </button>
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => {
+                  setActionError(null);
                   setDeclareDraft(buildDraftFromPhase("DECLARED"));
                   setDeclareOpen(true);
                 }}
                 className={orderSecondaryButtonClass}
               >
-                По позициям…
+                Указать состояние по позициям
               </button>
             </>
           )}
@@ -2138,7 +2138,7 @@ export default function OrderDetailsPage() {
               onClick={() => router.push(`/catalog?quickParentId=${orderId}`)}
               className={orderPrimaryButtonClass}
             >
-              {busy ? "…" : "Быстрая доп.-выдача"}
+              {busy ? "…" : "Добавить реквизит"}
             </button>
           )}
           {isWarehouse && order.status === "ISSUED" && !order.greenwichUserId && (
@@ -2166,18 +2166,7 @@ export default function OrderDetailsPage() {
             <button
               type="button"
               disabled={busy}
-              onClick={() => {
-                const highRisk = ["PICKING", "ISSUED", "RETURN_DECLARED"].includes(order.status);
-                const message = highRisk
-                  ? "Отменить заявку после передачи в складской контур? Резерв будет освобождён, но заявка и вся история сохранятся в архиве."
-                  : "Отменить заявку? Она попадёт в архив без удаления данных.";
-                if (!confirm(message)) return;
-                doAction(
-                  "POST",
-                  `/api/orders/${orderId}/cancel`,
-                  highRisk ? { confirmInventoryRelease: true } : {},
-                );
-              }}
+              onClick={() => {setActionError(null);setCancelOpen(true)}}
               className={orderDangerButtonClass}
             >
               {busy ? "…" : "Отменить заявку"}
@@ -2187,6 +2176,14 @@ export default function OrderDetailsPage() {
         ) : null}
         </header>
 
+        {cancelOpen && canCancel && <OrderDecision name={order.eventName || order.customer.name}
+          period={fmtDateRentPart(order.startDate, order.rentalStartPartOfDay ?? "MORNING")+" — "+fmtDateRentPart(order.endDate, order.rentalEndPartOfDay ?? "MORNING")}
+          cancel release={["PICKING","ISSUED","RETURN_DECLARED"].includes(order.status)} busy={busy} error={actionError}
+          onClose={()=>{setCancelOpen(false);setActionError(null)}}
+          onConfirm={async()=>{
+            const highRisk = ["PICKING","ISSUED","RETURN_DECLARED"].includes(order.status);
+            if(await doAction("POST",`/api/orders/${orderId}/cancel`,highRisk ? { confirmInventoryRelease:true } : {})) setCancelOpen(false);
+          }}/>}
         <OrderDateChangeDialog
           open={dateDialogOpen}
           allowPastDates={isWarehouse}
@@ -2209,7 +2206,7 @@ export default function OrderDetailsPage() {
 
 
 
-        {actionError ? (
+        {actionError && !isEditing && !declareOpen && !cancelOpen ? (
           <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800" role="alert">
             {actionError}
           </div>
@@ -2223,18 +2220,21 @@ export default function OrderDetailsPage() {
         ) : null}
 
         {isEditing ? (
-          <div className={orderLayout.editWorkspace}>
+          <div ref={editPanel} className={orderLayout.editWorkspace} data-summary={editPart==="total"}>
+            <nav className={orderLayout.editNavigation} aria-label="Разделы редактирования">
+              {!isServiceOnlyEdit && <>
+                <button type="button" aria-pressed={editPart==="items"} onClick={()=>openPart("items")}>Реквизит · {editLines.length}</button>
+                <button type="button" aria-pressed={editPart==="details"} onClick={()=>openPart("details")}>Детали</button>
+              </>}
+              <button type="button" aria-pressed={editPart==="services"} onClick={()=>openPart("services")}>Услуги</button>
+              <button type="button" aria-pressed={editPart==="total"} onClick={()=>openPart("total")}>Итог</button>
+            </nav>
             <div className={orderLayout.editContent}>
-              <nav className={orderLayout.editNavigation} aria-label="Разделы редактирования">
-                {!isServiceOnlyEdit ? <><a href="#order-edit-details">Основное</a><a href="#order-edit-items">Реквизит</a></> : null}
-                <a href="#order-edit-services">Услуги и расходы</a>
-                <a href="#order-edit-total">Расчёт и сохранение</a>
-              </nav>
               {!isServiceOnlyEdit ? (
                 <>
-                  <section id="order-edit-details" className={orderLayout.editSection}>
+                  <section hidden={editPart!=="details"} id="order-edit-details" className={orderLayout.editSection}>
                     <div className={orderLayout.editSectionHeader}>
-                      <h2>Основное</h2>
+                      <h2>Детали мероприятия</h2>
                     </div>
                     <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)]">
                       <label className="block">
@@ -2260,7 +2260,7 @@ export default function OrderDetailsPage() {
                     </div>
                   </section>
 
-                  <section id="order-edit-items" className={orderLayout.editSection}>
+                  <section hidden={editPart!=="items"} id="order-edit-items" className={orderLayout.editSection}>
                     <div className={orderLayout.editSectionHeader + " flex flex-wrap items-end justify-between gap-3"}>
                       <div>
                         <h2 className="text-base font-black text-zinc-950">Реквизит</h2>
@@ -2282,7 +2282,7 @@ export default function OrderDetailsPage() {
                           : 1;
                         return (
                           <article key={line.id ?? `new-${idx}`} className="px-4 py-3.5 transition-colors duration-150 hover:bg-zinc-50/70 sm:px-5">
-                            <div className="grid items-end gap-x-4 gap-y-3 xl:grid-cols-[minmax(13rem,1.15fr)_8.5rem_minmax(11rem,0.72fr)_minmax(12rem,0.78fr)_2.5rem]">
+                            <div className={orderLayout.lineGrid}>
                               <div className="self-center">
                                 <ProductIdentity
                                   itemId={line.itemId}
@@ -2300,6 +2300,7 @@ export default function OrderDetailsPage() {
                                   <input
                                     type="text"
                                     inputMode="numeric"
+                                    aria-label={"Количество · " + line.itemName}
                                     value={line.requestedQty === "" ? "" : String(line.requestedQty)}
                                     onChange={(event) => {
                                       const value = event.target.value;
@@ -2345,15 +2346,16 @@ export default function OrderDetailsPage() {
                                 ×
                               </button>
                             </div>
-                            <div className="mt-2 flex min-h-5 items-center justify-end">
+                            <div className="flex items-center justify-end">
                               {discountRatio < 1 ? (
                                 <span className="text-[11px] font-bold text-emerald-700">
                                   После общей скидки: {formatMoney(lineTotal * discountRatio)}
                                 </span>
                               ) : null}
                             </div>
-                            <label className="mt-1 block">
-                              <span className="sr-only">Комментарий к позиции</span>
+                            <details className={orderLayout.lineComment} open={line.lineComment ? true : undefined}>
+                              <summary>{line.lineComment ? "Комментарий" : "Добавить комментарий"}</summary>
+                              <label><span className="sr-only">Комментарий к позиции</span>
                               <input
                                 type="text"
                                 value={line.lineComment}
@@ -2362,6 +2364,7 @@ export default function OrderDetailsPage() {
                                 placeholder={isWarehouse ? "Комментарий склада для Grinvich" : "Комментарий для склада"}
                               />
                             </label>
+                            </details>
                           </article>
                         );
                       })}
@@ -2377,9 +2380,9 @@ export default function OrderDetailsPage() {
                 </>
               ) : null}
 
-              <section id="order-edit-services" className={orderLayout.editSection}>
+              <section hidden={editPart!=="services"} id="order-edit-services" className={orderLayout.editSection}>
                 <div className={orderLayout.editSectionHeader}>
-                  <h2>Услуги и расходы</h2>
+                  <h2>{isWarehouse?"Услуги и расходы":"Дополнительные услуги"}</h2>
                 </div>
                 <div className={orderLayout.editServices}>
                 <ServiceEditRow
@@ -2492,8 +2495,8 @@ export default function OrderDetailsPage() {
 
             <aside id="order-edit-total" className={orderLayout.editAside}>
               <section className={orderLayout.editSummary}>
-                <div className="bg-zinc-950 px-5 py-5 text-white">
-                  <div className="text-[10px] font-black uppercase tracking-[0.18em] text-zinc-400">Итого после изменений</div>
+                <div className={orderLayout.totalHead}>
+                  <div>Итого после изменений</div>
                   <div className="mt-2 whitespace-nowrap text-3xl font-black tracking-[-0.04em] tabular-nums">
                     {formatMoney(editPricing?.grandTotal ?? 0)}
                   </div>
@@ -2668,14 +2671,18 @@ export default function OrderDetailsPage() {
                   </div>
                 ) : null}
 
-                <div className="border-t border-zinc-200 p-4">
-                  <button ref={orderEditSaveRef} type="button" disabled={busy} onClick={saveOrderEdit} className={orderPrimaryButtonClass + " w-full"}>
-                    {busy ? "Сохраняю…" : isServiceOnlyEdit ? "Сохранить услуги" : isGreenwich ? "Запросить изменения" : "Сохранить заявку"}
-                  </button>
-                  <button type="button" disabled={busy} onClick={() => { setIsEditing(false); setActionError(null); }} className="mt-2 w-full rounded-md px-4 py-2.5 text-sm font-semibold text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950">Отмена</button>
-                </div>
               </section>
             </aside>
+            <div className={orderLayout.editBar}>
+              {actionError && <div role="alert">{actionError}</div>}
+              <button type="button" disabled={busy} onClick={()=>{setIsEditing(false);setActionError(null)}}>Отмена</button>
+              <button type="button" className={orderLayout.review} onClick={()=>openPart("total")}>
+                <small>Итого</small>{formatMoney(editPricing?.grandTotal ?? 0)}
+              </button>
+              <button type="button" className={orderLayout.commit} disabled={busy} onClick={saveOrderEdit}>
+                {busy ? "Сохраняю…" : isServiceOnlyEdit ? "Сохранить услуги" : isGreenwich ? "Запросить изменения" : "Сохранить заявку"}
+              </button>
+            </div>
           </div>
         ) : (
           <>
@@ -3092,50 +3099,21 @@ export default function OrderDetailsPage() {
         ) : null}
 
         {/* Greenwich: отправка на приёмку с разбиением */}
-        {declareOpen &&
-          isGreenwich &&
-          order.status === "ISSUED" &&
-          typeof document !== "undefined" &&
-          createPortal(
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/45 p-4 backdrop-blur-sm">
-              <div className="w-full max-w-3xl overflow-hidden rounded-[2rem] border border-white/75 bg-[linear-gradient(135deg,rgba(255,255,255,0.96),rgba(246,241,255,0.88))] shadow-[0_28px_90px_rgba(24,24,27,0.28)]">
-                <div className="flex items-center justify-between gap-3 border-b border-white/70 bg-white/70 px-5 py-4">
-                  <div className="text-sm font-semibold text-zinc-900">Отправить на приёмку</div>
-                  <button
-                    type="button"
-                    onClick={() => setDeclareOpen(false)}
-                    className={orderSecondaryButtonClass + " px-3 py-1.5"}
-                  >
-                    Закрыть
-                  </button>
-                </div>
-                <div className="max-h-[70vh] space-y-4 overflow-auto p-5">
-                  <div className="text-sm text-zinc-600">
-                    Полученное количество фиксировано. Если статус не «Все в норме», укажите количество и при необходимости разбейте остаток на следующий статус.
-                  </div>
-                  <details className="group rounded-[1.5rem] border border-violet-100 bg-violet-50/60">
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-bold text-violet-950">
-                      <span>Что означают статусы?</span>
-                      <span className="rounded-full border border-violet-200 bg-white px-3 py-1 text-xs font-semibold text-violet-700 transition group-open:rotate-180">
-                        ↓
-                      </span>
-                    </summary>
-                    <div className="grid gap-2 border-t border-violet-100 p-3 sm:grid-cols-2">
-                      {CONDITION_LEGEND.map((item) => (
-                        <div key={item.condition} className={`rounded-2xl border p-3 text-sm ${item.className}`}>
-                          <div className="font-bold">{CONDITION_LABEL[item.condition]}</div>
-                          <div className="mt-1 text-xs leading-relaxed opacity-80">{item.description}</div>
-                        </div>
-                      ))}
-                    </div>
-                  </details>
-                  {order.lines.filter((l) => lineIssuedQty(l) > 0).map((l) => {
+        {declareOpen && isGreenwich && order.status === "ISSUED" && (
+          <Sheet title="Возврат реквизита" onClose={()=>setDeclareOpen(false)} beforeClose={()=>!busy}>
+            <div className={orderLayout.returnForm}>
+              <p>Укажите, что нужно почистить, отремонтировать или найти. Остаток отметим как исправный.</p>
+              <details>
+                <summary>Как выбрать состояние</summary>
+                {CONDITION_LEGEND.map(item=><p key={item.condition}><b>{CONDITION_LABEL[item.condition]}.</b> {item.description}</p>)}
+              </details>
+              {order.lines.filter((l) => lineIssuedQty(l) > 0).map((l) => {
                     const total = lineIssuedQty(l);
                     const draft = declareDraft[l.id] ?? { comment: "", rows: [{ condition: "OK", qty: total }] };
                     const rows = normalizeRows(total, draft.rows);
                     const usedAll = rows.map((r) => r.condition);
                     return (
-                      <div key={l.id} className={orderSoftCardClass + " p-4"}>
+                      <div key={l.id} className={orderLayout.returnLine}>
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <ProductIdentity
                             itemId={l.item.id}
@@ -3157,6 +3135,7 @@ export default function OrderDetailsPage() {
                             return (
                               <div key={`${l.id}-${idx}`} className="flex flex-wrap items-center gap-2">
                                 <select
+                                  aria-label={"Состояние · "+l.item.name}
                                   value={r.condition}
                                   onChange={(e) => {
                                     const cond = e.target.value as ReturnSplit["condition"];
@@ -3177,6 +3156,7 @@ export default function OrderDetailsPage() {
                                   <input
                                     type="text"
                                     inputMode="numeric"
+                                    aria-label={"Количество · "+CONDITION_LABEL[r.condition]}
                                     min={0}
                                     max={remaining}
                                     value={draft.rows[idx]?.qty === "" ? "" : String(r.qty)}
@@ -3209,12 +3189,13 @@ export default function OrderDetailsPage() {
                             );
                           })}
                           <div className="pt-2">
-                            <label className="block text-xs font-medium text-zinc-500">Комментарий (видно складу и в архиве)</label>
+                            <label htmlFor={"return-note-"+l.id} className="block text-xs font-medium text-zinc-500">Комментарий для склада</label>
                             <input
+                              id={"return-note-"+l.id}
                               value={draft.comment}
                               onChange={(e) => updateLineDraft("declare", l.id, { ...draft, comment: e.target.value, rows })}
                               className={orderInputClass + " mt-1 w-full"}
-                              placeholder="Комментарий по позиции (опционально)"
+                              placeholder="Необязательно"
                             />
                           </div>
                         </div>
@@ -3222,52 +3203,14 @@ export default function OrderDetailsPage() {
                     );
                   })}
                 </div>
-                <div className="flex flex-wrap justify-end gap-2 border-t border-white/70 bg-white/72 px-5 py-4">
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      void submitReturnDeclared(declareDraft).then(() => setDeclareOpen(false));
-                    }}
-                    className={orderWarningButtonClass}
-                  >
-                    {busy ? "…" : "Отправить на приёмку"}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => setDeclareOpen(false)}
-                    className={orderSecondaryButtonClass}
-                  >
-                    Отмена
-                  </button>
-                </div>
-              </div>
-            </div>,
-            document.body,
-          )}
-
-
-
-        {showFloatingOrderSave && typeof document !== "undefined"
-          ? createPortal(
-              <button
-                type="button"
-                disabled={busy}
-                onClick={saveOrderEdit}
-                className="fixed bottom-[calc(10px+env(safe-area-inset-bottom))] left-3 right-3 z-40 inline-flex items-center justify-center gap-2 rounded-lg border border-yellow-400 bg-yellow-400 px-5 py-3 text-sm font-bold text-zinc-950 shadow-sm transition-colors duration-150 hover:bg-yellow-300 disabled:opacity-50 sm:bottom-5 sm:left-auto sm:right-5"
-              >
-                {busy
-                  ? "Сохраняю…"
-                  : isServiceOnlyEdit
-                    ? "Сохранить доп. услуги"
-                    : isGreenwich
-                      ? "Запросить изменения"
-                      : "Сохранить заявку"}
-              </button>,
-              document.body,
-            )
-          : null}
+            <footer className={orderLayout.returnFooter}>
+              {actionError && <p role="alert">{actionError}</p>}
+              <button type="button" disabled={busy} onClick={()=>void submitReturnDeclared(declareDraft)}>
+                {busy ? "Отправляем…" : "Отправить на приёмку"}
+              </button>
+            </footer>
+          </Sheet>
+        )}
       </div>
   );
 

@@ -277,7 +277,6 @@ function ProjectModulePreview({
 }) {
   const definition = PROJECT_WIDGET_BY_TYPE.get(widget.type);
   const title = definition?.title ?? "Рабочий блок";
-  const eyebrow = definition?.eyebrow ?? "Проект";
   const span = widget.width === 6 || widget.width === 8 || widget.width === 12 ? widget.width : 4;
   const openTasks = preview.tasks.filter((task) => !task.completedAt && !task.column.isDone).slice(0, 3);
 
@@ -339,8 +338,7 @@ function ProjectModulePreview({
       className={`work-projectModule work-projectModule--span${span}`}
     >
       <header>
-        <span><small>{eyebrow}</small><strong>{title}</strong></span>
-        <i aria-hidden="true">→</i>
+        <span><strong>{title}</strong></span>
       </header>
       {body}
     </Link>
@@ -361,7 +359,7 @@ function lineQuantity(line: WorkOrder["lines"][number]) {
 }
 
 function orderSourceLabel(source: WorkOrder["source"]) {
-  return source === "WOWSTORG_EXTERNAL" ? "Внешняя заявка" : "Greenwich";
+  return source === "WOWSTORG_EXTERNAL" ? "Внешняя заявка" : "Grinvich";
 }
 
 function quickAction(order: WorkOrder) {
@@ -1144,11 +1142,11 @@ export default function WorkQueuePage() {
                                   <h3>Состав заявки</h3>
                                   <p>
                                     {item.orders[0].linesCount
-                                      ? `${item.orders[0].linesCount} позиций`
+                                      ? `${item.orders[0].linesCount} поз.`
                                       : "Позиции пока не добавлены"}
                                   </p>
                                 </div>
-                                <span>ID {item.orders[0].id.slice(0, 8)}</span>
+                                <span>{orderStatusLabelRu[item.orders[0].status]}</span>
                               </header>
 
                               {item.orders[0].lines.length ? (
@@ -1192,23 +1190,24 @@ export default function WorkQueuePage() {
                                 </div>
                               </dl>
 
-                              {item.orders[0].services?.length ? <p>{item.orders[0].services.join(" · ")}</p> : null}
+                              {item.orders[0].services?.length ? <div className="work-services"><b>Услуги</b> {item.orders[0].services.join(" · ")}</div> : null}
                               <QueueNote id={item.orders[0].id} note={item.orders[0].note} refresh={refresh}/>
                             </aside>
                           </div>
                         ) : item.kind === "PROJECT" ? (
-                          <div className="work-projectPulse">
-                            <span>Сейчас в работе</span>
-                            <strong>{PHASE_LABEL[item.phase]}</strong>
-                            <small>{item.ball === "CLIENT" ? "Мяч у клиента" : item.ball === "WOWSTORG" ? "Мяч у Wowstorg" : "Контроль команды"}</small>
-                            {item.blockers ? <em>Есть блокер</em> : null}
+                          <div className="work-handoff">
+                            <div><small>Следующий шаг</small><strong>{item.ball === "CLIENT" ? "Ждём ответа клиента" : item.ball === "WOWSTORG" ? "Действие за ВАУСТОРГ" : PHASE_LABEL[item.phase]}</strong></div>
+                            <div><small>Ответственный</small><strong>{item.owner.displayName}</strong></div>
+                            <div><small>Дата мероприятия</small><strong>{period(item)}{item.startDate && !item.dateConfirmed ? " · предварительно" : ""}</strong></div>
+                            {item.blockers?.trim() && <p><b>Что мешает работе</b> {item.blockers}</p>}
+                            {item.summary?.trim() && !preview?.widgets.some(w=>w.type==="NOTES") && <p>{item.summary}</p>}
                           </div>
                         ) : (
                           <div className="work-estimatePreview">
                             <section>
                               <span className="work-estimatePreview__eyebrow">Быстрая смета</span>
-                              <h3>Расчёт готов к работе</h3>
-                              <p>Независимая смета без проектной карточки, задач и блокеров.</p>
+                              <h3>{item.estimate?.title || item.title}</h3>
+                              <p>При создании проекта смета останется в его карточке.</p>
                             </section>
                             <dl>
                               <div>
@@ -1235,20 +1234,7 @@ export default function WorkQueuePage() {
                               <span />
                             </div>
                           ) : preview ? (
-                            <div className="work-projectPreview">
-                              <nav className="work-projectPreview__nav" aria-label="Активные блоки проекта">
-                                <span>Активные блоки</span>
-                                <div>
-                                  {(preview.widgets.length ? preview.widgets : [
-                                    { type: "ESTIMATE", width: 12, sortOrder: 0 },
-                                    { type: "ORDERS", width: 4, sortOrder: 1 },
-                                  ]).map((widget) => (
-                                    <Link key={widget.type} href={`${href}#${projectWidgetAnchor(widget.type)}`}>
-                                      {PROJECT_WIDGET_BY_TYPE.get(widget.type)?.title ?? widget.type}
-                                    </Link>
-                                  ))}
-                                </div>
-                              </nav>
+                            <div className="work-projectPreview" aria-label="Блоки проекта">
                               <div className="work-projectPreview__grid">
                                 {(preview.widgets.length ? preview.widgets : [
                                   { type: "ESTIMATE", width: 12, sortOrder: 0 },
@@ -1281,7 +1267,7 @@ export default function WorkQueuePage() {
                             </button>
                           ) : null}
                           <Link className="work-action work-action--dark" href={href}>
-                            {item.kind === "STANDALONE_ESTIMATE" ? "Открыть смету" : "Открыть полную карточку"}
+                            {item.kind === "STANDALONE_ESTIMATE" ? "Открыть смету" : "Открыть карточку"}
                           </Link>
                         </div>
                       </div>

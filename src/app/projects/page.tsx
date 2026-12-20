@@ -5,7 +5,10 @@ import { ArchiveControls } from "@/components/archive/ArchiveControls";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import React, { Suspense } from "react";
-import { createPortal } from "react-dom";
+import { Sheet } from "../_ui/Mobile";
+import { Icon } from "../_ui/Playroom";
+import { CustomerMark } from "../_ui/WorkEntityIcon";
+import "./project-list.css";
 
 import { AppShell } from "@/app/_ui/AppShell";
 import { FilterSelect } from "@/app/_ui/FilterSelect";
@@ -155,37 +158,6 @@ function projectDateLine(project: ProjectCard): string | null {
   return fmtDate(project.eventStartDate ?? project.eventEndDate ?? "");
 }
 
-function projectArchiveHeader(status: ProjectStatus): null | {
-  title: string;
-  subtitle: string;
-  icon: string;
-  className: string;
-  iconClassName: string;
-  muted: boolean;
-} {
-  if (status === "COMPLETED") {
-    return {
-      title: "Закрыто",
-      subtitle: "Проект завершён",
-      icon: "✓",
-      className: "bg-violet-50/80 text-violet-800",
-      iconClassName: "border-violet-300 bg-violet-100/70 text-violet-700",
-      muted: false,
-    };
-  }
-  if (status === "CANCELLED") {
-    return {
-      title: "Отменено",
-      subtitle: "Проект отменён",
-      icon: "—",
-      className: "bg-zinc-100/80 text-zinc-500",
-      iconClassName: "border-zinc-300 bg-zinc-100/70 text-zinc-500",
-      muted: true,
-    };
-  }
-  return null;
-}
-
 function ProjectsContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -258,6 +230,7 @@ function ProjectsContent() {
   }
   const customersRead = useJsonResource<{ customers: CustomerOpt[] }>(allowed ? "/api/customers?all=true" : null, "Не удалось загрузить заказчиков");
   const customers = customersRead.data?.customers ?? EMPTY_CUSTOMERS;
+  const [actions, setActions] = React.useState<ProjectCard | null>(null);
   const [archiveProject, setArchiveProject] = React.useState<ProjectCard | null>(null);
   const [archiveStatus, setArchiveStatus] = React.useState<"COMPLETED" | "CANCELLED">("COMPLETED");
   const [archiveNote, setArchiveNote] = React.useState("");
@@ -475,7 +448,7 @@ function ProjectsContent() {
         <div className="text-sm text-zinc-600">Этот раздел доступен только Wowstorg (склад).</div>
       ) : (
         <div className="space-y-5">
-          <SectionHeader title="Проекты" mascot="projects" description="Управление мероприятиями от брифа до закрытия." actions={
+          <SectionHeader title="Проекты" mascot="projects" actions={
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -550,11 +523,6 @@ function ProjectsContent() {
               <div className="font-semibold">Не удалось загрузить список</div>
               <p className="mt-1 text-red-800">{listError}</p>
               <button type="button" onClick={() => void loadProjects()} className="mt-2 font-bold underline">Повторить</button>
-              <p className="mt-2 text-xs text-red-700/90">
-                Если недавно обновляли приложение, на базе должна быть миграция с полем{" "}
-                <code className="rounded bg-red-100/80 px-1">Project.archiveNote</code> — выполните{" "}
-                <code className="rounded bg-red-100/80 px-1">npx prisma migrate deploy</code> на окружении с БД.
-              </p>
             </div>
           ) : null}
 
@@ -582,157 +550,72 @@ function ProjectsContent() {
               ) : tab === "active" ? <button type="button" onClick={openCreateModal}>Создать проект</button> : null}
             </div>
           ) : !listError ? (
-            <ul className="grid gap-2.5">
-              {projects.map((p) => {
-                const archiveHeader = tab === "archive" ? projectArchiveHeader(p.status) : null;
-                const isCancelledArchive = Boolean(archiveHeader?.muted);
-                const eventDate = projectDateLine(p);
+            <ul className="project-list">
+              {projects.map(p => {
+                const date = projectDateLine(p);
+                const client = p.customer?.name ?? p.leadCustomerName;
                 return (
-                  <li
-                    key={p.id}
-                    className={[
-                      "group overflow-hidden rounded-xl border bg-white transition-[border-color,transform] duration-150 motion-reduce:transition-none",
-                      isCancelledArchive
-                        ? "border-zinc-200 opacity-80 hover:opacity-100"
-                        : "border-zinc-300 hover:-translate-y-px hover:border-zinc-950 motion-reduce:hover:translate-y-0",
-                    ].join(" ")}
-                  >
-                    {archiveHeader ? (
-                      <div className={["flex items-center gap-2 border-b px-4 py-2 text-xs font-bold", archiveHeader.className].join(" ")}>
-                        <span className={["inline-flex h-5 w-5 items-center justify-center rounded-full border text-[11px]", archiveHeader.iconClassName].join(" ")}>{archiveHeader.icon}</span>
-                        <span>{archiveHeader.title}</span>
-                        <span className="font-medium opacity-75">· {archiveHeader.subtitle}</span>
+                  <li key={p.id} className="project-row">
+                    <Link href={withDetailReturn(`/projects/${p.id}`, detailSource, returnTo)} className="project-link">
+                      <div className="project-who">
+                        <span className="project-mark"><CustomerMark kind="PROJECT" logoUrl={p.customer?.logoUrl}/></span>
+                        <div><h2>{p.title}</h2><span>{client || "Заказчик не указан"} · {p.owner.displayName}</span></div>
                       </div>
-                    ) : null}
-                    <Link href={withDetailReturn(`/projects/${p.id}`, detailSource, returnTo)} className="grid min-w-0 lg:grid-cols-[minmax(0,1fr)_minmax(25rem,0.72fr)]">
-                      <div className={isCancelledArchive ? "bg-zinc-50 p-4" : "p-4"}>
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-500">
-                              <span>{PROJECT_STATUS_LABEL[p.status]}</span>
-                              <span aria-hidden="true">/</span>
-                              <span>{PROJECT_BALL_LABEL[p.ball]}</span>
-                            </div>
-                            <h2 className={["mt-1 truncate text-lg font-black leading-tight transition-colors duration-150", isCancelledArchive ? "text-zinc-500" : "text-zinc-950 group-hover:text-violet-800"].join(" ")}>
-                              {p.title}
-                            </h2>
-                          </div>
-                          <span className="shrink-0 text-xs font-semibold tabular-nums text-zinc-500">{fmtDate(p.updatedAt)}</span>
-                        </div>
-                        <dl className="mt-4 grid gap-x-5 gap-y-3 text-sm sm:grid-cols-2 xl:grid-cols-4">
-                          <div className="min-w-0"><dt className="text-[11px] text-zinc-500">Заказчик</dt><dd className="truncate font-bold text-zinc-900">{p.customer?.name ?? p.leadCustomerName ?? "Не указан"}</dd></div>
-                          <div className="min-w-0"><dt className="text-[11px] text-zinc-500">Ответственный</dt><dd className="truncate font-bold text-zinc-900">{p.owner.displayName}</dd></div>
-                          <div><dt className="text-[11px] text-zinc-500">Событие</dt><dd className="font-bold tabular-nums text-zinc-900">{eventDate ?? "Не назначено"}{eventDate && !p.eventDateConfirmed ? " · черновик" : ""}</dd></div>
-                          <div><dt className="text-[11px] text-zinc-500">Заявки</dt><dd className="font-bold tabular-nums text-zinc-900">{p._count.orders}</dd></div>
-                        </dl>
-                        {tab === "archive" && p.archiveNote?.trim() ? <p className="mt-3 border-t border-zinc-200 pt-3 text-sm text-zinc-600 whitespace-pre-wrap">{p.archiveNote.trim()}</p> : null}
+                      <div className="project-dates">
+                        <strong><Icon name="calendar" size={16}/>{date ?? "Дата не назначена"}</strong>
+                        <span>{date && !p.eventDateConfirmed ? "Предварительно · " : ""}Заявок {p._count.orders}</span>
                       </div>
-
-                      <div className="grid grid-cols-3 border-t border-zinc-200 bg-zinc-50 lg:border-l lg:border-t-0">
-                        <div className="flex min-w-0 flex-col justify-center px-4 py-4">
-                          <span className="text-[10px] font-black uppercase tracking-[0.14em] text-violet-700">Выручка</span>
-                          <strong className={["mt-1 truncate text-base tabular-nums", isCancelledArchive ? "text-zinc-500" : "text-zinc-950"].join(" ")}>{formatMoney(p.finance.revenueTotal)}</strong>
-                        </div>
-                        <div className="flex min-w-0 flex-col justify-center border-l border-zinc-200 px-4 py-4">
-                          <span className={["text-[10px] font-black uppercase tracking-[0.14em]", p.finance.marginAfterTax < 0 ? "text-red-700" : "text-emerald-700"].join(" ")}>Прибыль</span>
-                          <strong className={["mt-1 truncate text-base tabular-nums", isCancelledArchive ? "text-zinc-500" : p.finance.marginAfterTax < 0 ? "text-red-950" : "text-emerald-950"].join(" ")}>{formatMoney(p.finance.marginAfterTax)}</strong>
-                        </div>
-                        <div className="flex min-w-0 flex-col justify-center border-l border-zinc-200 px-4 py-4">
-                          <span className="text-[10px] font-black uppercase tracking-[0.14em] text-zinc-500">Маржа</span>
-                          <strong className={["mt-1 text-base tabular-nums", isCancelledArchive ? "text-zinc-500" : "text-zinc-950"].join(" ")}>{Math.round(p.finance.marginAfterTaxPct).toLocaleString("ru-RU")}%</strong>
-                        </div>
+                      <div className="project-state">
+                        <strong>{PROJECT_STATUS_LABEL[p.status]}</strong>
+                        <span>{tab === "active" ? PROJECT_BALL_LABEL[p.ball] : "Обновлён " + fmtDate(p.updatedAt)}</span>
+                      </div>
+                      <div className="project-sums">
+                        <strong>Выручка {formatMoney(p.finance.revenueTotal)}</strong>
+                        <span data-loss={p.finance.marginAfterTax<0}>Прибыль {formatMoney(p.finance.marginAfterTax)} · {Math.round(p.finance.marginAfterTaxPct).toLocaleString("ru-RU")}%</span>
                       </div>
                     </Link>
-                    {tab === "archive" ? <ArchiveControls kind="project" id={p.id} /> : null}
-                    {tab === "active" ? (
-                      <div className="flex min-h-11 items-center justify-between gap-3 border-t border-zinc-200 bg-white px-4 py-2">
-                        <Link href={withDetailReturn(`/projects/${p.id}`, detailSource, returnTo)} className="text-xs font-bold text-violet-800 transition-colors hover:text-violet-950">Открыть карточку →</Link>
-                        <div className="flex flex-wrap items-center justify-end gap-2">
-                          <a href={`/api/projects/${p.id}/estimate/checklist`} className="inline-flex h-8 items-center border border-zinc-300 bg-white px-3 text-xs font-bold text-zinc-700 transition-colors duration-150 hover:border-violet-700 hover:text-violet-800" title="Скачать складской чек-лист в Word">
-                            Чек-лист ↓
-                          </a>
-                          <button type="button" onClick={() => openArchiveModal(p)} className="inline-flex h-8 items-center border border-zinc-300 bg-white px-3 text-xs font-bold text-zinc-700 transition-colors duration-150 hover:border-zinc-950 hover:bg-zinc-950 hover:text-white">
-                            Завершить / отменить
-                          </button>
-                        </div>
-                      </div>
-                    ) : null}
+                    {tab === "active" ? <button type="button" className="project-menu" aria-label={"Действия · " + p.title} onClick={()=>setActions(p)}><Icon name="more"/></button> :
+                      <div className="project-archive">{p.archiveNote?.trim() && <p>{p.archiveNote}</p>}<ArchiveControls kind="project" id={p.id}/></div>}
                   </li>
                 );
               })}
             </ul>
           ) : null}
 
-          {archiveProject && typeof document !== "undefined"
-            ? createPortal(
-                <div className="fixed inset-0 z-[1000] flex min-h-dvh items-center justify-center bg-zinc-950/55 px-4 py-6">
-                  <div role="dialog" aria-modal="true" aria-labelledby="archive-project-title" className="w-full max-w-xl overflow-hidden rounded-xl border border-zinc-300 bg-white shadow-2xl">
-                    <div className="flex items-start justify-between gap-4 border-b border-zinc-200 px-5 py-4">
-                      <div className="min-w-0">
-                        <div className="text-[11px] font-black uppercase tracking-[0.16em] text-violet-700">Закрытие проекта</div>
-                        <h2 id="archive-project-title" className="mt-1 truncate text-2xl font-black text-zinc-950">{archiveProject.title}</h2>
-                        <p className="mt-1 text-sm text-zinc-600">Выберите итог. Проект попадёт в архив только после проверки связанных заявок.</p>
-                      </div>
-                      <button type="button" onClick={closeArchiveModal} className="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-zinc-300 text-xl text-zinc-500 transition-colors hover:border-zinc-950 hover:text-zinc-950" aria-label="Закрыть">×</button>
-                    </div>
+          {actions && <Sheet title="Действия с проектом" onClose={()=>setActions(null)}>
+            <div className="project-actions">
+              <h3>{actions.title}</h3><small>Обновлён {fmtDate(actions.updatedAt)}</small>
+              <Link href={withDetailReturn("/projects/"+actions.id,detailSource,returnTo)}><Icon name="grid"/>Открыть проект</Link>
+              <a href={"/api/projects/"+actions.id+"/estimate/checklist"}><Icon name="doc"/>Скачать чек-лист склада</a>
+              <button onClick={()=>{setActions(null);openArchiveModal(actions)}}><Icon name="check"/>Завершить или отменить</button>
+            </div>
+          </Sheet>}
 
-                    <div className="p-5">
-                      <div className="grid grid-cols-2 gap-px overflow-hidden border border-zinc-300 bg-zinc-300" role="radiogroup" aria-label="Результат проекта">
-                        <button type="button" role="radio" aria-checked={archiveStatus === "COMPLETED"} onClick={() => setArchiveStatus("COMPLETED")} className={["min-h-24 bg-white p-4 text-left transition-colors", archiveStatus === "COMPLETED" ? "bg-yellow-400 text-zinc-950" : "hover:bg-zinc-50"].join(" ")}>
-                          <span className="block text-sm font-black">Завершён</span>
-                          <span className="mt-1 block text-xs opacity-75">Работа выполнена, результат передан клиенту.</span>
-                        </button>
-                        <button type="button" role="radio" aria-checked={archiveStatus === "CANCELLED"} onClick={() => setArchiveStatus("CANCELLED")} className={["min-h-24 bg-white p-4 text-left transition-colors", archiveStatus === "CANCELLED" ? "bg-zinc-950 text-white" : "hover:bg-zinc-50"].join(" ")}>
-                          <span className="block text-sm font-black">Отменён</span>
-                          <span className="mt-1 block text-xs opacity-75">Проект остановлен и не учитывается как выполненный.</span>
-                        </button>
-                      </div>
+          {archiveProject && <Sheet title="Закрыть проект" onClose={closeArchiveModal} beforeClose={()=>!projectActionBusyId}>
+            <div className="project-actions">
+              <h3>{archiveProject.title}</h3>
+              <p>Перед переносом в архив проверим связанные заявки.</p>
+              <fieldset disabled={Boolean(projectActionBusyId)}>
+                <legend className="sr-only">Итог проекта</legend>
+                <label><input type="radio" name="outcome" checked={archiveStatus==="COMPLETED"} onChange={()=>setArchiveStatus("COMPLETED")}/>Завершён</label>
+                <label><input type="radio" name="outcome" checked={archiveStatus==="CANCELLED"} onChange={()=>setArchiveStatus("CANCELLED")}/>Отменён</label>
+              </fieldset>
+              <label>Комментарий к архиву
+                <textarea rows={3} maxLength={2000} placeholder="Необязательно" value={archiveNote} onChange={e=>setArchiveNote(e.target.value)}/>
+              </label>
+              {projectActionError && <p role="alert">{projectActionError}</p>}
+              <button className="pr-primary" disabled={Boolean(projectActionBusyId)} onClick={()=>void archiveSelectedProject()}>
+                {projectActionBusyId?"Проверяем…":archiveStatus==="COMPLETED"?"Завершить и в архив":"Отменить и в архив"}
+              </button>
+            </div>
+          </Sheet>}
 
-                      <label className="mt-4 block text-xs font-bold text-zinc-700" htmlFor="archive-note">Комментарий к архиву <span className="font-normal text-zinc-400">(необязательно)</span></label>
-                      <textarea id="archive-note" value={archiveNote} onChange={(event) => setArchiveNote(event.target.value)} rows={3} maxLength={2000} className="mt-2 w-full resize-y border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-950 outline-none transition-colors focus:border-violet-700 focus:ring-2 focus:ring-violet-100" placeholder="Например: результат передан, документы закрыты" />
-
-                      {projectActionError ? <div className="mt-3 border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900" role="alert">{projectActionError}</div> : null}
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-end gap-2 border-t border-zinc-200 bg-zinc-50 px-5 py-3">
-                      <button type="button" onClick={closeArchiveModal} disabled={Boolean(projectActionBusyId)} className="h-10 border border-zinc-300 bg-white px-4 text-sm font-bold text-zinc-700 hover:border-zinc-950 disabled:opacity-50">Отмена</button>
-                      <button type="button" onClick={() => void archiveSelectedProject()} disabled={Boolean(projectActionBusyId)} className="h-10 border border-zinc-950 bg-zinc-950 px-4 text-sm font-bold text-white transition-colors hover:border-yellow-400 hover:bg-yellow-400 hover:text-zinc-950 disabled:opacity-50">
-                        {projectActionBusyId ? "Проверяем…" : archiveStatus === "COMPLETED" ? "Завершить и в архив" : "Отменить и в архив"}
-                      </button>
-                    </div>
-                  </div>
-                </div>,
-                document.body,
-              )
-            : null}
-
-          {createModalOpen && typeof document !== "undefined"
-            ? createPortal(
-            <div className="fixed inset-0 z-[1000] flex min-h-dvh items-center justify-center bg-zinc-950/50 px-4 py-6 backdrop-blur-sm">
-              <form
-                onSubmit={createProject}
-                className="flex max-h-[calc(100dvh-3rem)] w-full max-w-5xl flex-col overflow-hidden rounded-[1.75rem] border border-white/80 bg-[#f7f6f2] shadow-[0_30px_100px_rgba(24,24,27,0.3)]"
-              >
-                <div className="flex items-start justify-between gap-4 border-b border-zinc-200 bg-white px-6 py-5 sm:px-8">
-                  <div>
-                    <div className="text-[11px] font-black uppercase tracking-[0.2em] text-violet-700">Новое рабочее пространство</div>
-                    <h2 className="mt-1 text-3xl font-black tracking-[-0.03em] text-zinc-950">Собрать проект под задачу</h2>
-                    <p className="mt-1 max-w-2xl text-sm leading-6 text-zinc-500">Смета и заявки подключены всегда. Выберите остальные инструменты под реальную работу этого проекта.</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={closeCreateModal}
-                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-white text-xl font-black leading-none text-zinc-500 transition-colors duration-200 hover:border-zinc-400 hover:text-zinc-950"
-                    aria-label="Закрыть"
-                  >
-                    ×
-                  </button>
-                </div>
-
-                <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6 sm:px-8">
+          {createModalOpen && <Sheet title="Новый проект" onClose={closeCreateModal} beforeClose={()=>!createBusy}>
+            <form className="project-new" onSubmit={createProject}>
+                <div>
                   <section aria-labelledby="project-basics-title">
                     <div className="flex items-baseline justify-between gap-3">
-                      <h3 id="project-basics-title" className="text-base font-black text-zinc-950">Основа</h3>
+                      <h3 id="project-basics-title" className="text-base font-black text-zinc-950">Мероприятие</h3>
                       <span className="text-xs font-semibold text-zinc-400">01</span>
                     </div>
                     <div className="mt-3 grid gap-3 md:grid-cols-2">
@@ -816,7 +699,7 @@ function ProjectsContent() {
                       </div>
                       <span className="text-xs font-semibold text-zinc-400">02</span>
                     </div>
-                    <div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+                    <div className="mt-3 grid gap-3 md:grid-cols-2">
                       <label className="block rounded-xl border border-zinc-200 bg-white p-3">
                         <span className="block text-[11px] font-black uppercase tracking-[0.14em] text-violet-700">Ответственный</span>
                         <select
@@ -891,7 +774,7 @@ function ProjectsContent() {
                         </div>
                       </div>
                     </div>
-                    <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
                       {PROJECT_WIDGET_REGISTRY.map((widget, index) => {
                         const selected = selectedWidgetTypes.includes(widget.type);
                         return (
@@ -918,7 +801,7 @@ function ProjectsContent() {
                   {createError ? <div className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800" role="alert">{createError}</div> : null}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 bg-white px-6 py-4 sm:px-8">
+                <div className="project-submit">
                   <p className="text-xs font-semibold text-zinc-500">{selectedWidgetTypes.length} {selectedWidgetTypes.length === 1 ? "блок" : selectedWidgetTypes.length < 5 ? "блока" : "блоков"} · {new Set([ownerUserId, ...memberUserIds].filter(Boolean)).size} в команде</p>
                   <div className="flex flex-wrap justify-end gap-2">
                   <button
@@ -937,11 +820,8 @@ function ProjectsContent() {
                   </button>
                   </div>
                 </div>
-              </form>
-            </div>,
-            document.body,
-          )
-            : null}
+            </form>
+          </Sheet>}
         </div>
       )}
     </AppShell>

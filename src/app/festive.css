@@ -56,7 +56,9 @@ html{scrollbar-gutter:stable}
 [data-winter] :is(.cc-qnode.cc-current b,.order-progress__stepper [aria-current=step],.cf-header nav [aria-current=step] b)::after{
   content:"";position:absolute;inset:-9px -5px -1px;background:url(/playroom/winter-ride.webp) center bottom/contain no-repeat;pointer-events:none
 }
-[data-winter] .cf-header nav{margin-top:16px}
+/* Reserve space inside horizontally scrolling steppers for the mascot's hat. */
+[data-winter] .order-progress .order-progress__stepper{padding-top:12px!important;padding-inline:6px}
+[data-winter] .cf-header nav{margin-top:8px;padding-top:10px;padding-inline-start:5px}
 [data-winter] .cf-header nav [aria-current=step] b::after{inset:-9px -4px -1px}
 @media(max-width:670px){
  .fest-wire:first-child{display:block}.fest-wire:nth-child(2){display:none}

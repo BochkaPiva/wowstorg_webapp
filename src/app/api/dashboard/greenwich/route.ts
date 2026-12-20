@@ -1,3 +1,6 @@
+import { z } from "zod";
+import { omskDate } from "@/lib/control-calendar";
+import { yearReview } from "@/lib/year-review";
 import { prisma } from "@/server/db";
 import { requireUser } from "@/server/auth/require";
 import { jsonError, jsonOk } from "@/server/http";
@@ -14,7 +17,7 @@ const ACTIVE_STATUSES = [
   "RETURN_DECLARED",
 ] as const;
 
-export async function GET() {
+export async function GET(request: Request) {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
   if (auth.user.role !== "GREENWICH") {
@@ -22,6 +25,28 @@ export async function GET() {
   }
 
   const userId = auth.user.id;
+  const search = new URL(request.url).searchParams;
+  if (search.has("year")) {
+    const current = Number(omskDate().slice(0,4));
+    const parsed = z.coerce.number().int().min(current-1).max(current).safeParse(search.get("year"));
+    if (!parsed.success) return jsonError(400,"Выберите текущий или прошлый год.");
+    const year = parsed.data;
+    const review = await getOrSetRuntimeCache(`dash:year:${userId}:${year}`, 60_000, async () => {
+      const orders = await prisma.order.findMany({
+        where: {
+          greenwichUserId:userId, source:"GREENWICH_INTERNAL", status:"CLOSED", parentOrderId:null,
+          startDate:{gte:new Date(Date.UTC(year,0,1)),lt:new Date(Date.UTC(year+1,0,1))},
+        },
+        select:{
+          startDate:true,
+          lines:{select:{itemId:true,issuedQty:true,item:{select:{name:true}}}},
+        },
+      });
+      return yearReview(orders,year);
+    });
+    return jsonOk(review);
+  }
+
   const data = await getOrSetRuntimeCache(`dash:greenwich:${userId}`, 12_000, async () => {
     const [activeCount, completedCount, nearestOrder] = await Promise.all([
     prisma.order.count({
@@ -45,6 +70,7 @@ export async function GET() {
       select: {
         id: true,
         status: true,
+        eventName: true,
         customer: { select: { name: true } },
         readyByDate: true,
         startDate: true,
@@ -82,6 +108,7 @@ export async function GET() {
           status: nearestOrder.status,
           parentOrderId: nearestParentId,
           customerName: nearestOrder.customer.name,
+          eventName: nearestOrder.eventName?.trim() || null,
         readyByDate: nearestOrder.readyByDate.toISOString().slice(0, 10),
         startDate: nearestOrder.startDate.toISOString().slice(0, 10),
         endDate: nearestOrder.endDate.toISOString().slice(0, 10),

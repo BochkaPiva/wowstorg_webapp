@@ -1,0 +1,51 @@
+.project-list{display:grid;gap:12px;container-type:inline-size}
+.project-row{position:relative;min-width:0;background:white;border:1px solid var(--wow-line);border-radius:22px;transition:border-color .18s,box-shadow .18s}
+.project-row:focus-within,.project-row:has(.project-link:hover){border-color:#c4b2ed;box-shadow:0 6px 22px #39206409}
+.project-link{display:grid;align-items:center;grid-template-columns:1.7fr 1fr 1fr 1.2fr;gap:18px;padding:22px 20px;color:#27213b;font-size:14px;border-radius:inherit;line-height:1.36;overflow-wrap:anywhere}
+.project-row:has(.project-menu) .project-link{padding-right:72px}
+.project-who{display:flex;align-items:center;gap:14px}
+.project-who h2,.project-actions h3{font:720 19px/1.18 var(--pr-font);letter-spacing:-.035em}
+.project-link:hover h2,.project-state strong{color:#6037bd}
+.project-link :is(div,span){min-width:0}
+.project-link div>span:not(.project-mark),.project-actions small{display:block;font-size:13px;color:#716a84;margin-top:5px}
+.project-link .project-mark{display:grid;place-items:center;flex:none;width:46px;height:46px;background:#f0eafb;border-radius:15px;color:#6642bd;overflow:hidden}
+.project-mark img{width:100%;height:100%;object-fit:contain;background:white}
+.project-mark svg{width:25px;height:25px;stroke:currentColor;stroke-width:2}
+.project-dates strong{display:flex;gap:6px;align-items:center}
+.project-dates svg{flex:none;color:#8776a3}
+.project-sums{text-align:right;font-variant-numeric:tabular-nums}
+.project-link .project-sums span[data-loss=false]{color:#207656}
+.project-link .project-sums span[data-loss=true],.project-actions [role=alert]{color:#aa2d4d}
+.project-menu{width:44px;height:44px;position:absolute;right:14px;top:calc(50% - 22px);color:#635b75;border-radius:50%;display:grid;place-items:center}
+.project-menu:hover,.project-actions>a:hover,.project-actions>button:not(.pr-primary):hover{background:#f3eefc;color:#5d31b4}
+.project-archive{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;border-top:1px solid var(--wow-line)}
+.project-archive p{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+@container (max-width:1060px){
+.project-link{grid-template-columns:1fr 1fr;padding:18px;gap:16px}
+.project-link .project-who{grid-column:1/-1;padding-right:36px}
+.project-row:has(.project-menu) .project-link{padding-right:18px}
+.project-menu{right:9px;top:15px}
+.project-sums{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 16px;justify-content:space-between;text-align:left;grid-column:1/-1;border-top:1px solid var(--wow-line);padding-top:10px}
+.project-link .project-sums span:not(.project-mark){margin:0}
+}
+@container(max-width:460px){
+.project-link{gap:14px 8px;padding:16px 14px;font-size:13px}
+.project-link .project-who{gap:10px}.project-who h2{font-size:17px}
+.project-link .project-mark{width:38px;height:38px;border-radius:12px}
+.project-link .project-state{text-align:right}
+.project-link .project-dates svg{display:none}
+.project-link div>span:not(.project-mark){font-size:12px}
+}
+.project-actions{display:grid;gap:12px;overflow-wrap:anywhere}
+.project-actions>a,.project-actions>button,.project-actions fieldset label{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;min-height:48px;font-weight:600}
+.project-actions svg{color:#6641cd}.project-actions fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:6px}
+.project-actions fieldset label{background:#f6f4fa;cursor:pointer;font-size:14px}
+.project-actions fieldset label:has(:checked){background:#ede5ff;color:#5431ae}
+.project-actions input{accent-color:#6842cf}
+.project-actions textarea{display:block;width:100%;padding:12px;font-size:16px;border:1px solid var(--wow-line);border-radius:14px;margin-top:6px}
+@media(min-width:761px){.pr-sheet-body:has(.project-new){width:min(780px,94vw)}}
+.project-new,.project-new section,.pr-sheet-content:has(.project-new){min-width:0;grid-template-columns:minmax(0,1fr)}
+.project-new :is(input,select){min-width:0;max-width:100%;font-size:16px}
+.project-submit{position:sticky;bottom:calc(-22px - var(--safe));background:white;padding:14px 0 calc(14px + var(--safe));border-top:1px solid var(--wow-line);display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:20px}
+.project-submit>div{flex:none}
+@media(max-width:480px){.project-submit p{display:none}.project-submit>div{width:100%}.project-submit button[type=submit]{flex:1}}

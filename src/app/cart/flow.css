@@ -83,7 +83,15 @@
 .cf-options button[aria-pressed=true],.cf-options button:hover{background:#eee7fa;color:#5731af}
 .cf-service{border-bottom:1px solid #ebe4f4}
 .cf-service>label{display:flex;align-items:center;font-size:15px;font-weight:500;gap:14px;min-height:48px}
-.cf-service input[type=checkbox]{height:21px;width:21px;accent-color:#6542d6}
+.cf-service>label{cursor:pointer;min-height:56px;font-weight:600;justify-content:space-between}
+.cf-service>label:has(:checked){color:#5933bc}
+.cf-service input[type=checkbox]{order:1;appearance:none;display:grid;place-content:center;flex:none;height:24px;width:24px;border-radius:8px;border:1.5px solid #b6abc9;background:white;cursor:pointer;transition:background-color .16s,border-color .16s}
+.cf-service input[type=checkbox]:checked{background:#6640cc;border-color:#6640cc}
+.cf-service input[type=checkbox]::before{content:"";width:7px;height:12px;border:solid white;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg) scale(0)}
+.cf-service input[type=checkbox]:checked::before{transform:translateY(-1px) rotate(45deg) scale(1)}
+.cf-service input[type=checkbox]:focus-visible{outline:3px solid #9576e3;outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){.cf-service input[type=checkbox]::before{transition:transform .18s cubic-bezier(.17,.94,.37,1.42)}}
+@media(forced-colors:active){.cf-service input[type=checkbox]{appearance:auto}.cf-service input[type=checkbox]::before{display:none}}
 .cf-service>div{animation:cf-enter .2s ease-out}
 .cf-editor .checkout-financeSummary{display:none}
 .cf-editor .checkout-financeTabs button{min-height:44px}

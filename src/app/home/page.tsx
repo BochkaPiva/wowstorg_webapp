@@ -1,6 +1,7 @@
 "use client";
 import {WinterBanner} from "../_ui/Festive";
 
+import { MyYear } from "./MyYear";
 import { DayHeader, Week } from "./Week";
 
 import Image from "next/image";
@@ -193,6 +194,7 @@ type GreenwichDashboardOrder = {
   id: string;
   status: OrderStatus;
   parentOrderId?: string | null;
+  eventName?: string|null;
   customerName: string;
   readyByDate: string;
   startDate: string;
@@ -216,9 +218,10 @@ function GreenwichDashboardBlock({ isGreenwich }: { isGreenwich: boolean }) {
     <header><h2>Ближайшая заявка</h2><Link href="/orders">Все заявки</Link></header>
     {loading?<ListSkeleton rows={1}/>:error?<p role="alert">{error} <button onClick={()=>void refresh()}>Повторить загрузку</button></p>:order?
       <button className="gv-order" type="button" onClick={()=>setShow(true)}>
-        <WorkEntityIcon kind="ORDER"/><span><strong>{order.customerName}</strong>
-        <small>{orderStatusLabelRu[order.status]} · {fmtDateRu(order.readyByDate)}</small></span>
+        <WorkEntityIcon kind="ORDER"/><span><strong>{order.eventName || order.customerName}</strong>
+        <small>{order.eventName && order.customerName+" · "}{orderStatusLabelRu[order.status]}</small></span>
       </button>:<div className="gv-order"><WorkEntityIcon kind="ORDER"/>Активных заявок пока нет</div>}
+    {data && data.completedCount>0 && <MyYear/>}
     {data?.activeCount===0 && !loading && !error && <details className="gv-break">
       <summary>Игра «Башня»</summary>
       <BackgroundStackGame/>
@@ -226,7 +229,8 @@ function GreenwichDashboardBlock({ isGreenwich }: { isGreenwich: boolean }) {
     {show && data?.nearest && <Sheet title="Ближайшая заявка" onClose={()=>setShow(false)}>
       <div className="space-y-3">
         <small>В работе {data.activeCount} · Завершено {data.completedCount}</small>
-        <h3>{data.nearest.customerName} · № {data.nearest.id}</h3>
+        <h3 className="gv-name">{data.nearest.eventName || data.nearest.customerName}</h3>
+        {data.nearest.eventName && <p>{data.nearest.customerName}</p>}
         <p>Готовность {fmtDateRu(data.nearest.readyByDate)}</p>
         <p>Аренда {periodLineHomeDash(data.nearest)}</p>
         <OrderStatusStepper status={data.nearest.status} density="compact" compactWindow={4}/>
@@ -236,7 +240,7 @@ function GreenwichDashboardBlock({ isGreenwich }: { isGreenwich: boolean }) {
                 </Link>
                 {data.nearest.status === "ISSUED" && !data.nearest.parentOrderId ? (
                   <Link href={`/catalog?quickParentId=${data.nearest.id}`} className="greenwich-nearest__quick">
-                    Доп.-выдача
+                    Добавить реквизит к выдаче
                   </Link>
                 ) : null}
         </div>

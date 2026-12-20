@@ -13,9 +13,9 @@ import type {operationsWeek} from "@/server/dashboard/operations";
 type WeekData = Awaited<ReturnType<typeof operationsWeek>>;
 type Entry = WeekData["events"][number];
 const names = ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
-const labels = {task_due:"Задача",task_overdue:"Просрочено",project_event:"Проект",project_signal:"Сигнал",order_ready:"Готовность",order_start:"Выдача",order_end:"Возврат"};
+const labels = {task_due:"Задача",task_overdue:"Просрочено",project_event:"Проект",project_signal:"Сигнал",order_ready:"Собрать",order_start:"Выдача",order_end:"Возврат"};
 const dateLabel = (day:string) => new Date(day).toLocaleDateString("ru-RU",{day:"numeric",month:"long",timeZone:"UTC"});
-const time = (item:Entry) => item.minutes == null ? "" : [Math.floor(item.minutes/60),item.minutes%60].map(n=>String(n).padStart(2,"0")).join(":");
+const time = (item:Entry) => item.minutes == null ? item.part ?? "" : [Math.floor(item.minutes/60),item.minutes%60].map(n=>String(n).padStart(2,"0")).join(":");
 const tone = (item:Entry) => item.kind==="order_end"?"cc-mint":item.kind.startsWith("order")?"cc-peach":"cc-lav";
 
 export function DayHeader() {
@@ -58,10 +58,10 @@ export function Week() {
   const message=error ? <div role="alert">{error} <button className="cc-link" onClick={()=>void refresh()}>Повторить</button></div>
     : !ready ? <div role="status">{loading?"Загружаем неделю…":"Расписание недоступно"}</div> : null;
   const renderRows=(items:Entry[])=>items.length?items.map(item=>
-    <button className="cc-taskrow" key={item.id} onClick={()=>setSheet(item)}>
-      <span className="cc-time">{time(item)||"—"}</span><i className={"cc-stripe "+tone(item)}/>
-      <span><strong>{item.title}</strong>{item.subtitle && <small>{item.subtitle}</small>}</span>
-      <span className={"cc-tag "+tone(item)}>{labels[item.kind]}</span>
+    <button className="cc-taskrow cc-eventRow" key={item.id} onClick={()=>setSheet(item)}>
+      <span className={"cc-phase "+tone(item)}>{labels[item.kind]}</span>
+      <span className="cc-event"><strong>{item.title}</strong>{item.subtitle && <small>{item.subtitle}</small>}</span>
+      <span className="cc-time">{time(item)}</span>
     </button>):<p className="cc-muted">На этот день ничего не запланировано</p>;
   const move=(by:number)=>pin(shiftDay(selected,by));
   const controls=<div className="cc-spread cc-week-controls">
@@ -80,8 +80,10 @@ export function Week() {
         className={"cc-day"+(day===active?" cc-selected":"")+(day.date===today?" cc-today":"")} onClick={()=>pin(day.date)}>
         <small>{day.name}</small><strong>{Number(day.date.slice(-2))}</strong><small>{ready?day.items.length:"—"}</small>
       </button>)}</div>
-      {ready && <div className="cc-weekagenda">{days.map(day=><button key={day.date} onClick={()=>pin(day.date)} aria-label={dateLabel(day.date)} className={"cc-agendaDay"+(day===active?" cc-current":"")}>
-        {day.items.slice(0,3).map(item=><span key={item.id} className={"cc-agTask "+tone(item)}>{time(item)} {item.title}</span>)}
+      {ready && <div className="cc-weekagenda">{days.map(day=><button key={day.date} onClick={()=>pin(day.date)} aria-label={[dateLabel(day.date),...day.items.map(item=>[item.title,labels[item.kind],time(item),item.partner].join(" "))].join(", ")} className={"cc-agendaDay"+(day===active?" cc-current":"")}>
+        {day.items.slice(0,3).map(item=><span key={item.id} className={"cc-agTask "+tone(item)}><strong>{item.title}</strong><small>{labels[item.kind]}</small>
+          {time(item) && <small>{time(item)}</small>}
+          {item.partner && <small>{item.partner}</small>}</span>)}
         {day.items.length>3 && <small>Ещё {day.items.length-3}</small>}
       </button>)}</div>}
       <div className="cc-daydetail" aria-live="polite">
@@ -99,13 +101,13 @@ export function Week() {
           </button>)}</div>:<p className="cc-muted">На этой неделе событий нет</p>)}
       </section>
     </div>
-    {sheet && <Sheet title={sheet==="week"?"Календарь недели":labels[sheet.kind]} onClose={()=>setSheet(null)}>
+    {sheet && <Sheet title={sheet==="week"?"Календарь недели":sheet.kind==="order_ready"?"Срок готовности":labels[sheet.kind]} onClose={()=>setSheet(null)}>
       <div className="cc-agenda">
         {sheet==="week"?<>{controls}{message || days.map(day=><section key={day.date}>
           <h3>{day.name} · {dateLabel(day.date)}</h3>{renderRows(day.items)}</section>)}</>:
           <div className="cc-stack"><h2>{sheet.title}</h2><p>{sheet.subtitle}</p>
             <strong>{dateLabel(sheet.date)} {time(sheet)}</strong>
-            <Link href={sheet.href} className="pr-primary">Открыть</Link>
+            <Link href={sheet.href} className="pr-primary">{sheet.kind.startsWith("order_")?"Открыть заявку":sheet.href.startsWith("/projects/")?"Открыть проект":"К задачам"}</Link>
             <button onClick={()=>setSheet("week")} className="cc-link">Вся неделя</button>
           </div>}
       </div>

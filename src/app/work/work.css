@@ -1171,83 +1171,13 @@
   padding: 10px 14px 12px;
 }
 
-.work-projectPulse {
-  display: flex;
-  min-height: 42px;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px 12px;
-  border-left: 3px solid var(--work-kind-accent);
-  background: #f8f7fb;
-  padding: 9px 14px;
-}
-
-.work-projectPulse > span {
-  color: var(--work-muted);
-  font-size: 10px;
-  font-weight: 750;
-  letter-spacing: .07em;
-  text-transform: uppercase;
-}
-
-.work-projectPulse strong { font-size: 13px; }
-.work-projectPulse small { color: #66636b; font-size: 12px; }
-.work-projectPulse em {
-  margin-left: auto;
-  color: #a43b22;
-  font-size: 11px;
-  font-style: normal;
-  font-weight: 780;
-}
-
-.work-projectPreview {
-  overflow: hidden;
-  border: 1px solid var(--work-border);
-  background: #f0f0ed;
-}
-
-.work-projectPreview__nav {
-  display: flex;
-  min-height: 48px;
-  align-items: center;
-  gap: 16px;
-  border-bottom: 1px solid var(--work-border);
-  background: #fff;
-  padding: 9px 14px;
-}
-
-.work-projectPreview__nav > span {
-  flex: 0 0 auto;
-  color: #68676d;
-  font-size: 10px;
-  font-weight: 780;
-  letter-spacing: .07em;
-  text-transform: uppercase;
-}
-
-.work-projectPreview__nav > div {
-  display: flex;
-  min-width: 0;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.work-projectPreview__nav a {
-  border: 1px solid #e3e1e7;
-  border-radius: 7px;
-  background: #faf9fb;
-  padding: 5px 8px;
-  color: #59565f;
-  font-size: 10px;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.work-projectPreview__nav a:hover {
-  border-color: #cfc1e7;
-  color: var(--work-kind-accent);
-}
-
+.work-handoff{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:10px 18px;padding:14px 0 18px;overflow-wrap:anywhere}
+.work-handoff small,.work-handoff strong{display:block;font-size:13px;line-height:1.4}
+.work-handoff small{color:#74688a;margin-bottom:4px}
+.work-handoff strong{font-size:15px}
+.work-handoff p{grid-column:1/-1;white-space:pre-wrap;font-size:14px}
+.work-handoff p b{color:#974927;margin-right:6px}
+.work-projectPreview{container-type:inline-size}
 .work-projectPreview__grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -1778,9 +1708,6 @@
   .work-orderPreview__main { border-right: 0; border-bottom: 1px solid var(--work-border); }
   .work-order__head,
   .work-order__head > div { align-items: flex-start; flex-direction: column; }
-  .work-projectPulse { align-items: flex-start; flex-direction: column; }
-  .work-projectPulse em { margin-left: 0; }
-  .work-projectPreview__nav { align-items: flex-start; flex-direction: column; gap: 8px; }
   .work-projectModule--span4,
   .work-projectModule--span6,
   .work-projectModule--span8,
@@ -1898,3 +1825,17 @@
 .work-controls .pr-sheet .work-dateFilters input{max-width:100%;min-width:0}
 .work-controls .pr-sheet .ui-select__option{min-height:44px}
 .work-controls .pr-sheet .ui-select__trigger{min-height:56px}
+
+.work-page .work-projectPreview__grid{gap:10px}
+.work-page .work-projectModule{background:#f7f5fc;border-radius:16px;border:0;min-height:0;padding:16px;min-width:0;overflow-wrap:anywhere}
+.work-page .work-projectModule:hover{background:#efe9fc;box-shadow:none}
+.work-page .work-projectModule header strong{font-size:15px;color:#5432a2}
+.work-projectModule:has(.work-projectModule__metrics){grid-column:1/-1}
+.work-page .work-projectModule__metrics dd{overflow:visible;white-space:normal;overflow-wrap:anywhere;font-size:15px}
+.work-page .work-projectModule__metrics dt{font-size:12px}
+@container(max-width:540px){.work-page .work-projectModule{grid-column:1/-1}.work-page .work-projectModule__metrics{grid-template-columns:1fr;gap:7px}.work-page .work-projectModule__metrics>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}}
+.work-page .work-orderPreview{border:0;border-radius:18px;background:#f7f5fc;overflow:hidden}
+.work-page .work-orderPreview__aside{background:#f2eef9;border:0}
+.work-page .work-orderPreview__heading>span{letter-spacing:normal;text-transform:none;color:#5d39ba;font-weight:600;font-size:13px}
+.work-services{font-size:14px;overflow-wrap:anywhere}
+.work-services b{display:block;color:#635c76;font-size:12px}

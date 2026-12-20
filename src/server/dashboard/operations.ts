@@ -1,12 +1,19 @@
 import { type OrderStatus } from "@prisma/client";
 
 import { parseDateOnlyToUtcMidnight } from "@/server/dates";
+import { orderAgenda, agendaRank } from "@/lib/order-agenda";
 import { prisma } from "@/server/db";
 import { getOrderStageSignal } from "@/server/dashboard/order-stage-signals";
 
 const OMSK_TZ = "Asia/Omsk";
 const PROJECT_SIGNAL_BLOCK_KEY = "dashboard-attention";
 const ORDER_SIGNAL_BLOCK_KEY = "dashboard-order-stale";
+
+const agendaSelect = {
+  eventName:true, source:true, parentOrderId:true, project:{select:{title:true}},
+  rentalStartPartOfDay:true, rentalEndPartOfDay:true,
+  customer:{select:{name:true}}, greenwichUser:{select:{displayName:true}},
+} as const;
 
 const ACTIVE_ORDER_STATUSES = [
   "SUBMITTED",
@@ -231,7 +238,7 @@ export async function buildOperationsDashboard(userId: string): Promise<Operatio
       select: {
         id: true,
         status: true,
-        customer: { select: { name: true } },
+        ...agendaSelect,
         readyByDate: true,
         startDate: true,
         endDate: true,
@@ -354,7 +361,7 @@ export async function buildOperationsDashboard(userId: string): Promise<Operatio
   }
 
   for (const order of orders) {
-    const orderTitle = order.customer.name;
+    const {title: orderTitle, subtitle} = orderAgenda(order);
     const points: Array<{ kind: DashboardEvent["kind"]; date: string; label: string }> = [
       { kind: "order_ready", date: dateOnly(order.readyByDate)!, label: "готовность" },
       { kind: "order_start", date: dateOnly(order.startDate)!, label: "выдача" },
@@ -368,7 +375,7 @@ export async function buildOperationsDashboard(userId: string): Promise<Operatio
         id: `${point.kind}:${order.id}:${point.date}`,
         kind: point.kind,
         title: orderTitle,
-        subtitle: point.label,
+        subtitle: [point.label,subtitle].filter(Boolean).join(" · "),
         date: point.date,
         urgency: delta === 0 ? "today" : delta <= 1 ? "soon" : "normal",
         href: `/orders/${order.id}?from=dashboard`,
@@ -519,7 +526,7 @@ export async function buildOperationsDashboard(userId: string): Promise<Operatio
       todayCount: todayEvents.length,
       overdueCount,
       signalCount: signals.length,
-      nearestOrderTitle: orders[0]?.customer.name ?? null,
+      nearestOrderTitle: orders.length ? orderAgenda(orders[0]).title : null,
     },
   };
 }
@@ -538,15 +545,14 @@ export async function operationsWeek(monday: string) {
     prisma.order.findMany({
       where: { status: { in: [...ACTIVE_ORDER_STATUSES] },
         OR: [{ readyByDate: range }, { startDate: range }, { endDate: range }] },
-      select: { id: true, readyByDate: true, startDate: true, endDate: true,
-        customer: { select: { name: true } } },
+      select: { id: true, readyByDate: true, startDate: true, endDate: true, ...agendaSelect },
     }),
     prisma.project.findMany({
       where: { archivedAt: null, status: { notIn: ["COMPLETED", "CANCELLED"] }, eventStartDate: range },
       select: { id: true, title: true, eventStartDate: true, eventDateConfirmed: true },
     }),
   ]);
-  const events: Array<Pick<DashboardEvent,"id"|"kind"|"title"|"date"|"subtitle"|"href"> & { minutes?: number | null }> = [];
+  const events: Array<Pick<DashboardEvent,"id"|"kind"|"title"|"date"|"subtitle"|"href"> & { minutes?: number | null; part?: string; partner?:string }> = [];
   for (const task of tasks) {
     if (!task.dueDate || task.project?.archivedAt || ["COMPLETED","CANCELLED"].includes(task.project?.status ?? "")) continue;
     events.push({ id: "task:" + task.id, kind: "task_due", title: task.title, subtitle: task.project?.title,
@@ -556,7 +562,7 @@ export async function operationsWeek(monday: string) {
     for (const [kind, value] of [["order_ready", order.readyByDate], ["order_start", order.startDate], ["order_end", order.endDate]] as const) {
       const date = dateOnly(value);
       if (date && date >= monday && date < end) events.push({
-        id: kind + ":" + order.id, kind, title: order.customer.name, date, href: "/orders/" + order.id + "?from=dashboard",
+        id: kind + ":" + order.id, kind, ...orderAgenda(order,kind), date, href: "/orders/" + order.id + "?from=dashboard",
       });
     }
   }
@@ -566,5 +572,5 @@ export async function operationsWeek(monday: string) {
       date: dateOnly(item.eventStartDate)!, href: "/projects/" + item.id });
   }
   return { monday, events: events.sort((a,b) => a.date.localeCompare(b.date) ||
-    (a.minutes ?? 1440) - (b.minutes ?? 1440) || a.title.localeCompare(b.title,"ru") || a.id.localeCompare(b.id)) };
+    (a.minutes ?? 1440) - (b.minutes ?? 1440) || agendaRank(a) - agendaRank(b) || a.title.localeCompare(b.title,"ru") || a.id.localeCompare(b.id)) };
 }

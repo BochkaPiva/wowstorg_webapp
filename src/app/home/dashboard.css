@@ -433,3 +433,31 @@
   .ops-signal:hover,
   .warehouse-row:hover { transform: none; }
 }
+
+.gv-name,.gv-order strong,.gv-rank span{overflow-wrap:anywhere}
+.gv-name,.gv-review h3{font-size:19px;font-weight:700;letter-spacing:-.03em}
+.gv-yearLink{display:flex;align-items:center;gap:10px;min-height:48px;width:100%;color:#6034b9;border-top:1px solid var(--wow-line);font-weight:650;font-size:14px}
+.gv-review [role=group]{display:flex;padding:4px;background:#f1edf8;border-radius:16px;margin-bottom:18px}
+.gv-review [role=group] button{flex:1;border-radius:12px;min-height:42px;font-weight:650}
+.gv-review [role=group] button[aria-pressed=true]{background:white;color:#5930b3}
+.gv-yearScore{background:#402372 url(/brand/dino-rating-star-cutout.png) right 6px bottom / auto 95% no-repeat;color:white;padding:24px 32% 25px 20px;border-radius:24px}
+.gv-yearScore strong{display:block;font-size:clamp(26px,8vw,36px);line-height:1.08;letter-spacing:-.04em;margin-top:8px;font-weight:750;color:#ffda52}
+.gv-review h3{margin:24px 0 10px}
+.gv-columns{display:flex;border-bottom:1px solid var(--wow-line);padding-bottom:12px}
+.gv-columns button{height:124px;flex:1;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;gap:8px;font-size:12px}
+.gv-columns i{display:block;width:64%;border-radius:7px;background:#dcd0f8}
+.gv-columns [aria-pressed=true] i{background:#653fcc}
+.gv-rank{display:flex;align-items:baseline;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--wow-line);gap:10px;font-size:15px}
+.gv-rank strong{white-space:nowrap;color:#633bbe}
+.gv-review p{font-size:14px;line-height:1.5;color:#696078;margin-top:20px}
+@media(prefers-reduced-motion:no-preference){.gv-columns i{animation:grow-year .4s ease-out;transform-origin:bottom}@keyframes grow-year{from{transform:scaleY(0)}}}
+
+.gv-review [role=group] button,.gv-columns button{justify-content:center;text-align:center}
+.gv-review .gv-columns button{justify-content:flex-end}
+.gv-panel .pr-sheet .greenwich-nearest__open,.gv-panel .pr-sheet .greenwich-nearest__quick{border:none;white-space:normal;justify-content:center;width:100%;border-radius:14px;min-height:48px;font-size:15px}
+.gv-panel .pr-sheet .greenwich-nearest__open{color:white;background:#603ac9}
+.gv-panel .pr-sheet .greenwich-nearest__quick{color:#5930b3;background:#f1ebfc}
+.gv-panel .pr-sheet .gv-review button{justify-content:center}
+.gv-panel .pr-sheet .gv-review .gv-columns button{justify-content:flex-end}
+.gv-panel .pr-sheet .gv-yearScore strong{font-size:clamp(24px,8vw,34px);color:#ffda52}
+.gv-panel .pr-sheet .gv-rank strong{font-size:14px}

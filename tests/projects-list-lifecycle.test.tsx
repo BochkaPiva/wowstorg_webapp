@@ -76,7 +76,8 @@ describe("projects list lifecycle", () => {
 
   it("keeps the acknowledged local archive removal across unrelated renders", async () => {
     render(); await respond(latestList(), { projects: [project("Archive me")] });
-    click("Завершить / отменить");
+    act(() => container.querySelector<HTMLButtonElement>('[aria-label="Действия · Archive me"]')!.click());
+    click("Завершить или отменить");
     const confirm = [...document.querySelectorAll("button")].find(b => b.textContent?.trim() === "Завершить и в архив");
     expect(confirm).toBeDefined(); act(() => confirm!.click());
     const mutation = flights.at(-1)!;

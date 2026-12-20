@@ -412,3 +412,13 @@
  .app-shell .quality-page .cc-adminHeader{margin-bottom:0}
  .cc-auditItem table{font-size:12px}
 }
+
+.cc-page .cc-agTask {display:block;width:100%;min-width:0;text-align:left;padding:7px 6px;border-radius:9px;line-height:1.25}
+.cc-agTask strong {font-size:12px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.cc-page .cc-agTask small {display:block;font-size:11px;color:inherit;margin-top:2px;font-weight:500}
+.cc-page .cc-taskrow.cc-eventRow,.cc-agenda .cc-taskrow.cc-eventRow {grid-template-columns:minmax(70px,auto) minmax(0,1fr) auto;gap:12px}
+.cc-eventRow .cc-phase {font-size:12px;font-weight:650;text-align:center;padding:7px 9px;border-radius:9px}
+.cc-event {overflow-wrap:anywhere}
+.cc-eventRow .cc-time {font-variant-numeric:tabular-nums}
+.cc-agenda .cc-event small {display:block}
+@media(max-width:390px){.cc-page .cc-taskrow.cc-eventRow,.cc-agenda .cc-taskrow.cc-eventRow{gap:6px}.cc-eventRow .cc-phase{font-size:11px;padding:6px}}

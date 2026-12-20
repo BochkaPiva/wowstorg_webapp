@@ -13,6 +13,7 @@ import { OrderFeedbackEditor, type ServiceFeedback } from "@/app/_ui/OrderServic
 import { CustomerMark } from "@/app/_ui/WorkEntityIcon";
 
 import { formatRentalPeriodRangeRu, type RentalPartOfDay } from "@/lib/rental-days";
+import { OrderDecision } from "./OrderDecision";
 import "./orders.css";
 
 type OrderCard = {
@@ -300,6 +301,7 @@ function OrderDownloadMenu({ order }: { order: OrderCard }) {
 export default function OrdersPage() {
   const [orders, setOrders] = React.useState<OrderCard[]>([]);
   const [loading, setLoading] = React.useState(true);
+  const [decision,setDecision] = React.useState<{order:OrderCard; cancel:boolean}|null>(null);
   const [cancellingId, setCancellingId] = React.useState<string | null>(null);
   const [actingId, setActingId] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
@@ -346,7 +348,8 @@ export default function OrdersPage() {
   }, []);
 
   async function cancelOrder(orderId: string) {
-    if (!confirm("Отменить заявку? Она попадёт в архив.")) return;
+    setNotice(null);
+    setActionError(null);
     setCancellingId(orderId);
     try {
       const res = await fetch(`/api/orders/${orderId}/cancel`, { method: "POST" });
@@ -358,12 +361,15 @@ export default function OrdersPage() {
       if (res.ok) {
         const n = data?.notification;
         if (n && !n.queued && "sent" in n && n.sent === false && n.message) {
-          alert(`Заявка отменена.\n\n⚠️ ${n.message}`);
-        }
+          setNotice("Заявка отменена. " + n.message);
+        } else setNotice("Заявка перенесена в архив.");
+        setDecision(null);
         loadOrders();
       } else {
-        alert(data?.error?.message ?? "Не удалось отменить заявку");
+        setActionError(data?.error?.message ?? "Не удалось отменить заявку");
       }
+    } catch {
+      setActionError("Не удалось получить ответ. Проверьте состояние заявки.");
     } finally {
       setCancellingId(null);
     }
@@ -373,7 +379,7 @@ export default function OrdersPage() {
     const approve = o.status === "ESTIMATE_SENT" || o.status === "CHANGES_REQUESTED";
     const returnOrder = o.status === "ISSUED";
     if (!approve && !returnOrder) return;
-    if (returnOrder && !confirm("Весь реквизит возвращается в нормальном состоянии? Заявка будет отправлена на приёмку.")) return;
+
 
     setActingId(o.id);
     setNotice(null);
@@ -387,6 +393,7 @@ export default function OrdersPage() {
       );
       const payload = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
       if (!response.ok) throw new Error(payload?.error?.message ?? "Не удалось обновить заявку");
+      setDecision(null);
       setNotice(approve ? "Смета согласована — заявка передана Wowstorg." : "Заявка отправлена на приёмку.");
       loadOrders();
     } catch (error) {
@@ -506,7 +513,7 @@ export default function OrdersPage() {
                 type="button"
                 className="my-order__button my-order__button--primary"
                 disabled={actingId === o.id}
-                onClick={() => advanceOrder(o)}
+                onClick={() => { if (canApprove) void advanceOrder(o); else {setActionError(null);setDecision({order:o,cancel:false})} }}
               >
                 {actingId === o.id ? "Сохраняем…" : canApprove ? "Согласовать смету" : "На приёмку"}
               </button>
@@ -525,7 +532,7 @@ export default function OrdersPage() {
                 type="button"
                 className="my-order__button my-order__button--danger-quiet"
                 disabled={cancellingId === o.id}
-                onClick={() => cancelOrder(o.id)}
+                onClick={() => {setActionError(null);setDecision({order:o,cancel:true})}}
               >
                 {cancellingId === o.id ? "…" : "Отменить"}
               </button>
@@ -672,7 +679,12 @@ export default function OrdersPage() {
         </section>
 
         {notice ? <div className="my-orders__notice" role="status">{notice}</div> : null}
-        {actionError ? <div className="my-orders__error" role="alert">{actionError}</div> : null}
+        {decision && <OrderDecision name={decision.order.eventName || decision.order.customer.name}
+          period={periodLineOrders(decision.order)} cancel={decision.cancel}
+          busy={Boolean(cancellingId||actingId)} error={actionError}
+          onClose={()=>{setActionError(null);setDecision(null)}}
+          onConfirm={()=>decision.cancel?void cancelOrder(decision.order.id):void advanceOrder(decision.order)}/>}
+        {actionError && !decision ? <div className="my-orders__error" role="alert">{actionError}</div> : null}
 
         {loading ? (
           <ListSkeleton rows={6} />

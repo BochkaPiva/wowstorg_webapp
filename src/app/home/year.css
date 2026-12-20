@@ -43,8 +43,6 @@
 .yr-story .yr-controls button{min-height:48px;border-radius:15px;background:#f1edf9;color:#533597}
 .yr-story .yr-controls button:last-child{flex:2;color:white;background:#6336c7}
 .yr-story .yr-controls button:hover{filter:brightness(.95)}
-.yr-story details{font-size:13px;line-height:1.5;color:#625a74}
-.yr-story summary{cursor:pointer;min-height:28px}
 .yr-wait span{width:70%;height:22px}
 .yr-wait span:nth-child(2){height:46px;width:90%}
 @media(max-width:380px){

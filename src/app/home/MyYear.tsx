@@ -3,7 +3,7 @@
 import { createContext, useContext, useState } from "react";
 import { omskDate } from "@/lib/control-calendar";
 import { useJsonResource } from "@/lib/use-json-resource";
-import type { YearReview } from "@/lib/year-review";
+import { reviewYears, type YearReview } from "@/lib/year-review";
 import { Sheet } from "../_ui/Mobile";
 import { Skeleton } from "../_ui/Skeleton";
 import "./year.css";
@@ -39,15 +39,16 @@ const orders = (n:number) => units(n,"заявка","заявки","заявок
 
 export function YearStory({name,onClose}:{name:string;onClose:()=>void}) {
   const current = Number(omskDate().slice(0,4));
+  const years = reviewYears(current);
   const [year,select] = useState(current);
   const {data,error,refresh} = useJsonResource<YearReview>(
     "/api/dashboard/greenwich?year="+year, "Не удалось собрать итоги"
   );
   return <Sheet centered title="Итоги года" onClose={onClose}>
     <section className="yr-story">
-      <div className="yr-years" role="group" aria-label="Год">
-        {[current-1,current].map(y=><button type="button" key={y} aria-pressed={year===y} onClick={()=>select(y)}>{y}</button>)}
-      </div>
+      {years.length > 1 && <div className="yr-years" role="group" aria-label="Год">
+        {years.map(y=><button type="button" key={y} aria-pressed={year===y} onClick={()=>select(y)}>{y}</button>)}
+      </div>}
       {error ? <div role="alert">{error} <button onClick={()=>void refresh()}>Повторить</button></div>
         : data?.year===year ? <Story key={year} review={data} name={name.trim()} onClose={onClose}/>
         : <div role="status" aria-label="Собираем итоги" className="yr-wait"><Skeleton/><Skeleton/><Skeleton/></div>}
@@ -127,6 +128,5 @@ function Story({review, name, onClose}:{review:YearReview; name:string; onClose:
       {step>0 && <button type="button" onClick={()=>setStep(step-1)}>Назад</button>}
       <button type="button" onClick={next}>{end?"Готово":scenes[step+1]==="card"?"Прочитать пожелание":"Дальше"}</button>
     </div>
-    <details><summary>Как мы считали</summary>Закрытые заявки за {year} год по дате начала аренды, без дополнительных выдач. Каждый вид выданного реквизита считаем один раз за заявку.</details>
   </>;
 }

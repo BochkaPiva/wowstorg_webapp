@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { omskDate } from "@/lib/control-calendar";
-import { yearReview } from "@/lib/year-review";
+import { reviewYears, yearReview } from "@/lib/year-review";
 import { prisma } from "@/server/db";
 import { requireUser } from "@/server/auth/require";
 import { jsonError, jsonOk } from "@/server/http";
@@ -28,8 +28,9 @@ export async function GET(request: Request) {
   const search = new URL(request.url).searchParams;
   if (search.has("year")) {
     const current = Number(omskDate().slice(0,4));
-    const parsed = z.coerce.number().int().min(current-1).max(current).safeParse(search.get("year"));
-    if (!parsed.success) return jsonError(400,"Выберите текущий или прошлый год.");
+    const years = reviewYears(current);
+    const parsed = z.coerce.number().int().refine(y => years.includes(y)).safeParse(search.get("year"));
+    if (!parsed.success) return jsonError(400,"За этот год итоги недоступны.");
     const year = parsed.data;
     const review = await getOrSetRuntimeCache(`dash:year:${userId}:${year}`, 60_000, async () => {
       const orders = await prisma.order.findMany({

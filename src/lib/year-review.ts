@@ -1,3 +1,7 @@
+export function reviewYears(current: number) {
+  return [current - 1, current].filter(year => year >= 2026);
+}
+
 type Order = {
   startDate: Date;
   lines: {itemId: string; issuedQty: number|null; item: {name:string}}[];

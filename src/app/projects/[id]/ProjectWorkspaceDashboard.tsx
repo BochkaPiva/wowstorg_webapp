@@ -58,7 +58,7 @@ function WorkspaceWidget({ widget, collapsed, expanded, switcher, onToggleCollap
   expanded: boolean;
   onToggleCollapsed: () => void;
   onToggleExpanded: () => void;
-  onConfigure: () => void;
+  onConfigure?: () => void;
   layout?: { index: number; count: number; dragging: boolean; target: boolean; onDragStart: () => void; onDragEnter: () => void; onDragEnd: () => void; onDrop: () => void; onMove: (direction: -1 | 1) => void; onWidth: (width: ProjectWorkspaceWidgetInput["width"]) => void };
   children: React.ReactNode;
 }) {
@@ -142,12 +142,12 @@ function WorkspaceWidget({ widget, collapsed, expanded, switcher, onToggleCollap
             <summary role="button" className="project-workspace-widget__control" aria-label={`Действия: ${definition.title}`}><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><circle cx="9" cy="3" r="1.5" /><circle cx="9" cy="9" r="1.5" /><circle cx="9" cy="15" r="1.5" /></svg></summary>
             <div className="ui-popover absolute right-0 top-full z-[90] mt-1.5 w-56 max-w-[calc(100vw-32px)]">
               <button type="button" onClick={(e) => { e.currentTarget.closest("details")!.open = false; onToggleCollapsed(); }} className="ui-popover-item">{collapsed ? "Развернуть содержимое" : "Свернуть содержимое"}</button>
-              <button type="button" onClick={(event) => {
+              {onConfigure && <button type="button" onClick={(event) => {
                 const popup = event.currentTarget.closest("details");
                 if (popup) popup.open = false;
                 popup?.querySelector<HTMLElement>("summary")?.focus({ preventScroll: true });
                 onConfigure();
-              }} className="ui-popover-item">Порядок, размер и видимость…</button>
+              }} className="ui-popover-item">Изменить расположение</button>}
             </div>
           </details> : null}
           </> : null}
@@ -380,17 +380,6 @@ function WorkspaceDashboard({ projectId, counts, widgets, renderWidget, revision
           );
         })}
         </div>
-        {onSaveLayout && revision !== undefined && !layoutDraft ? (
-          <button type="button" aria-label="Изменить расположение" title="Изменить расположение" onClick={() => {
-            if (!window.dispatchEvent(new Event("project-contractors:close", { cancelable: true }))) return;
-            setLayoutRevision(revision);
-            setLayoutDraft(widgets.map((item) => ({ ...item })));
-            setLayoutError(null);
-          }}>
-            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="3" y="3" width="14" height="14" rx="2" /><path d="M3 8h14M8 8v9" /></svg>
-            <span>Изменить расположение</span>
-          </button>
-        ) : null}
       </nav>
       <div className="project-workspace-dashboard__main">
       {layoutDraft ? <div className="project-workspace-layout-bar"><div><strong>Расположение блоков</strong><span>Перетаскивайте блоки за значок. Ширину можно изменить рядом с названием.</span></div><div><button type="button" disabled={layoutBusy} onClick={() => { setLayoutDraft(null); setLayoutError(null); }}>Отменить</button><button type="button" disabled={layoutBusy} onClick={async () => { if (!onSaveLayout) return; setLayoutBusy(true); setLayoutError(null); try { await onSaveLayout(layoutDraft, layoutRevision); setLayoutDraft(null); } catch (cause) { setLayoutError(cause instanceof Error ? cause.message : "Не удалось сохранить расположение"); } finally { setLayoutBusy(false); } }}>{layoutBusy ? "Сохраняем…" : "Сохранить"}</button></div>{layoutError ? <p role="alert">{layoutError}</p> : null}</div> : null}
@@ -424,7 +413,13 @@ function WorkspaceDashboard({ projectId, counts, widgets, renderWidget, revision
               if (expandedType === widget.type) closeExpanded();
               else if (widget.type !== "CONTRACTORS" || window.dispatchEvent(new Event("project-contractors:close", { cancelable: true }))) setExpandedType(widget.type);
             }}
-            onConfigure={() => window.dispatchEvent(new CustomEvent("project-workspace:configure"))}
+            onConfigure={onSaveLayout && revision !== undefined ? () => {
+              if (!window.dispatchEvent(new Event("project-contractors:close", { cancelable: true }))) return;
+              setLayoutRevision(revision);
+              setLayoutDraft(widgets.map(item => ({ ...item })));
+              setLayoutError(null);
+              requestAnimationFrame(() => indexRef.current?.scrollIntoView?.({block:"start"}));
+            } : undefined}
             layout={layoutDraft ? { index: visible.findIndex((item) => item.type === widget.type), count: visible.length, dragging: dragged === widget.type, target: Boolean(dragged && dragged !== widget.type && dropTarget === widget.type), onDragStart: () => setDragged(widget.type), onDragEnter: () => { if (dragged !== widget.type) setDropTarget(widget.type); }, onDragEnd: () => { setDragged(null); setDropTarget(null); }, onDrop: () => { if (dragged) moveLayout(dragged, widget.type); setDragged(null); setDropTarget(null); }, onMove: (direction) => { const index = visible.findIndex((item) => item.type === widget.type); const target = visible[index + direction]; if (target) moveLayout(widget.type, target.type); }, onWidth: (width) => setLayoutDraft((current) => current?.map((item) => item.type === widget.type ? { ...item, width } : item) ?? null) } : undefined}
           >
             {renderWidget(widget.type, expandedType === widget.type, () => setExpandedType(widget.type))}

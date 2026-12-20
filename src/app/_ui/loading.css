@@ -49,6 +49,7 @@
 .sk-project-head .sk-title {height:34px;width:min(78%,460px)}
 .sk-project-head .sk-actions {justify-content:flex-start}
 .sk-project-head .sk-actions>span {--sk-tint:#f9f6ff;width:min(45%,160px)}
+.sk-project-head .sk-actions:last-child {justify-content:space-between}
 .sk-project-head .sk-actions:last-child>span:first-child {--sk-tint:#d3bff4}
 .sk-tabs {background:white;padding:11px;border-radius:16px}
 .sk-tabs>span {width:min(21%,100px);height:32px;border-radius:10px}

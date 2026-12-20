@@ -145,7 +145,7 @@ export function EstimateSkeleton(){
 export function ProjectDetailSkeleton() {
   return <LoadingRegion className="sk-stack" label="Загрузка проекта">
     <div className="sk-project-head">
-      <Skeleton className="sk-title"/><Skeleton className="sk-caption"/>
+      <Skeleton className="sk-caption"/><Skeleton className="sk-title"/>
       <Actions/><Actions/>
     </div>
     <div className="sk-tabs"><Skeleton/><Skeleton/><Skeleton/><Skeleton/></div>

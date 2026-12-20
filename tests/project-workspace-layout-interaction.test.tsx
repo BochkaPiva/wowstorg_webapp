@@ -15,7 +15,15 @@ it("stages reorder and width, cancels without writing, and saves with the starti
   const root = createRoot(host);
   await act(async () => root.render(<ProjectWorkspaceDashboard projectId="layout-test" widgets={widgets} revision={4} onSaveLayout={save} renderWidget={() => <div>Содержимое</div>} />));
   const click = async (name: string) => { const node = [...host.querySelectorAll("button")].find((item) => item.textContent?.trim() === name || item.getAttribute("aria-label") === name); expect(node, name).toBeDefined(); await act(async () => node!.click()); };
-  await click("Изменить расположение");
+  expect(host.querySelector(".project-workspace-index button")).toBeNull();
+  const startEditing = async () => {
+    const menu = host.querySelector<HTMLElement>("[data-widget] summary")!;
+    await act(async () => menu.click());
+    expect(menu.closest("details")!.open).toBe(true);
+    await click("Изменить расположение");
+    expect(host.querySelector(".project-workspace-layout-bar")).not.toBeNull();
+  };
+  await startEditing();
   const labels = [...host.querySelectorAll<HTMLElement>("[data-widget]")].map((node) => node.dataset.widget);
   const first = host.querySelector<HTMLElement>(`[data-widget="${labels[0]}"]`)!;
   const drag = first.querySelector<HTMLButtonElement>('.project-workspace-drag')!;
@@ -24,7 +32,7 @@ it("stages reorder and width, cancels without writing, and saves with the starti
   await click("Отменить");
   expect(save).not.toHaveBeenCalled();
   expect(first.style.order).toBe("0");
-  await click("Изменить расположение");
+  await startEditing();
   const nextDrag = first.querySelector<HTMLButtonElement>('.project-workspace-drag')!;
   await act(async () => nextDrag.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })));
   await click("Сохранить");

@@ -61,15 +61,6 @@ const HEIGHT_LABEL: Record<ProjectWorkspaceWidgetInput["heightPreset"], string> 
   AUTO: "По содержимому",
 };
 
-function initials(name: string) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toLocaleUpperCase("ru-RU") ?? "")
-    .join("") || "?";
-}
-
 function ModuleIcon({ definition }: { definition: ProjectWidgetDefinition }) {
   const paths: Record<ProjectWidgetDefinition["icon"], React.ReactNode> = {
     proposal: <path d="M5 4h14v16H5V4zm3 3v2h8V7H8zm0 4v2h5v-2H8zm0 4v2h8v-2H8zM3 7h2v2H3V7zm16 6h2v2h-2v-2z" />,
@@ -353,37 +344,16 @@ export function ProjectWorkspaceSettings({
 
   return (
     <>
-      <div className="project-workspace-toolbar flex flex-wrap items-center gap-2">
-          <div className="flex -space-x-2" aria-label="Участники проекта">
-            {members.slice(0, 4).map((member) => (
-              <span
-                key={member.user.id}
-                title={`${member.user.displayName}${member.role === "OWNER" ? " · ответственный" : ""}`}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-zinc-900 text-[10px] font-extrabold text-white"
-              >
-                {initials(member.user.displayName)}
-              </span>
-            ))}
-            {members.length > 4 ? (
-              <span className="inline-flex h-8 min-w-8 items-center justify-center rounded-full border-2 border-white bg-violet-100 px-2 text-[10px] font-extrabold text-violet-800">
-                +{members.length - 4}
-              </span>
-            ) : null}
-          </div>
-          {!readOnly && showTrigger ? (
-            <button
-              type="button"
-              onClick={() => (editing ? setEditing(false) : void beginEditing())}
-              className={`min-h-9 rounded-lg border px-3 py-2 text-xs font-extrabold transition-colors duration-150 motion-reduce:transition-none ${
-                editing
-                  ? "border-zinc-950 bg-zinc-950 text-white hover:bg-violet-700"
-                  : "border-zinc-300 bg-white text-zinc-900 hover:border-zinc-500"
-              }`}
-            >
-              {editing ? "Закрыть" : "Настроить карточку"}
-            </button>
-          ) : null}
-      </div>
+      {!readOnly && showTrigger && (
+        <button type="button" className="pw-settings" aria-haspopup="dialog" title="Настроить карточку"
+          onClick={() => void beginEditing()}>
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden>
+            <path d="M9.6 2h4.8l.6 2.7 2 .98 2.6-.82 2.35 4.12-2 1.87v2.3l2 1.87-2.35 4.12-2.6-.82-2 .98-.6 2.7H9.6L9 19.3l-2-.98-2.6.82-2.35-4.12 2-1.87v-2.3l-2-1.87 2.35-4.12 2.6.82 2-.98Z"/>
+            <circle cx="12" cy="12" r="3.3"/>
+          </svg>
+          <span className="sr-only">Настроить карточку</span>
+        </button>
+      )}
 
       {editing ? createPortal(
         <div
@@ -404,12 +374,8 @@ export function ProjectWorkspaceSettings({
           <div className="flex max-h-[calc(100vh-1.5rem)] w-full max-w-[92rem] flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#f8f7fb] shadow-[0_32px_90px_rgba(0,0,0,0.32)] sm:max-h-[calc(100vh-2.5rem)]">
             <div className="flex shrink-0 items-center justify-between gap-4 border-b border-zinc-200 bg-white px-4 py-3 sm:px-5">
               <div className="min-w-0">
-                <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.18em] text-violet-700">
-                  <span className="h-2 w-2 rounded-full bg-yellow-400" />
-                  Конструктор карточки
-                </div>
-                <h2 className="mt-1 truncate text-lg font-black tracking-tight text-zinc-950">Настройка рабочего пространства</h2>
-                <p className="mt-0.5 text-xs text-zinc-500">Команда, порядок и размеры блоков — в одном окне.</p>
+                <h2 className="text-lg font-bold tracking-tight text-zinc-950">Настройки карточки</h2>
+                <p className="mt-1 text-sm text-zinc-500">Участники, видимость и порядок разделов</p>
               </div>
               <button
                 type="button"
@@ -425,7 +391,7 @@ export function ProjectWorkspaceSettings({
           {error ? <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</div> : null}
           <div className="grid gap-5 xl:grid-cols-[minmax(16rem,0.75fr)_minmax(0,1.7fr)]">
             <div className="rounded-xl border border-zinc-200 bg-white p-4">
-              <div className="text-sm font-black text-zinc-950">Команда</div>
+              <div className="text-sm font-black text-zinc-950">Команда ({draftMemberIds.length})</div>
               <p className="mt-1 text-xs leading-5 text-zinc-500">Ответственный управляет проектом, остальные видят его в своей работе.</p>
               <label className="mt-4 block text-xs font-bold text-zinc-600">
                 Ответственный
@@ -620,7 +586,7 @@ export function ProjectWorkspaceSettings({
           </div>
           <div className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-4 flex flex-col-reverse gap-2 border-t border-zinc-200 bg-white/95 px-4 py-3 shadow-[0_-10px_28px_rgba(31,25,46,0.07)] backdrop-blur sm:-mx-5 sm:-mb-5 sm:flex-row sm:justify-end sm:px-5">
             <button type="button" disabled={busy} onClick={() => setEditing(false)} className="min-h-11 rounded-lg border border-zinc-300 bg-white px-4 text-sm font-bold text-zinc-800">Отмена</button>
-            <button type="button" disabled={busy || !meta} onClick={() => void saveWorkspace()} className="min-h-11 rounded-lg bg-yellow-400 px-5 text-sm font-black text-zinc-950 disabled:opacity-50">{busy ? "Сохраняю…" : "Сохранить пространство"}</button>
+            <button type="button" disabled={busy || !meta} onClick={() => void saveWorkspace()} className="min-h-11 rounded-xl bg-violet-700 px-5 text-sm font-semibold text-white hover:bg-violet-800 disabled:opacity-50">{busy ? "Сохраняю…" : "Сохранить настройки"}</button>
           </div>
             </div>
           </div>

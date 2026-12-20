@@ -3,6 +3,7 @@
 import "@/app/catalog/catalog.css";
 import "react-day-picker/style.css";
 import Link from "next/link";
+import { Icon } from "@/app/_ui/Playroom";
 import dynamic from "next/dynamic";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import React from "react";
@@ -1019,15 +1020,8 @@ export default function ProjectDetailPage() {
     setArchiveModalOpen(true);
   }
 
-  function closeMobileProjectActions(control: HTMLElement) {
-    const menu = control.closest("details");
-    if (!menu?.open) return;
-    menu.open = false;
-    menu.querySelector("summary")?.focus();
-  }
-
   async function confirmArchiveToModal() {
-    if (!id || readOnly) return;
+    if (!id || readOnly || !canArchiveProject || archiveBusy) return;
     setArchiveBusy(true);
     setArchiveError(null);
     try {
@@ -1241,10 +1235,10 @@ export default function ProjectDetailPage() {
       const orders = project.orders ?? [];
       return (
         <div>
-          {!orders.length || !readOnly ? (
+          {!orders.length || (expanded && !readOnly) ? (
             <div className="project-orders__bar" data-has-orders={orders.length ? true : undefined}>
               {!orders.length ? <p className="project-widget-empty">Связанных заявок пока нет.</p> : null}
-              {!readOnly ? (
+              {expanded && !readOnly ? (
                 <div className="project-orders__actions">
                   <button type="button" onClick={openProjectCatalogEntry}>Добавить реквизит</button>
                   <button type="button" onClick={() => void openLinkExistingModal()}>Привязать заявку</button>
@@ -1300,14 +1294,21 @@ export default function ProjectDetailPage() {
               ) : null}
             </div>
           ) : null}
-          {archiveError ? (
+          {archiveError && !archiveModalOpen ? (
             <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
               {archiveError}
             </div>
           ) : null}
 
           <header className="pr-projectHead pw-head" aria-labelledby="project-detail-title">
-            <h1 id="project-detail-title">
+            <div className="pw-intro">
+              <div className="pw-identity">
+                <div className="pw-customer">
+                  <span>{project.customer?.name ?? project.leadCustomerName ?? "Заказчик не указан"}</span>
+                  <span title="Ответственный"><Icon name="people" size={16}/><span className="sr-only">Ответственный</span>{project.owner.displayName}</span>
+                  <span className="pw-created" title={project.members.map(member => member.user.displayName).join(", ")}>Участники ({project.members.length})</span>
+                </div>
+                <h1 id="project-detail-title">
                     {editingField === "title" && !readOnly ? (
                       <input
                         value={title}
@@ -1346,29 +1347,26 @@ export default function ProjectDetailPage() {
                           readOnly ? "cursor-default" : "rounded outline-none transition-colors hover:text-violet-900 focus:ring-2 focus:ring-violet-100"
                         }`}
                       >
-                        {project.title}
+                        {project.title.split(/(?<=_)/).map((part,i) => <React.Fragment key={i}>{i>0 && <wbr/>}{part}</React.Fragment>)}
                       </button>
                     )}
-            </h1>
-            <p className="pr-lead">
-              {project.customer?.name ?? project.leadCustomerName ?? "Заказчик не указан"} · ответственный {project.owner.displayName}
-            </p>
-            <div className="pw-fields">
-              <button className="pw-stage" aria-label={`Изменить этап: ${PROJECT_STATUS_LABEL[project.status]}. Следующий шаг: ${PROJECT_BALL_LABEL[project.ball]}`} type="button" disabled={readOnly || saveBusy} onClick={() => {setFieldError(null); setEditingField("status");}} aria-haspopup="dialog">
-                <span>{PROJECT_STATUS_LABEL[project.status]}</span>
-                <span>{PROJECT_BALL_LABEL[project.ball]}</span><PencilIcon />
-              </button>
-              {editingField === "status" && !readOnly && (
-                <Sheet centered title="Этап проекта" beforeClose={() => !saveBusy} onClose={() => {
-                  setStatus(project.status); setBall(project.ball); setEditingField(null);
-                }}>
-                  {fieldError && <p role="alert" className="text-sm text-red-800">{fieldError}</p>}
-                  <ProjectStatusBallEditPanel status={status} ball={ball} recommendedStatus={recommendedStatus}
-                    saveBusy={saveBusy} onStatusChange={setStatus} onBallChange={setBall}
-                    onSave={() => void patchField({ status, ball })}
-                    onCancel={() => { setStatus(project.status); setBall(project.ball); setEditingField(null); }} />
-                </Sheet>
-              )}
+                </h1>
+                <div className="pw-fields">
+                  <button className="pw-stage" aria-label={`Изменить этап: ${PROJECT_STATUS_LABEL[project.status]}. Следующий шаг: ${PROJECT_BALL_LABEL[project.ball]}`} type="button" disabled={readOnly || saveBusy} onClick={() => {setFieldError(null); setEditingField("status");}} aria-haspopup="dialog">
+                    <span>{PROJECT_STATUS_LABEL[project.status]}</span>
+                    <span>{PROJECT_BALL_LABEL[project.ball]}</span><PencilIcon />
+                  </button>
+                  {editingField === "status" && !readOnly && (
+                    <Sheet centered title="Этап проекта" beforeClose={() => !saveBusy} onClose={() => {
+                      setStatus(project.status); setBall(project.ball); setEditingField(null);
+                    }}>
+                      {fieldError && <p role="alert" className="text-sm text-red-800">{fieldError}</p>}
+                      <ProjectStatusBallEditPanel status={status} ball={ball} recommendedStatus={recommendedStatus}
+                        saveBusy={saveBusy} onStatusChange={setStatus} onBallChange={setBall}
+                        onSave={() => void patchField({ status, ball })}
+                        onCancel={() => { setStatus(project.status); setBall(project.ball); setEditingField(null); }} />
+                    </Sheet>
+                  )}
                   <ProjectEventDatePicker
                     startDate={project.eventStartDate ?? ""}
                     endDate={project.eventEndDate ?? ""}
@@ -1386,9 +1384,9 @@ export default function ProjectDetailPage() {
                       });
                     }}
                   />
-              <span className="pw-created">Создан {fmtDate(project.createdAt)} · Участники {project.members.length}</span>
-            </div>
-              <div className="project-detail-hero__actions">
+                </div>
+              </div>
+              <div className="pw-tickets" aria-hidden="true" />
                 {isWorkspaceV2 ? (
                   <ProjectWorkspaceSettings
                     projectId={id}
@@ -1400,57 +1398,36 @@ export default function ProjectDetailPage() {
                     onSaved={applySavedWorkspace}
                   />
                 ) : null}
+            </div>
+            {!readOnly && (
+              <div className="pw-actions">
                 <Link
                   href={buildProjectCatalogHref({
                     projectId: id,
                     mode: projectHasConfirmedDates ? "dated" : "demo",
                     estimateVersionId: activeEstimateVersionId,
                   })}
-                  tabIndex={readOnly ? -1 : undefined}
+                  aria-label="Добавить реквизит"
                   onClick={(e) => {
-                    if (!readOnly && (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) return;
+                    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
                     e.preventDefault();
                     openProjectCatalogEntry();
                   }}
-                  className={`project-detail-hero__catalog ${readOnly ? "pointer-events-none opacity-50" : ""}`}
-                  aria-disabled={readOnly}
+                  className="pw-catalog"
                 >
-                  Добавить реквизит
+                  <Icon name="plus" size={18}/><span><span className="pw-long">Добавить </span>реквизит</span>
                 </Link>
-                {!readOnly ? (
-                  <details
-                    className="project-detail-hero__mobile-actions"
-                    data-ui-popup="actions"
-                  >
-                    <summary aria-label="Действия проекта">
-                      <svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true">
-                        <circle cx="4" cy="10" r="1.5" />
-                        <circle cx="10" cy="10" r="1.5" />
-                        <circle cx="16" cy="10" r="1.5" />
-                      </svg>
-                    </summary>
-                    <div className="ui-popover">
-                      <button type="button" className="ui-popover-item" onClick={event => {closeMobileProjectActions(event.currentTarget);void openLinkExistingModal();}}>Привязать заявку</button>
-                      {isWorkspaceV2 ? (
-                        <button type="button" className="ui-popover-item" onClick={(event) => {
-                          closeMobileProjectActions(event.currentTarget);
-                          window.dispatchEvent(new CustomEvent("project-workspace:configure"));
-                        }}>
-                          Настроить карточку
-                        </button>
-                      ) : null}
-                      <button type="button" className="ui-popover-item" disabled={archiveBusy || !canArchiveProject} onClick={(event) => {
-                        closeMobileProjectActions(event.currentTarget);
-                        openArchiveModal();
-                      }}>
-                        Завершить проект
-                      </button>
-                      {!canArchiveProject && <p className="px-3 py-2 text-xs text-zinc-600">Сначала закройте или отмените связанные заявки.</p>}
-                    </div>
-                  </details>
-                ) : null}
+                <button type="button" className="pw-attach" onClick={() => void openLinkExistingModal()} aria-label="Привязать заявку" title="Привязать заявку">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                    <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/>
+                  </svg>
+                  <span>Привязать заявку</span>
+                </button>
+                <button type="button" className="pw-finish" aria-label="Завершить проект" aria-haspopup="dialog" disabled={archiveBusy} onClick={openArchiveModal}>
+                  <Icon name="check" size={17}/><span>Завершить<span className="pw-long"> проект</span></span>
+                </button>
               </div>
-
+            )}
           </header>
 
           {!isWorkspaceV2 ? (
@@ -2301,7 +2278,16 @@ export default function ProjectDetailPage() {
           {archiveModalOpen && (
             <Sheet centered title="Завершить проект" beforeClose={()=>!archiveBusy} onClose={()=>{setArchiveModalOpen(false);setArchiveError(null);}}>
               <div className="pw-form">
-                <p>«{project.title}» перейдёт в архив. Его можно будет открыть для просмотра.</p>
+                {!canArchiveProject ? <>
+                  <p>Сначала закройте или отмените активные заявки проекта.</p>
+                  {project.orders?.filter(order => order.status !== "CLOSED" && order.status !== "CANCELLED").map(order => (
+                    <Link key={order.id} href={`/orders/${order.id}?from=project&returnTo=${encodeURIComponent(`/projects/${id}`)}`}>
+                      <strong>{order.eventName?.trim() || "Заявка от " + fmtDate(order.startDate)}</strong>
+                      <span>{orderStatusLabelRu[order.status] ?? order.status}</span>
+                    </Link>
+                  ))}
+                </> : <>
+                <p>Проект «{project.title}» создан {fmtDate(project.createdAt)}. После завершения он перейдёт в архив. Его можно будет открыть для просмотра.</p>
                     {archiveError ? (
                       <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
                         {archiveError}
@@ -2356,6 +2342,7 @@ export default function ProjectDetailPage() {
                             : "Отменить проект"}
                       </button>
                     </div>
+                </>}
               </div>
             </Sheet>
           )}

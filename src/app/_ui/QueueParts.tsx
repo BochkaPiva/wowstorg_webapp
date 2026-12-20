@@ -61,7 +61,7 @@ export function QueueNote({id,note,refresh}:{id:string;note?:string|null;refresh
     {note && <p>{note}</p>}
     <button className="cc-link" onClick={()=>{setDraft(note??"");setError("");setSaved(false)}}>{note?"Изменить комментарий":"Добавить комментарий"}</button>
     {saved && <small role="status">Сохранено</small>}
-    {draft!==null && <Sheet title="Комментарий склада" beforeClose={() => !busy} onClose={() => setDraft(null)}>
+    {draft!==null && <Sheet centered title="Комментарий склада" beforeClose={() => !busy} onClose={() => setDraft(null)}>
       <textarea className="cc-textarea" maxLength={5000} aria-label="Комментарий" rows={5} value={draft} disabled={busy} onChange={event=>setDraft(event.target.value)}/>
       {error && <p role="alert">{error}</p>}
       <button className="pr-primary" disabled={busy} onClick={save}>{busy?"Сохраняем…":"Сохранить"}</button>

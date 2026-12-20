@@ -7,7 +7,7 @@ import { useClientReady } from "@/lib/use-client-ready";
 import { useJsonResource, useReadResource } from "@/lib/use-json-resource";
 
 import { AppShell } from "@/app/_ui/AppShell";
-import { ListSkeleton } from "@/app/_ui/Skeleton";
+import { CartSkeleton, ListSkeleton } from "@/app/_ui/Skeleton";
 import { CartRelatedSuggestions } from "@/app/cart/CartRelatedSuggestions";
 import { ItemModal } from "@/app/catalog/ItemModal";
 import {
@@ -1014,7 +1014,7 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
         <CheckoutHeader details={details && cart.length>0} back={()=>step(false)} href={catalogHref}/>
         {message && <div role="alert" ref={alertRef} tabIndex={-1}>{message}
           {itemsRead.error && <button onClick={()=>void itemsRead.refresh()}>Повторить</button>}</div>}
-        {loading ? <ListSkeleton rows={4}/> : !lines.length ? (
+        {loading ? <CartSkeleton/> : !lines.length ? (
           <section className="cf-card cf-empty">
             <Icon name="bag" size={40}/><h2>{cart.length?"Позиции недоступны":"Корзина пуста"}</h2>
             <Link href={catalogHref} className="cf-primary">Выбрать реквизит</Link>
@@ -1214,7 +1214,7 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
           );
         })() : null}
       </section>
-      {removal && <Sheet title={removal==="all"?"Очистить корзину?":"Убрать из корзины?"} onClose={()=>setRemoval(null)}>
+      {removal && <Sheet centered title={removal==="all"?"Очистить корзину?":"Убрать из корзины?"} onClose={()=>setRemoval(null)}>
         <div className="grid gap-4">
           <p className="wrap-anywhere">{removal==="all"?"Будут удалены все позиции из этой подборки.":removal.name}</p>
           <button type="button" className="min-h-12 rounded-2xl bg-rose-700 font-semibold text-white" onClick={()=>{

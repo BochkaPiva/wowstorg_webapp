@@ -3100,7 +3100,7 @@ export default function OrderDetailsPage() {
 
         {/* Greenwich: отправка на приёмку с разбиением */}
         {declareOpen && isGreenwich && order.status === "ISSUED" && (
-          <Sheet title="Возврат реквизита" onClose={()=>setDeclareOpen(false)} beforeClose={()=>!busy}>
+          <Sheet centered title="Возврат реквизита" onClose={()=>setDeclareOpen(false)} beforeClose={()=>!busy}>
             <div className={orderLayout.returnForm}>
               <p>Укажите, что нужно почистить, отремонтировать или найти. Остаток отметим как исправный.</p>
               <details>

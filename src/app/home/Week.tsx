@@ -5,6 +5,7 @@ import {useEffect, useState} from "react";
 import Link from "next/link";
 import {Sheet} from "../_ui/Mobile";
 import {Icon} from "../_ui/Playroom";
+import {LoadingRegion, Skeleton} from "../_ui/Skeleton";
 import {SystemHealth} from "../_ui/SystemHealth";
 import {mondayOf,omskDate,shiftDay} from "@/lib/control-calendar";
 import {useJsonResource} from "@/lib/use-json-resource";
@@ -27,7 +28,7 @@ export function DayHeader() {
       <button className="cc-btn cc-primary" onClick={()=>setCreate(true)}><Icon name="plus" size={17}/>Создать</button>
     </div>
     <WinterBanner/>
-    {create && <Sheet title="Создать" onClose={()=>setCreate(false)}>
+    {create && <Sheet centered title="Создать" onClose={()=>setCreate(false)}>
       <Link href="/work?create=project">Проект</Link><Link href="/work?create=estimate">Смету</Link>
       <Link href="/work?create=proposal">Коммерческое предложение</Link><Link href="/catalog">Заявку из каталога</Link>
     </Sheet>}
@@ -56,7 +57,10 @@ export function Week() {
   const peak=Math.max(1,...days.map(day=>day.items.length));
   const ready=data?.monday===monday;
   const message=error ? <div role="alert">{error} <button className="cc-link" onClick={()=>void refresh()}>Повторить</button></div>
-    : !ready ? <div role="status">{loading?"Загружаем неделю…":"Расписание недоступно"}</div> : null;
+    : !ready && loading ? <LoadingRegion className="sk-stack" label="Загрузка расписания">
+      <div className="sk-facts"><Skeleton/><Skeleton/><Skeleton/></div>
+      <Skeleton className="sk-caption"/>
+    </LoadingRegion> : !ready ? <div role="status">Расписание недоступно</div> : null;
   const renderRows=(items:Entry[])=>items.length?items.map(item=>
     <button className="cc-taskrow cc-eventRow" key={item.id} onClick={()=>setSheet(item)}>
       <span className={"cc-phase "+tone(item)}>{labels[item.kind]}</span>
@@ -101,7 +105,7 @@ export function Week() {
           </button>)}</div>:<p className="cc-muted">На этой неделе событий нет</p>)}
       </section>
     </div>
-    {sheet && <Sheet title={sheet==="week"?"Календарь недели":sheet.kind==="order_ready"?"Срок готовности":labels[sheet.kind]} onClose={()=>setSheet(null)}>
+    {sheet && <Sheet centered title={sheet==="week"?"Календарь недели":sheet.kind==="order_ready"?"Срок готовности":labels[sheet.kind]} onClose={()=>setSheet(null)}>
       <div className="cc-agenda">
         {sheet==="week"?<>{controls}{message || days.map(day=><section key={day.date}>
           <h3>{day.name} · {dateLabel(day.date)}</h3>{renderRows(day.items)}</section>)}</>:

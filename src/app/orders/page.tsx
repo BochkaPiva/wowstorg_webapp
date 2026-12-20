@@ -7,7 +7,7 @@ import { withDetailReturn } from "@/lib/detail-return";
 
 import { AppShell } from "@/app/_ui/AppShell";
 import { FilterSelect } from "@/app/_ui/FilterSelect";
-import { ListSkeleton } from "@/app/_ui/Skeleton";
+import { OrderListSkeleton } from "@/app/_ui/Skeleton";
 import { OrderStatusStepper, orderStatusLabelRu } from "@/app/_ui/OrderStatusStepper";
 import { OrderFeedbackEditor, type ServiceFeedback } from "@/app/_ui/OrderServiceFeedback";
 import { CustomerMark } from "@/app/_ui/WorkEntityIcon";
@@ -687,7 +687,7 @@ export default function OrdersPage() {
         {actionError && !decision ? <div className="my-orders__error" role="alert">{actionError}</div> : null}
 
         {loading ? (
-          <ListSkeleton rows={6} />
+          <OrderListSkeleton />
         ) : orders.length === 0 ? (
           <div className="my-orders__empty">Пока нет заявок.</div>
         ) : grouped.length === 0 ? (

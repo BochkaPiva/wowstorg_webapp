@@ -6,7 +6,7 @@ export function OrderDecision({name, period, cancel, release, onClose, onConfirm
   name: string; period: string; cancel: boolean; release?: boolean;
   onClose:()=>void; onConfirm:()=>void; busy:boolean; error:string|null;
 }) {
-  return <Sheet title={cancel?"Отменить заявку?":"Всё вернули в норме?"} onClose={onClose} beforeClose={()=>!busy}>
+  return <Sheet centered title={cancel?"Отменить заявку?":"Всё вернули в норме?"} onClose={onClose} beforeClose={()=>!busy}>
     <div className="grid min-w-0 gap-4 text-sm">
       <div>
         <h3 className="text-lg font-bold wrap-anywhere">{name}</h3>

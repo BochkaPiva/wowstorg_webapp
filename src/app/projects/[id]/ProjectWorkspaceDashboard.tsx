@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { createPortal } from "react-dom";
+import "./project-focus.css";
 import { useLocalStorageText } from "@/lib/use-local-storage-text";
 
 import {
@@ -51,8 +51,9 @@ function ExpandIcon({ expanded }: { expanded: boolean }) {
   );
 }
 
-function WorkspaceWidget({ widget, collapsed, expanded, onToggleCollapsed, onToggleExpanded, onConfigure, layout, children }: {
+function WorkspaceWidget({ widget, collapsed, expanded, switcher, onToggleCollapsed, onToggleExpanded, onConfigure, layout, children }: {
   widget: ProjectWorkspaceWidgetInput;
+  switcher?: React.ReactNode;
   collapsed: boolean;
   expanded: boolean;
   onToggleCollapsed: () => void;
@@ -62,16 +63,26 @@ function WorkspaceWidget({ widget, collapsed, expanded, onToggleCollapsed, onTog
   children: React.ReactNode;
 }) {
   const definition = PROJECT_WIDGET_REGISTRY.find((item) => item.type === widget.type)!;
-  const canExpand = widget.type !== "TASKS";
   const widgetRef = React.useRef<HTMLElement>(null);
-  React.useEffect(() => {
+  const scrollTop = React.useRef(0);
+  React.useLayoutEffect(() => {
     if (!expanded || !widgetRef.current) return;
     const node = widgetRef.current;
-    const previousFocus = document.activeElement as HTMLElement | null;
-    const siblings = Array.from(document.body.children).filter((element): element is HTMLElement => element instanceof HTMLElement && element !== node);
-    const previousInert = siblings.map(element => element.inert);
-    siblings.forEach(element => { element.inert = true; });
-    node.querySelector<HTMLButtonElement>("button")?.focus();
+    // The same editor stays mounted. Isolate the background up to the shell,
+    // keeping the editor and any native dialogs inside it interactive.
+    const locked: HTMLElement[] = [];
+    for (let child: HTMLElement = node; child.parentElement; child = child.parentElement) {
+      for (const sibling of child.parentElement.children) {
+        if (sibling !== child && sibling instanceof HTMLElement && !sibling.inert && !sibling.matches("dialog,script,style,link")) {
+          locked.push(sibling);
+          sibling.inert = true;
+        }
+      }
+      if (child.parentElement === document.body) break;
+    }
+    const content = node.querySelector<HTMLElement>(".project-workspace-widget__body")!;
+    content.scrollTop = scrollTop.current;
+    node.querySelector<HTMLButtonElement>("[data-widget-expand]")?.focus({preventScroll:true});
     const trap = (event: KeyboardEvent) => {
       if (event.key !== "Tab") return;
       if (node.querySelector("dialog:modal")) return;
@@ -81,10 +92,15 @@ function WorkspaceWidget({ widget, collapsed, expanded, onToggleCollapsed, onTog
       else if (!event.shiftKey && document.activeElement === last && first) { event.preventDefault(); first.focus(); }
     };
     node.addEventListener("keydown", trap);
-    return () => { node.removeEventListener("keydown", trap); siblings.forEach((element, index) => { element.inert = previousInert[index]; }); if (previousFocus?.isConnected) previousFocus.focus(); };
+    return () => {
+      scrollTop.current = content.scrollTop;
+      content.scrollTop = 0;
+      node.removeEventListener("keydown", trap);
+      locked.forEach(element => { element.inert = false; });
+    };
   }, [expanded]);
 
-  const widgetNode = (
+  return (
     <section
       ref={widgetRef}
       className={`project-workspace-widget min-w-0 bg-white ${expanded ? "project-detail-page project-workspace-widget--overlay fixed inset-0 z-[230] flex h-dvh w-screen flex-col" : `col-span-1 ${WIDTH_CLASS[widget.width]}`}`}
@@ -113,18 +129,19 @@ function WorkspaceWidget({ widget, collapsed, expanded, onToggleCollapsed, onTog
           </div>
         </div>
         <div className="project-workspace-widget__controls">
+          {switcher}
           {layout ? <div className="project-workspace-layout-controls"><label><span className="sr-only">Ширина блока {definition.title}</span><select value={widget.width} onChange={(event) => layout.onWidth(Number(event.target.value) as ProjectWorkspaceWidgetInput["width"])}>{definition.allowedWidths.map((width) => <option key={width} value={width}>{width === 12 ? "Вся ширина" : width === 8 ? "⅔ ширины" : width === 6 ? "½ ширины" : "⅓ ширины"}</option>)}</select></label><span className="project-workspace-mobile-move"><button type="button" disabled={layout.index === 0} onClick={() => layout.onMove(-1)} aria-label={`Переместить ${definition.title} выше`}>↑</button><button type="button" disabled={layout.index === layout.count - 1} onClick={() => layout.onMove(1)} aria-label={`Переместить ${definition.title} ниже`}>↓</button></span></div> : null}
           {!layout ? <>
-          {!collapsed && canExpand ? (
-            <button type="button" data-widget-expand onClick={onToggleExpanded} className={`project-workspace-widget__control${widget.type === "ESTIMATE" ? " project-workspace-widget__estimate-expand" : ""}`} aria-label={expanded ? `Вернуть «${definition.title}» в карточку` : `Развернуть «${definition.title}» на весь экран`} title={expanded ? "Вернуть в карточку" : "На весь экран"}>
+          {!collapsed ? (
+            <button type="button" data-widget-expand onClick={onToggleExpanded} className={`project-workspace-widget__control${expanded || widget.type === "ESTIMATE" ? " project-workspace-widget__estimate-expand" : ""}`} aria-label={expanded ? `Вернуть «${definition.title}» в карточку` : `Развернуть «${definition.title}» на весь экран`} title={expanded ? "Вернуть в карточку" : "На весь экран"}>
               <ExpandIcon expanded={expanded} />
-              {widget.type === "ESTIMATE" ? <span aria-hidden="true">{expanded ? "К проекту" : "На весь экран"}</span> : null}
+              {expanded || widget.type === "ESTIMATE" ? <span aria-hidden="true">{expanded ? "К проекту" : "На весь экран"}</span> : null}
             </button>
           ) : null}
           {!expanded ? <details className="relative" data-ui-popup="actions">
-            <summary className="project-workspace-widget__control" aria-label={`Действия: ${definition.title}`}><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><circle cx="9" cy="3" r="1.5" /><circle cx="9" cy="9" r="1.5" /><circle cx="9" cy="15" r="1.5" /></svg></summary>
+            <summary role="button" className="project-workspace-widget__control" aria-label={`Действия: ${definition.title}`}><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><circle cx="9" cy="3" r="1.5" /><circle cx="9" cy="9" r="1.5" /><circle cx="9" cy="15" r="1.5" /></svg></summary>
             <div className="ui-popover absolute right-0 top-full z-[90] mt-1.5 w-56 max-w-[calc(100vw-32px)]">
-              <button type="button" onClick={onToggleCollapsed} className="ui-popover-item">{collapsed ? "Развернуть содержимое" : "Свернуть содержимое"}</button>
+              <button type="button" onClick={(e) => { e.currentTarget.closest("details")!.open = false; onToggleCollapsed(); }} className="ui-popover-item">{collapsed ? "Развернуть содержимое" : "Свернуть содержимое"}</button>
               <button type="button" onClick={(event) => {
                 const popup = event.currentTarget.closest("details");
                 if (popup) popup.open = false;
@@ -140,11 +157,12 @@ function WorkspaceWidget({ widget, collapsed, expanded, onToggleCollapsed, onTog
     </section>
   );
 
-  return expanded ? createPortal(widgetNode, document.body) : widgetNode;
+
 }
 
 type DashboardProps = {
   projectId: string;
+  counts?: Partial<Record<ProjectWidgetType,number>>;
   widgets: ProjectWorkspaceWidgetInput[];
   renderWidget: (type: ProjectWidgetType, expanded: boolean, onExpand?: () => void) => React.ReactNode;
   revision?: number;
@@ -162,12 +180,21 @@ export function ProjectWorkspaceDashboard(props: DashboardProps) {
   return <WorkspaceDashboard key={props.projectId} {...props} />;
 }
 
-function WorkspaceDashboard({ projectId, widgets, renderWidget, revision, onSaveLayout }: DashboardProps) {
+function WorkspaceDashboard({ projectId, counts, widgets, renderWidget, revision, onSaveLayout }: DashboardProps) {
   const [collapsedText, writeCollapsed] = useLocalStorageText(`project-workspace-collapsed:${projectId}`);
   const [collapsedTypes, setCollapsedTypes] = React.useState(() => readCollapsedTypes(collapsedText));
   const [collapsedSource, setCollapsedSource] = React.useState(collapsedText);
   if (collapsedSource !== collapsedText) { setCollapsedSource(collapsedText); setCollapsedTypes(readCollapsedTypes(collapsedText)); }
-  const [expandedType, setExpandedType] = React.useState<ProjectWidgetType | null>(null);
+  const [expandedType, setExpanded] = React.useState<ProjectWidgetType | null>(null);
+  const [origin, setOrigin] = React.useState<HTMLElement | null>(null);
+  const [reservedHeight, reserve] = React.useState(0);
+  const setExpandedType = React.useCallback((next: ProjectWidgetType | null) => {
+    if (next) {
+      if (!expandedType) setOrigin(document.activeElement instanceof HTMLElement ? document.activeElement : null);
+      reserve(document.getElementById(widgetId(next))?.offsetHeight ?? 0);
+    }
+    setExpanded(next);
+  }, [expandedType]);
   const [returnToBoard, setReturnToBoard] = React.useState(false);
   const [layoutDraft, setLayoutDraft] = React.useState<ProjectWorkspaceWidgetInput[] | null>(null);
   const [layoutRevision, setLayoutRevision] = React.useState(0);
@@ -246,9 +273,13 @@ function WorkspaceDashboard({ projectId, widgets, renderWidget, revision, onSave
     if (expandedType === "EVENT_BUILDER" && !window.dispatchEvent(new Event("proposal-workspace:close", { cancelable: true }))) return;
     if (expandedType === "CONTRACTORS" && !window.dispatchEvent(new Event("project-contractors:close", { cancelable: true }))) return;
     const closedType = expandedType;
+    const previous = origin;
     setExpandedType(returnToBoard ? "FREE_BOARD" : null);
     if (!returnToBoard && closedType) {
-      requestAnimationFrame(() => document.getElementById(widgetId(closedType))?.querySelector<HTMLButtonElement>("[data-widget-expand]")?.focus({ preventScroll: true }));
+      requestAnimationFrame(() => {
+        const fallback = document.getElementById(widgetId(closedType))?.querySelector<HTMLButtonElement>("[data-widget-expand]");
+        (previous?.isConnected && previous !== document.body ? previous : fallback)?.focus({ preventScroll: true });
+      });
     }
     setReturnToBoard(false);
   }
@@ -256,21 +287,30 @@ function WorkspaceDashboard({ projectId, widgets, renderWidget, revision, onSave
     const open = (event: Event) => {
       const detail = (event as CustomEvent<{ projectId: string; type: ProjectWidgetType; returnToBoard?: boolean; insert?: { type: ProjectFreeBoardLinkedItemType; id: string } }>).detail;
       if (detail?.projectId !== projectId) return;
-      if (!widgets.some((widget) => widget.type === detail.type)) { event.preventDefault(); return; }
+      if (layoutDraft || !widgets.some((widget) => widget.type === detail.type)) { event.preventDefault(); return; }
       if (!window.dispatchEvent(new Event("project-contractors:close", { cancelable: true }))) { event.preventDefault(); return; }
+      if (expandedType === "EVENT_BUILDER" && !window.dispatchEvent(new Event("proposal-workspace:close", { cancelable: true }))) { event.preventDefault(); return; }
       if (detail.insert) queueProjectBoardInsertion(projectId, detail.insert);
       setCollapsedTypes((current) => { const next = new Set(current); next.delete(detail.type); return next; });
       setReturnToBoard(Boolean(detail.returnToBoard)); setExpandedType(detail.type);
     };
     window.addEventListener("project-workspace:open", open);
     return () => window.removeEventListener("project-workspace:open", open);
-  }, [projectId, widgets]);
+  }, [projectId, widgets, expandedType, layoutDraft, setExpandedType]);
   const closeOnEscape = React.useEffectEvent((event: KeyboardEvent) => {
-    if (document.querySelector("dialog:modal")) return;
+    if (event.key !== "Escape" || event.defaultPrevented || document.querySelector("dialog[open]")) return;
+    const menu = document.querySelector<HTMLDetailsElement>('[data-expanded="true"] details[data-ui-popup][open]');
+    if (menu) {
+      event.preventDefault();
+      menu.open = false;
+      menu.querySelector("summary")?.focus();
+      return;
+    }
+    if (document.querySelector('[data-expanded="true"] [aria-expanded="true"][aria-haspopup], [data-expanded="true"] [role="dialog"]')) return;
     if (event.key === "Escape" && !event.defaultPrevented) { event.preventDefault(); closeExpanded(); }
   });
 
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     if (!expandedType) return;
     document.body.classList.add("project-workspace-expanded");
     const close = (event: KeyboardEvent) => closeOnEscape(event);
@@ -293,13 +333,32 @@ function WorkspaceDashboard({ projectId, widgets, renderWidget, revision, onSave
   const shownWidgets = layoutDraft ?? widgets;
   const visible = shownWidgets.filter((widget) => widget.isVisible).sort((a, b) => a.sortOrder - b.sortOrder);
 
+  const restoreSection = React.useEffectEvent(() => {
+      const target = widgets.find(widget => widget.isVisible && location.hash === "#" + widgetId(widget.type));
+      if (!target) return;
+      setCollapsedTypes(current => {
+        if (!current.has(target.type)) return current;
+        const next = new Set(current);
+        next.delete(target.type);
+        return next;
+      });
+      setActiveType(target.type);
+      requestAnimationFrame(() => document.getElementById(widgetId(target.type))?.scrollIntoView?.({ block:"start" }));
+  });
+  React.useEffect(() => {
+    const onHash = () => restoreSection();
+    onHash();
+    window.addEventListener("hashchange",onHash);
+    return () => window.removeEventListener("hashchange",onHash);
+  }, [projectId]); // Restore on navigation, never on a background refresh.
+
   function goToWidget(event: React.MouseEvent<HTMLAnchorElement>, type: ProjectWidgetType) {
     if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     const id = widgetId(type);
     if (collapsedTypes.has(type) && !layoutDraft) toggleCollapsed(type);
     setActiveType(type);
-    if (window.location.hash !== `#${id}`) window.history.pushState(null, "", `#${id}`);
+    if (window.location.hash !== `#${id}`) window.history.replaceState(null, "", `#${id}`);
     requestAnimationFrame(() => {
       const block = document.getElementById(id);
       block?.focus({ preventScroll: true });
@@ -310,13 +369,13 @@ function WorkspaceDashboard({ projectId, widgets, renderWidget, revision, onSave
   return (
     <div className="project-workspace-dashboard">
       <nav ref={indexRef} className="project-workspace-index" aria-label="Разделы карточки проекта">
-        <h2 className="pr-sub">Рабочие блоки</h2>
-        <div className="project-workspace-index__links pr-tiles">
+
+        <div className="project-workspace-index__links">
         {visible.map((widget) => {
           const definition = PROJECT_WIDGET_REGISTRY.find((item) => item.type === widget.type)!;
           return (
-            <a className="pr-tile" key={widget.type} href={`#${widgetId(widget.type)}`} aria-current={activeType === widget.type ? "location" : undefined} onClick={(event) => goToWidget(event, widget.type)}>
-              <WidgetIcon type={widget.type}/><span>{definition.title}</span>
+            <a key={widget.type} href={`#${widgetId(widget.type)}`} aria-current={activeType === widget.type ? "location" : undefined} onClick={(event) => goToWidget(event, widget.type)}>
+              <WidgetIcon type={widget.type}/><span>{definition.title}</span>{counts?.[widget.type] != null && <small>{counts[widget.type]}</small>}
             </a>
           );
         })}
@@ -337,8 +396,26 @@ function WorkspaceDashboard({ projectId, widgets, renderWidget, revision, onSave
       {layoutDraft ? <div className="project-workspace-layout-bar"><div><strong>Расположение блоков</strong><span>Перетаскивайте блоки за значок. Ширину можно изменить рядом с названием.</span></div><div><button type="button" disabled={layoutBusy} onClick={() => { setLayoutDraft(null); setLayoutError(null); }}>Отменить</button><button type="button" disabled={layoutBusy} onClick={async () => { if (!onSaveLayout) return; setLayoutBusy(true); setLayoutError(null); try { await onSaveLayout(layoutDraft, layoutRevision); setLayoutDraft(null); } catch (cause) { setLayoutError(cause instanceof Error ? cause.message : "Не удалось сохранить расположение"); } finally { setLayoutBusy(false); } }}>{layoutBusy ? "Сохраняем…" : "Сохранить"}</button></div>{layoutError ? <p role="alert">{layoutError}</p> : null}</div> : null}
       <div ref={gridRef} className="project-workspace-grid grid grid-cols-1 items-start md:grid-cols-12" data-layout-editing={Boolean(layoutDraft) || undefined}>
         {shownWidgets.filter((widget) => widget.isVisible || widget.type === expandedType).sort((a, b) => a.sortOrder - b.sortOrder).map((widget) => (
+          <React.Fragment key={widget.type}>
+          {expandedType === widget.type && reservedHeight > 0 && <div aria-hidden="true" className={WIDTH_CLASS[widget.width]} style={{height:reservedHeight,order:widget.sortOrder}} />}
           <WorkspaceWidget
-            key={widget.type}
+            switcher={expandedType === widget.type && visible.length > 1 ? (
+              <details className="pw-switch" data-ui-popup="actions">
+                <summary role="button" aria-label="Перейти в другой раздел" title="Перейти в другой раздел">
+                  <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">{[2,11].flatMap(x=>[2,11].map(y=><rect key={x+":"+y} x={x} y={y} width="7" height="7" rx="2"/>))}</svg>
+                  <span>Разделы</span>
+                </summary>
+                <div className="ui-popover">{visible.map(item => (
+                  <button key={item.type} type="button" className="ui-popover-item" aria-current={item.type === widget.type ? "true" : undefined}
+                    onClick={e => {
+                      e.currentTarget.closest("details")!.open = false;
+                      if (item.type !== widget.type) window.dispatchEvent(new CustomEvent("project-workspace:open",{cancelable:true,detail:{projectId,type:item.type}}));
+                    }}>
+                    <WidgetIcon type={item.type}/>{PROJECT_WIDGET_REGISTRY.find(def => def.type === item.type)!.title}
+                  </button>
+                ))}</div>
+              </details>
+            ) : null}
             widget={widget}
             collapsed={expandedType !== widget.type && collapsedTypes.has(widget.type)}
             expanded={expandedType === widget.type}
@@ -352,6 +429,7 @@ function WorkspaceDashboard({ projectId, widgets, renderWidget, revision, onSave
           >
             {renderWidget(widget.type, expandedType === widget.type, () => setExpandedType(widget.type))}
           </WorkspaceWidget>
+          </React.Fragment>
         ))}
       </div>
       </div>

@@ -621,7 +621,7 @@ export function ProjectFreeBoard({
     const entity = (linkables[BOARD_LINK_COLLECTION[requested.type]] ?? []).find((row) => row.id === requested.id);
     if (entity && !entity.inactive) addLinkedItem(requested.type, entity);
     else { setMessage("Объект больше недоступен для добавления на доску"); setSaveState("invalid"); }
-  }, [loaded, readOnly, projectId, linkables, addLinkedItem]);
+  }, [loaded, readOnly, projectId, linkables, addLinkedItem, expanded]);
 
   const toggleSelection = React.useCallback((itemId: string) => {
     setSelectedIds((current) => {

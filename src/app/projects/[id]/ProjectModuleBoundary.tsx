@@ -2,44 +2,15 @@
 
 import React from "react";
 
-export function ProjectModuleContentSkeleton({ rows = 3 }: { rows?: number }) {
-  return (
-    <div className="project-module-content-skeleton" aria-busy="true" aria-label="Загрузка содержимого">
-      <div className="project-module-content-skeleton__toolbar" aria-hidden>
-        <span />
-        <span />
-        <span />
-      </div>
-      <div className="project-module-content-skeleton__table" aria-hidden>
-        <div className="project-module-content-skeleton__head">
-          <span />
-          <span />
-          <span />
-          <span />
-        </div>
-        {Array.from({ length: rows }, (_, index) => (
-          <div className="project-module-content-skeleton__row" key={index}>
-            <span />
-            <span />
-            <span />
-            <span />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+import { EstimateSkeleton, ListSkeleton } from "@/app/_ui/Skeleton";
+
+export function ProjectModuleContentSkeleton({rows=3}:{rows?:number}) {
+  return <ListSkeleton className="sk-module" rows={rows}/>;
 }
 
-export function ProjectModuleSkeleton({ title = "Загрузка модуля" }: { title?: string }) {
-  return (
-    <div className="min-h-48 overflow-hidden rounded-xl border border-zinc-200 bg-white" aria-busy="true">
-      <div className="flex items-center justify-between border-b border-zinc-100 px-5 py-4">
-        <span className="text-sm font-black text-zinc-700">{title}</span>
-        <span className="h-8 w-20 animate-pulse rounded-md bg-zinc-100" aria-hidden />
-      </div>
-      <ProjectModuleContentSkeleton />
-    </div>
-  );
+export function ProjectModuleSkeleton({title}:{title?:string}) {
+  if (title?.startsWith("Смет")) return <EstimateSkeleton/>;
+  return <ProjectModuleContentSkeleton/>;
 }
 
 type BoundaryProps = {

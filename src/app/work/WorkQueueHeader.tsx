@@ -23,7 +23,7 @@ export function WorkQueueHeader({ onCreate, metrics }: {
       <button className="cc-btn cc-primary" type="button" onClick={()=>setChoosing(true)}>+ Создать</button>
     </div>
     <QueueModes/>
-    {choosing && <Sheet title="Создать работу" onClose={()=>setChoosing(false)}>
+    {choosing && <Sheet centered title="Создать работу" onClose={()=>setChoosing(false)}>
       <button className="pr-primary" type="button" onClick={()=>choose("proposal")}><WorkEntityIcon kind="PROPOSAL"/>Составить КП</button>
       <button type="button" onClick={()=>choose("estimate")}><WorkEntityIcon kind="ESTIMATE"/>Составить смету</button>
       <button type="button" onClick={()=>choose("project")}><WorkEntityIcon kind="PROJECT"/>Начать проект</button>

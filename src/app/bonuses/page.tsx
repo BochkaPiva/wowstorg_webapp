@@ -6,7 +6,7 @@ import React from "react";
 import { useJsonResource } from "@/lib/use-json-resource";
 
 import { AppShell } from "@/app/_ui/AppShell";
-import { ListSkeleton } from "@/app/_ui/Skeleton";
+import { PartnerSkeleton } from "@/app/_ui/Skeleton";
 import { useAuth } from "@/app/providers";
 import "./bonuses.css";
 
@@ -116,7 +116,7 @@ export default function BonusesPage() {
         {!isGrinvich ? (
           <div className="bonus-state bonus-state--warning">Раздел доступен только сотрудникам Grinvich.</div>
         ) : loading ? (
-          <ListSkeleton rows={6} />
+          <PartnerSkeleton kind="bonus"/>
         ) : error ? (
           <div className="bonus-state bonus-state--error">{error} <button onClick={()=>void refresh()}>Повторить</button></div>
         ) : data ? (

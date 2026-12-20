@@ -6,7 +6,7 @@ import React from "react";
 import { useJsonResource } from "@/lib/use-json-resource";
 
 import { AppShell } from "@/app/_ui/AppShell";
-import { ListSkeleton } from "@/app/_ui/Skeleton";
+import { PartnerSkeleton } from "@/app/_ui/Skeleton";
 import { useAuth } from "@/app/providers";
 import {
   achievementImageSrc,
@@ -51,7 +51,7 @@ export default function AchievementsPage() {
     {!isGreenwich?<p>Раздел доступен только сотрудникам Grinvich.</p>:<>
       <h1 className="pr-title">Мои достижения</h1>
       <p className="fest-date">Ваши награды и прогресс</p>
-      {loading?<ListSkeleton rows={5}/>:error?<div role="alert">{error} <button onClick={()=>void refresh()}>Повторить</button></div>:<>
+      {loading?<PartnerSkeleton kind="collection"/>:error?<div role="alert">{error} <button onClick={()=>void refresh()}>Повторить</button></div>:<>
         <div className="gv-panel gv-collection">
           <header><h2>{earned.length} из {cards.length} получено</h2>{best && <b>{levelLabel(best as AchievementLevel)}</b>}</header>
           <progress aria-label="Получено достижений" max={cards.length||1} value={earned.length}/>
@@ -70,7 +70,7 @@ export default function AchievementsPage() {
           {unlocked&&!earned.length && <p>Полученных наград пока нет</p>}
         </div>
       </>}
-      {selected && <Sheet title={selected.title} onClose={()=>setSelected(null)}>
+      {selected && <Sheet centered title={selected.title} onClose={()=>setSelected(null)}>
         <div className="space-y-3">
           <Image unoptimized width={112} height={112} src={achievementImageSrc(selected.code,selected.level)} alt=""/>
           <h3>{levelLabel(selected.level)} · {selected.value}</h3>

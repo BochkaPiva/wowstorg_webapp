@@ -7,7 +7,7 @@ import { useParams, useRouter } from "next/navigation";
 import React from "react";
 
 import { AppShell } from "@/app/_ui/AppShell";
-import { ProjectDetailSkeleton } from "@/app/_ui/Skeleton";
+import { EstimateSkeleton } from "@/app/_ui/Skeleton";
 import {
   ProjectModuleBoundary,
   ProjectModuleSkeleton,
@@ -164,7 +164,7 @@ export default function StandaloneEstimatePage() {
   return (
     <AppShell title={estimate?.title ?? "Независимая смета"}>
       {loading ? (
-        <ProjectDetailSkeleton />
+        <EstimateSkeleton/>
       ) : error && !estimate ? (
         <div className="border border-red-200 bg-red-50 p-5 text-sm font-semibold text-red-800">{error}</div>
       ) : estimate ? (

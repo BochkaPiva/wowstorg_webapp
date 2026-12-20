@@ -93,7 +93,7 @@ export function useExit(ref: RefObject<HTMLElement | null>, close: () => void) {
     node.dataset.closing = "true";
     const panel = node.querySelector<HTMLElement>(".app-drawer__panel, .pr-sheet-body, .mk-modal");
     const mobile = window.innerWidth <= (node.querySelector(".cf-editor") ? 820 : 760);
-    const centered = !mobile && (node.classList.contains("pr-itemDialog") || !!node.querySelector(".cf-editor"));
+    const centered = !mobile && (node.classList.contains("pr-itemDialog") || node.classList.contains("pr-centered") || !!node.querySelector(".cf-editor"));
     const destination = mobile ? "translateY(100%)" : centered ? "translateY(10px)" : "translateX(100%)";
     const slide = panel?.animate([
       { transform: getComputedStyle(panel).transform },
@@ -268,7 +268,8 @@ const SheetHost = createContext<HTMLElement | null>(null);
 export const useSheetHost = () => useContext(SheetHost);
 
 // Native modal dialogs keep focus, browser Back and Escape scoped to the top layer.
-export function Sheet({title,children,onClose,open=true,done,beforeClose}: {
+export function Sheet({title,children,onClose,open=true,done,beforeClose,centered=false}: {
+  centered?: boolean;
   title:string; children:ReactNode; onClose:()=>void; open?:boolean; done?:string; beforeClose?:()=>boolean;
 }) {
   const [host,setHost] = useState<HTMLDivElement | null>(null);
@@ -287,7 +288,7 @@ export function Sheet({title,children,onClose,open=true,done,beforeClose}: {
     if (!open) return;
     return openDialog(ref.current!);
   }, [open]);
-  return <dialog ref={ref} className="pr-sheet" aria-label={title} onCancel={e=>{ e.preventDefault(); close(); }} onClick={e=>{ if(e.target === e.currentTarget) close(); }}>
+  return <dialog ref={ref} className={centered ? "pr-sheet pr-centered" : "pr-sheet"} aria-label={title} onCancel={e=>{ e.preventDefault(); close(); }} onClick={e=>{ if(e.target === e.currentTarget) close(); }}>
     <div aria-hidden="true" className="pr-sheet-shade"/>
     <section key={String(open)} ref={drag} className="pr-sheet-body">
       <header>

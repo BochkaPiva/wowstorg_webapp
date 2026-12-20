@@ -111,7 +111,7 @@ function OpenOrderDateChangeDialog({ open, orderId, allowPastDates = false, init
 
   const busy = phase==="checking" || phase==="applying";
   return (
-    <Sheet title="Изменить даты заявки" onClose={onClose} beforeClose={()=>phase!=="applying"}>
+    <Sheet centered title="Изменить даты заявки" onClose={onClose} beforeClose={()=>phase!=="applying"}>
       <div className={layout.dates}>
         <fieldset disabled={busy}>
           <label>Собрать к

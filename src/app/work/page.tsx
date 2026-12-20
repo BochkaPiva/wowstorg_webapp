@@ -16,7 +16,7 @@ import {
   orderStatusLabelRu,
   type OrderStatus,
 } from "@/app/_ui/OrderStatusStepper";
-import { WorkQueueSkeleton } from "@/app/_ui/Skeleton";
+import { ProjectPreviewSkeleton, WorkQueueSkeleton } from "@/app/_ui/Skeleton";
 import { CustomerMark } from "@/app/_ui/WorkEntityIcon";
 import { useAuth } from "@/app/providers";
 import { useJsonResource } from "@/lib/use-json-resource";
@@ -1228,11 +1228,7 @@ export default function WorkQueuePage() {
 
                         {item.kind === "PROJECT" ? (
                           previewBusy === item.id && !preview ? (
-                            <div className="work-previewSkeleton" aria-label="Загрузка деталей проекта">
-                              <span />
-                              <span />
-                              <span />
-                            </div>
+                            <ProjectPreviewSkeleton />
                           ) : preview ? (
                             <div className="work-projectPreview" aria-label="Блоки проекта">
                               <div className="work-projectPreview__grid">

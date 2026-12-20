@@ -6,6 +6,8 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import React from "react";
+import { FilterSelect } from "../../_ui/FilterSelect";
+import { Sheet } from "../../_ui/Mobile";
 import { createPortal } from "react-dom";
 import { format, parse } from "date-fns";
 import { ru } from "date-fns/locale";
@@ -23,11 +25,9 @@ import {
 import {
   PROJECT_BALL_LABEL,
   PROJECT_STATUS_GROUPS,
-  PROJECT_STATUS_GROUP_LABEL,
   PROJECT_STATUS_LABEL,
   PROJECT_TERMINAL_STATUSES,
   isProjectTerminalStatus,
-  projectStatusPickerLabel,
 } from "@/lib/project-ui-labels";
 import { useAuth } from "@/app/providers";
 import { projectReturnFallback, safeDetailReturnTo } from "@/lib/detail-return";
@@ -242,47 +242,6 @@ const PROJECT_STATUS_NEXT: Partial<Record<ProjectStatus, ProjectStatus>> = {
   WRAP_UP: "COMPLETED",
   ON_HOLD: "BRIEFING",
 };
-
-function projectStatusTone(status: ProjectStatus) {
-  switch (status) {
-    case "LIVE":
-      return "border-fuchsia-300 bg-fuchsia-50 text-fuchsia-900";
-    case "READY_TO_RUN":
-    case "CONTRACT_SIGNED":
-      return "border-emerald-300 bg-emerald-50 text-emerald-900";
-    case "PROPOSAL_SENT":
-    case "CONTRACT_SENT":
-    case "AWAITING_CLIENT_INPUT":
-      return "border-amber-300 bg-amber-50 text-amber-900";
-    case "AWAITING_VENDOR":
-      return "border-sky-300 bg-sky-50 text-sky-900";
-    case "ON_HOLD":
-      return "border-zinc-300 bg-zinc-100 text-zinc-800";
-    case "CANCELLED":
-      return "border-red-300 bg-red-50 text-red-900";
-    case "COMPLETED":
-      return "border-violet-300 bg-violet-50 text-violet-900";
-    default:
-      return "border-violet-200 bg-violet-50/70 text-violet-900";
-  }
-}
-
-function projectBallTone(ball: ProjectBall) {
-  switch (ball) {
-    case "CLIENT":
-      return "border-amber-300 bg-amber-50 text-amber-900";
-    case "WOWSTORG":
-      return "border-violet-300 bg-violet-50 text-violet-900";
-    case "VENDOR":
-      return "border-sky-300 bg-sky-50 text-sky-900";
-    case "VENUE":
-      return "border-emerald-300 bg-emerald-50 text-emerald-900";
-    case "NONE":
-      return "border-zinc-300 bg-zinc-100 text-zinc-800";
-    default:
-      return "border-zinc-200 bg-white text-zinc-800";
-  }
-}
 
 function fmtDateTime(iso: string) {
   const d = new Date(iso);
@@ -526,124 +485,6 @@ function ProjectEventDatePicker({
   );
 }
 
-function ProjectStatusGroupedMenu({
-  value,
-  onChange,
-}: {
-  value: ProjectStatus;
-  onChange: (value: ProjectStatus) => void;
-}) {
-  const [open, setOpen] = React.useState(false);
-  const anchorRef = React.useRef<HTMLButtonElement | null>(null);
-  const menuRef = React.useRef<HTMLDivElement | null>(null);
-  const [menuStyle, setMenuStyle] = React.useState<React.CSSProperties>({});
-
-  const updateMenuPosition = React.useCallback(() => {
-    const anchor = anchorRef.current;
-    if (!anchor) return;
-    const rect = anchor.getBoundingClientRect();
-    setMenuStyle({
-      position: "fixed",
-      top: rect.bottom + 8,
-      left: rect.left,
-      width: Math.max(rect.width, 320),
-      zIndex: 80,
-    });
-  }, []);
-
-  React.useLayoutEffect(() => {
-    if (!open) return;
-    updateMenuPosition();
-    window.addEventListener("scroll", updateMenuPosition, true);
-    window.addEventListener("resize", updateMenuPosition);
-    return () => {
-      window.removeEventListener("scroll", updateMenuPosition, true);
-      window.removeEventListener("resize", updateMenuPosition);
-    };
-  }, [open, updateMenuPosition]);
-
-  React.useEffect(() => {
-    if (!open) return;
-    function onPointerDown(event: MouseEvent) {
-      const target = event.target as Node;
-      if (anchorRef.current?.contains(target) || menuRef.current?.contains(target)) return;
-      setOpen(false);
-    }
-    document.addEventListener("mousedown", onPointerDown);
-    return () => document.removeEventListener("mousedown", onPointerDown);
-  }, [open]);
-
-  return (
-    <>
-      <button
-        ref={anchorRef}
-        type="button"
-        onClick={() => {
-          setOpen((current) => {
-            const next = !current;
-            if (next) updateMenuPosition();
-            return next;
-          });
-        }}
-        className={`inline-flex min-h-11 min-w-[14rem] items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left shadow-sm ${projectStatusTone(value)}`}
-        aria-expanded={open}
-        aria-haspopup="listbox"
-      >
-        <span>
-          <span className="block text-[11px] font-semibold uppercase tracking-wide opacity-70">Статус</span>
-          <span className="block text-sm font-semibold">{PROJECT_STATUS_LABEL[value]}</span>
-        </span>
-        <svg viewBox="0 0 20 20" className={`h-4 w-4 shrink-0 transition ${open ? "rotate-180" : ""}`} aria-hidden>
-          <path d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.1 1.02l-4.25 4.5a.75.75 0 01-1.1 0l-4.25-4.5a.75.75 0 01.02-1.06z" fill="currentColor" />
-        </svg>
-      </button>
-      {open && typeof document !== "undefined"
-        ? createPortal(
-            <div
-              ref={menuRef}
-              style={menuStyle}
-              className="max-h-[min(24rem,calc(100vh-6rem))] overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-1 shadow-[0_18px_48px_rgba(24,24,27,0.14)]"
-              role="listbox"
-            >
-              {PROJECT_STATUS_GROUPS.map((group, groupIndex) => (
-                <div key={group.id} className={groupIndex > 0 ? "mt-1 border-t border-zinc-100 pt-1" : ""}>
-                  <div className="sticky top-0 z-10 rounded-lg bg-zinc-100 px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-zinc-600">
-                    {PROJECT_STATUS_GROUP_LABEL[group.id]}
-                  </div>
-                  {group.items.map((option) => {
-                    const shortLabel = projectStatusPickerLabel(option);
-                    const fullLabel = PROJECT_STATUS_LABEL[option];
-                    const showFullHint = shortLabel !== fullLabel;
-
-                    return (
-                      <button
-                        key={option}
-                        type="button"
-                        role="option"
-                        aria-selected={option === value}
-                        className={`flex w-full flex-col rounded-xl px-3 py-2 text-left text-sm ${
-                          option === value ? "bg-violet-50 text-violet-950" : "text-zinc-800 hover:bg-zinc-50"
-                        }`}
-                        onClick={() => {
-                          onChange(option);
-                          setOpen(false);
-                        }}
-                      >
-                        <span className="font-semibold">{shortLabel}</span>
-                        {showFullHint ? <span className="mt-0.5 text-[11px] leading-snug text-zinc-500">{fullLabel}</span> : null}
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>,
-            document.body,
-          )
-        : null}
-    </>
-  );
-}
-
 function ProjectStatusBallEditPanel({
   status,
   ball,
@@ -663,57 +504,26 @@ function ProjectStatusBallEditPanel({
   onSave: () => void;
   onCancel: () => void;
 }) {
-  const ballOptions = Object.keys(PROJECT_BALL_LABEL) as ProjectBall[];
-
   return (
-    <div className="mt-3 rounded-2xl border border-white/80 bg-white/90 p-3 shadow-sm">
-      {recommendedStatus ? (
-        <div className="mb-3 flex flex-col gap-2 rounded-2xl border border-violet-100 bg-violet-50/70 p-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-violet-700">Следующий логичный шаг</div>
-            <div className="mt-0.5 text-sm font-bold text-violet-950">{PROJECT_STATUS_LABEL[recommendedStatus]}</div>
-          </div>
-          <button
-            type="button"
-            onClick={() => onStatusChange(recommendedStatus)}
-            className="rounded-xl bg-violet-600 px-3 py-2 text-sm font-bold text-white shadow-sm hover:bg-violet-700"
-          >
-            Выбрать
-          </button>
-        </div>
-      ) : null}
-      <div className="grid gap-3 xl:grid-cols-[minmax(14rem,1fr)_minmax(0,1.6fr)]">
-        <ProjectStatusGroupedMenu value={status} onChange={onStatusChange} />
-        <div>
-          <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Мяч</div>
-          <div className="flex flex-wrap gap-2">
-            {ballOptions.map((option) => (
-              <button
-                key={option}
-                type="button"
-                onClick={() => onBallChange(option)}
-                className={[
-                  "rounded-full border px-3 py-2 text-xs font-bold transition",
-                  option === ball
-                    ? `${projectBallTone(option)} shadow-sm`
-                    : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50",
-                ].join(" ")}
-              >
-                {PROJECT_BALL_LABEL[option]}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        <button type="button" disabled={saveBusy} onClick={onSave} className={`${primaryBtn} w-full sm:w-auto`}>
-          Сохранить
+    <fieldset disabled={saveBusy} className="pw-stage-editor">
+      <FilterSelect label="Этап" caption="Этап" value={status} onChange={onStatusChange}
+        options={PROJECT_STATUS_GROUPS.flatMap(group => group.items.map(value => ({value,label:PROJECT_STATUS_LABEL[value]})))} />
+      {recommendedStatus && status !== recommendedStatus && (
+        <button className="pw-next" type="button" onClick={() => onStatusChange(recommendedStatus)}>
+          Далее · {PROJECT_STATUS_LABEL[recommendedStatus]}
         </button>
-        <button type="button" onClick={onCancel} className={`${secondaryBtn} w-full sm:w-auto`}>
+      )}
+      <FilterSelect label="За кем следующий шаг" caption="За кем следующий шаг" value={ball} onChange={onBallChange}
+        options={(Object.keys(PROJECT_BALL_LABEL) as ProjectBall[]).map(value => ({value,label:value==="NONE" ? "Не назначено" : PROJECT_BALL_LABEL[value]}))} />
+      <div className="pw-footer">
+        <button type="button" disabled={saveBusy} onClick={onSave} className={primaryBtn}>
+          {saveBusy ? "Сохраняем…" : "Сохранить"}
+        </button>
+        <button type="button" disabled={saveBusy} onClick={onCancel} className={secondaryBtn}>
           Отмена
         </button>
       </div>
-    </div>
+    </fieldset>
   );
 }
 
@@ -978,6 +788,7 @@ export default function ProjectDetailPage() {
   const [initialLoading, setInitialLoading] = React.useState(true);
   const [refreshing, setRefreshing] = React.useState(false);
   const [loadError, setLoadError] = React.useState<string | null>(null);
+  const [fieldError, setFieldError] = React.useState<string | null>(null);
   const [saveBusy, setSaveBusy] = React.useState(false);
   const [draftDeleteBusy, setDraftDeleteBusy] = React.useState(false);
   const [draftDeleteError, setDraftDeleteError] = React.useState<string | null>(null);
@@ -988,6 +799,7 @@ export default function ProjectDetailPage() {
   const [archiveModalNote, setArchiveModalNote] = React.useState("");
   const [showAllLog, setShowAllLog] = React.useState(false);
   const [catalogModeOpen, setCatalogModeOpen] = React.useState(false);
+  const [orderQuery, setOrderQuery] = React.useState("");
   const [linkExistingOpen, setLinkExistingOpen] = React.useState(false);
   const [linkableOrders, setLinkableOrders] = React.useState<LinkableOrder[]>([]);
   const [linkableLoading, setLinkableLoading] = React.useState(false);
@@ -1150,28 +962,6 @@ export default function ProjectDetailPage() {
     return () => window.removeEventListener("project-activity-refresh", onRefresh);
   }, [load, id]);
 
-  React.useEffect(() => {
-    if (!catalogModeOpen) return;
-    function onPointerDown(e: MouseEvent) {
-      const target = e.target as HTMLElement | null;
-      if (target?.closest("[data-catalog-mode-modal]")) return;
-      setCatalogModeOpen(false);
-    }
-    document.addEventListener("mousedown", onPointerDown);
-    return () => document.removeEventListener("mousedown", onPointerDown);
-  }, [catalogModeOpen]);
-
-  React.useEffect(() => {
-    if (!linkExistingOpen) return;
-    function onPointerDown(e: MouseEvent) {
-      const target = e.target as HTMLElement | null;
-      if (target?.closest("[data-link-existing-modal]")) return;
-      setLinkExistingOpen(false);
-    }
-    document.addEventListener("mousedown", onPointerDown);
-    return () => document.removeEventListener("mousedown", onPointerDown);
-  }, [linkExistingOpen]);
-
   /** iframe с заявкой (`?embed=1`) шлёт событие — обновляем шапку/список заявок без перезагрузки */
   React.useEffect(() => {
     function onMessage(e: MessageEvent) {
@@ -1197,6 +987,7 @@ export default function ProjectDetailPage() {
     }>,
   ) {
     if (!id || readOnly) return;
+    setFieldError(null);
     setSaveBusy(true);
     try {
       const res = await fetch(`/api/projects/${id}`, {
@@ -1207,7 +998,12 @@ export default function ProjectDetailPage() {
       if (res.ok) {
         await load();
         setEditingField(null);
+      } else {
+        const payload = await res.json().catch(() => null);
+        setFieldError(payload?.error?.message || "Не удалось сохранить изменения.");
       }
+    } catch {
+      setFieldError("Не удалось связаться с сервером. Повторите сохранение.");
     } finally {
       setSaveBusy(false);
     }
@@ -1287,6 +1083,7 @@ export default function ProjectDetailPage() {
     if (readOnly) return;
     setLinkExistingError(null);
     setSelectedLinkOrderIds([]);
+    setOrderQuery("");
     setLinkExistingOpen(true);
     setLinkableLoading(true);
     try {
@@ -1328,8 +1125,9 @@ export default function ProjectDetailPage() {
       }
       setLinkExistingOpen(false);
       setSelectedLinkOrderIds([]);
-      load();
-      window.dispatchEvent(new CustomEvent("project-activity-refresh"));
+      window.dispatchEvent(new CustomEvent("project-activity-refresh", {detail:{projectId:id}}));
+    } catch {
+      setLinkExistingError("Связь прервалась. Проверьте список заявок перед повторной попыткой.");
     } finally {
       setLinkExistingBusy(false);
     }
@@ -1455,8 +1253,8 @@ export default function ProjectDetailPage() {
             </div>
           ) : null}
           {orders.map((order) => (
-            <Link key={order.id} href={`/orders/${order.id}?from=project&returnTo=${encodeURIComponent(`/projects/${id}`)}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-zinc-100 px-4 py-3 text-sm last:border-b-0 hover:bg-zinc-50">
-              <span className="min-w-0"><span className="block truncate font-bold text-zinc-950">{order.eventName?.trim() || `Заявка ${order.id.slice(0, 8)}`}</span><span className="mt-0.5 block text-xs text-zinc-500">{fmtDate(order.startDate)} — {fmtDate(order.endDate)}</span></span>
+            <Link key={order.id} href={`/orders/${order.id}?from=project&returnTo=${encodeURIComponent(`/projects/${id}#project-widget-orders`)}`} className="pw-order">
+              <span className="min-w-0"><span className="block truncate font-bold text-zinc-950">{order.eventName?.trim() || `Заявка ${order.id.slice(0, 8)}`}</span><span className="mt-0.5 block text-xs text-zinc-500">{order.source === "GREENWICH_INTERNAL" ? "Grinvich" : "Склад"} · {fmtDate(order.startDate)} — {fmtDate(order.endDate)}</span></span>
               <span className="rounded-full bg-violet-50 px-2.5 py-1 text-[11px] font-bold text-violet-800">{orderStatusLabelRu[order.status] ?? order.status}</span>
             </Link>
           ))}
@@ -1487,11 +1285,8 @@ export default function ProjectDetailPage() {
       ) : (
         <div className="project-detail-page">
           {loadError ? <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">{loadError}<button type="button" className="ml-2 underline" disabled={refreshing} onClick={() => void load()}>Повторить обновление</button></div> : null}
-          {refreshing ? (
-            <div className="rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-semibold text-violet-900">
-              Обновляю данные…
-            </div>
-          ) : null}
+          {refreshing && <span className="sr-only" role="status">Обновляем проект</span>}
+          {fieldError && editingField !== "status" && <p role="alert" className="text-sm text-red-800">{fieldError}</p>}
           {readOnly ? (
             <div className="space-y-2">
               <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
@@ -1511,7 +1306,7 @@ export default function ProjectDetailPage() {
             </div>
           ) : null}
 
-          <header className="pr-projectHead" aria-labelledby="project-detail-title">
+          <header className="pr-projectHead pw-head" aria-labelledby="project-detail-title">
             <h1 id="project-detail-title">
                     {editingField === "title" && !readOnly ? (
                       <input
@@ -1558,52 +1353,22 @@ export default function ProjectDetailPage() {
             <p className="pr-lead">
               {project.customer?.name ?? project.leadCustomerName ?? "Заказчик не указан"} · ответственный {project.owner.displayName}
             </p>
-            <details className="pr-projectDetails">
-              <summary className="pr-feature pr-cubes">
-                <strong>{project.eventStartDate && project.eventStartDate===project.eventEndDate ? fmtDate(project.eventStartDate)
-                  : project.eventStartDate || project.eventEndDate ? formatProjectDateRange(project.eventStartDate,project.eventEndDate)
-                  : "Дата не назначена"}</strong>
-                <span className="pr-projectStage">{PROJECT_STATUS_LABEL[project.status]} · {PROJECT_BALL_LABEL[project.ball]}</span>
-                <span>Детали проекта</span>
-              </summary>
-              <div className="project-detail-hero__surface">
-                <div className="project-detail-hero__primary min-w-0">
-                    <div className="project-detail-hero__states">
-                      <button
-                        type="button"
-                        onClick={() => !readOnly && setEditingField((v) => (v === "status" ? null : "status"))}
-                        disabled={readOnly}
-                        className={`project-detail-hero__state ${projectStatusTone(project.status)} ${readOnly ? "cursor-default" : "hover:brightness-95"}`}
-                      >
-                        {PROJECT_STATUS_LABEL[project.status]}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => !readOnly && setEditingField((v) => (v === "status" ? null : "status"))}
-                        disabled={readOnly}
-                        className={`project-detail-hero__state ${projectBallTone(project.ball)} ${readOnly ? "cursor-default" : "hover:brightness-95"}`}
-                      >
-                        Мяч: {PROJECT_BALL_LABEL[project.ball]}
-                      </button>
-                    </div>
-                    {editingField === "status" && !readOnly ? (
-                      <ProjectStatusBallEditPanel
-                        status={status}
-                        ball={ball}
-                        recommendedStatus={recommendedStatus}
-                        saveBusy={saveBusy}
-                        onStatusChange={setStatus}
-                        onBallChange={setBall}
-                        onSave={() => void patchField({ status, ball })}
-                        onCancel={() => {
-                          setStatus(project.status);
-                          setBall(project.ball);
-                          setEditingField(null);
-                        }}
-                      />
-                    ) : null}
-                <div className="project-detail-hero__meta">
-                  <span className="project-detail-hero__meta-item"><strong>{project.members.length}</strong><span>участн.</span></span>
+            <div className="pw-fields">
+              <button className="pw-stage" aria-label={`Изменить этап: ${PROJECT_STATUS_LABEL[project.status]}. Следующий шаг: ${PROJECT_BALL_LABEL[project.ball]}`} type="button" disabled={readOnly || saveBusy} onClick={() => {setFieldError(null); setEditingField("status");}} aria-haspopup="dialog">
+                <span>{PROJECT_STATUS_LABEL[project.status]}</span>
+                <span>{PROJECT_BALL_LABEL[project.ball]}</span><PencilIcon />
+              </button>
+              {editingField === "status" && !readOnly && (
+                <Sheet centered title="Этап проекта" beforeClose={() => !saveBusy} onClose={() => {
+                  setStatus(project.status); setBall(project.ball); setEditingField(null);
+                }}>
+                  {fieldError && <p role="alert" className="text-sm text-red-800">{fieldError}</p>}
+                  <ProjectStatusBallEditPanel status={status} ball={ball} recommendedStatus={recommendedStatus}
+                    saveBusy={saveBusy} onStatusChange={setStatus} onBallChange={setBall}
+                    onSave={() => void patchField({ status, ball })}
+                    onCancel={() => { setStatus(project.status); setBall(project.ball); setEditingField(null); }} />
+                </Sheet>
+              )}
                   <ProjectEventDatePicker
                     startDate={project.eventStartDate ?? ""}
                     endDate={project.eventEndDate ?? ""}
@@ -1621,11 +1386,8 @@ export default function ProjectDetailPage() {
                       });
                     }}
                   />
-                  <span className="project-detail-hero__meta-item"><strong className="tabular-nums">{project._count.orders}</strong><span>заявок</span></span>
-                  <span className="project-detail-hero__meta-item project-detail-hero__meta-item--muted"><span>Создан</span><strong>{fmtDate(project.createdAt)}</strong></span>
-                </div>
-              </div>
-
+              <span className="pw-created">Создан {fmtDate(project.createdAt)} · Участники {project.members.length}</span>
+            </div>
               <div className="project-detail-hero__actions">
                 {isWorkspaceV2 ? (
                   <ProjectWorkspaceSettings
@@ -1644,7 +1406,9 @@ export default function ProjectDetailPage() {
                     mode: projectHasConfirmedDates ? "dated" : "demo",
                     estimateVersionId: activeEstimateVersionId,
                   })}
+                  tabIndex={readOnly ? -1 : undefined}
                   onClick={(e) => {
+                    if (!readOnly && (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) return;
                     e.preventDefault();
                     openProjectCatalogEntry();
                   }}
@@ -1666,6 +1430,7 @@ export default function ProjectDetailPage() {
                       </svg>
                     </summary>
                     <div className="ui-popover">
+                      <button type="button" className="ui-popover-item" onClick={event => {closeMobileProjectActions(event.currentTarget);void openLinkExistingModal();}}>Привязать заявку</button>
                       {isWorkspaceV2 ? (
                         <button type="button" className="ui-popover-item" onClick={(event) => {
                           closeMobileProjectActions(event.currentTarget);
@@ -1680,30 +1445,12 @@ export default function ProjectDetailPage() {
                       }}>
                         Завершить проект
                       </button>
+                      {!canArchiveProject && <p className="px-3 py-2 text-xs text-zinc-600">Сначала закройте или отмените связанные заявки.</p>}
                     </div>
                   </details>
                 ) : null}
               </div>
 
-              {!readOnly ? (
-                <div className="project-detail-hero__complete-slot">
-                  <button
-                    type="button"
-                    onClick={() => openArchiveModal()}
-                    disabled={archiveBusy || !canArchiveProject}
-                    className="project-detail-hero__complete"
-                    title={
-                      canArchiveProject
-                        ? undefined
-                        : "Сначала завершите или отмените все заявки, привязанные к проекту"
-                    }
-                  >
-                    Завершить проект
-                  </button>
-                </div>
-              ) : null}
-            </div>
-            </details>
           </header>
 
           {!isWorkspaceV2 ? (
@@ -1729,6 +1476,7 @@ export default function ProjectDetailPage() {
           <ProjectWorkspaceDashboard
             projectId={id}
             widgets={workspaceWidgets}
+            counts={{ORDERS:project._count.orders, TASKS:project._count.tasks, FILES:project._count.projectFiles, CONTACTS:project._count.contacts, SCHEDULE:project._count.scheduleDays}}
             renderWidget={renderWorkspaceWidget}
             revision={isWorkspaceV2 && !readOnly ? project.revision : undefined}
             onSaveLayout={isWorkspaceV2 && !readOnly ? async (widgets, revision) => {
@@ -2452,34 +2200,11 @@ export default function ProjectDetailPage() {
           </div>
           */}
 
-          {linkExistingOpen && typeof document !== "undefined"
-            ? createPortal(
-                <div className="fixed inset-0 z-[200] flex items-center justify-center bg-zinc-950/45 p-4">
-                  <div
-                    data-link-existing-modal
-                    className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-3xl border border-zinc-200 bg-white p-5 shadow-[0_24px_80px_rgba(24,24,27,0.26)]"
-                  >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="text-xl font-extrabold tracking-tight text-zinc-950">Привязать существующие заявки</div>
-                    <p className="mt-1 text-sm text-zinc-600">
-                      Показаны активные заявки заказчика «{project?.customer?.name ?? project?.leadCustomerName ?? "—"}», которые ещё не привязаны к
-                      проекту. После привязки блок реквизита добавится в{" "}
-                      {activeEstimateVersionNumber != null ? `смету v${activeEstimateVersionNumber}` : "смету проекта"}.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLinkExistingOpen(false);
-                      setLinkExistingError(null);
-                    }}
-                    className={secondaryBtn}
-                  >
-                    Закрыть
-                  </button>
-                </div>
-
+          {linkExistingOpen && (
+            <Sheet centered title="Привязать заявки" beforeClose={() => !linkExistingBusy} onClose={() => setLinkExistingOpen(false)}>
+              <div className="pw-form" data-link-existing-modal>
+                <p>Реквизит из заявок заказчика «{project.customer?.name ?? project.leadCustomerName ?? "—"}» попадёт в {activeEstimateVersionNumber != null ? "смету №" + activeEstimateVersionNumber : "смету проекта"}.</p>
+                {linkableOrders.length > 3 && !linkableLoading && <input type="search" placeholder="Название или номер заявки" aria-label="Найти заявку" value={orderQuery} onChange={event=>setOrderQuery(event.target.value)} />}
                 {linkExistingError ? (
                   <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
                     {linkExistingError}
@@ -2496,13 +2221,14 @@ export default function ProjectDetailPage() {
                     </div>
                   ) : (
                     <div className="space-y-2">
-                      {linkableOrders.map((order) => (
+                      {linkableOrders.filter(order => [order.eventName,order.id].join(" ").toLowerCase().includes(orderQuery.trim().toLowerCase())).map((order) => (
                         <label
                           key={order.id}
-                          className="flex items-start gap-3 rounded-xl border border-zinc-200 bg-white px-3 py-3 text-sm text-zinc-800 shadow-sm"
+                          className="pw-choice"
                         >
                           <input
                             type="checkbox"
+                            disabled={linkExistingBusy}
                             checked={selectedLinkOrderIds.includes(order.id)}
                             onChange={(e) =>
                               setSelectedLinkOrderIds((prev) =>
@@ -2525,11 +2251,12 @@ export default function ProjectDetailPage() {
                           </span>
                         </label>
                       ))}
+                      <p className="pw-empty">Ничего не найдено</p>
                     </div>
                   )}
                 </div>
 
-                <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-zinc-100 pt-4">
+                <div className="pw-footer">
                   <button
                     type="button"
                     onClick={() => {
@@ -2552,104 +2279,29 @@ export default function ProjectDetailPage() {
                       : `Привязать выбранные${selectedLinkOrderIds.length > 0 ? ` (${selectedLinkOrderIds.length})` : ""}`}
                   </button>
                 </div>
-                  </div>
-                </div>,
-                document.body,
-              )
-            : null}
+              </div>
+            </Sheet>
+          )}
 
-          {catalogModeOpen && typeof document !== "undefined"
-            ? createPortal(
-                <div className="fixed inset-0 z-[200] flex items-center justify-center bg-zinc-950/45 p-4">
-                  <div
-                    data-catalog-mode-modal
-                    className="w-full max-w-2xl rounded-3xl border border-zinc-200 bg-white p-5 shadow-[0_24px_80px_rgba(24,24,27,0.26)]"
-                  >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="text-xl font-extrabold tracking-tight text-zinc-950">Какой режим открыть?</div>
-                    <p className="mt-1 text-sm text-zinc-600">
-                      Даты проекта уже подтверждены, поэтому можно либо продолжить demo-сценарий без дат, либо сразу
-                      перейти к реальной заявке с предзаполненным периодом мероприятия.
-                    </p>
-                  </div>
-                  <button type="button" onClick={() => setCatalogModeOpen(false)} className={secondaryBtn}>
-                    Закрыть
-                  </button>
-                </div>
-                <div className="mt-4 grid gap-3 md:grid-cols-2">
-                  <Link
-                    href={buildProjectCatalogHref({
-                      projectId: id,
-                      mode: "demo",
-                      estimateVersionId: activeEstimateVersionId,
-                    })}
-                    className="rounded-2xl border border-violet-200 bg-[linear-gradient(135deg,rgba(250,245,255,0.96),rgba(255,251,235,0.86))] p-4 shadow-sm transition hover:border-violet-300 hover:bg-violet-50"
-                    onClick={() => setCatalogModeOpen(false)}
-                  >
-                    <div className="inline-flex rounded-full border border-violet-200 bg-white/80 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-violet-700">
-                      Demo без дат
-                    </div>
-                    <div className="mt-3 text-lg font-bold text-violet-950">Собрать или обновить demo-корзину</div>
-                    <p className="mt-2 text-sm text-zinc-600">
-                      Подходит, если период ещё плавает или нужно дособрать состав без резервирования остатков.
-                    </p>
-                  </Link>
-                  <Link
-                    href={buildProjectCatalogHref({
-                      projectId: id,
-                      mode: "dated",
-                      estimateVersionId: activeEstimateVersionId,
-                    })}
-                    className="rounded-2xl border border-violet-200 bg-violet-50 p-4 shadow-sm transition hover:border-violet-300 hover:bg-violet-100"
-                    onClick={() => setCatalogModeOpen(false)}
-                  >
-                    <div className="inline-flex rounded-full border border-violet-200 bg-violet-600 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
-                      Реальная заявка
-                    </div>
-                    <div className="mt-3 text-lg font-bold text-violet-950">Открыть каталог с датами мероприятия</div>
-                    <p className="mt-2 text-sm text-violet-900/80">
-                      Период подставится из проекта, но ты сможешь изменить даты и оформить заявку только на часть
-                      мероприятия.
-                    </p>
-                  </Link>
-                </div>
-                  </div>
-                </div>,
-                document.body,
-              )
-            : null}
+          {catalogModeOpen && (
+            <Sheet centered title="Добавить реквизит" onClose={() => setCatalogModeOpen(false)}>
+              <div className="pw-form" data-catalog-mode-modal>
+                <Link href={buildProjectCatalogHref({projectId:id, mode:"dated",estimateVersionId:activeEstimateVersionId})} onClick={() => setCatalogModeOpen(false)}>
+                  <strong>Оформить заявку</strong>
+                  <span>{formatProjectDateRange(project.eventStartDate,project.eventEndDate)} · Даты можно изменить в каталоге</span>
+                </Link>
+                <Link href={buildProjectCatalogHref({projectId:id, mode:"demo",estimateVersionId:activeEstimateVersionId})} onClick={() => setCatalogModeOpen(false)}>
+                  <strong>Продолжить черновик</strong>
+                  <span>Подбор реквизита без дат и резервирования</span>
+                </Link>
+              </div>
+            </Sheet>
+          )}
 
-          {archiveModalOpen && typeof document !== "undefined"
-            ? createPortal(
-                <div className="fixed inset-0 z-[200] flex items-center justify-center bg-zinc-950/40 p-4">
-                  <div
-                    className="max-h-[90vh] w-full max-w-lg overflow-auto rounded-3xl border border-zinc-200 bg-white p-5 shadow-2xl"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="project-archive-title"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div>
-                        <div id="project-archive-title" className="text-lg font-extrabold tracking-tight text-zinc-950">
-                          Завершение проекта
-                        </div>
-                        <p className="mt-1 text-sm text-zinc-600">
-                          Выбери результат и при необходимости оставь комментарий. Проект получит итоговый статус и
-                          перейдёт в архив, где останется доступен для просмотра.
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        className={secondaryBtn}
-                        onClick={() => {
-                          setArchiveModalOpen(false);
-                          setArchiveError(null);
-                        }}
-                      >
-                        Закрыть
-                      </button>
-                    </div>
+          {archiveModalOpen && (
+            <Sheet centered title="Завершить проект" beforeClose={()=>!archiveBusy} onClose={()=>{setArchiveModalOpen(false);setArchiveError(null);}}>
+              <div className="pw-form">
+                <p>«{project.title}» перейдёт в архив. Его можно будет открыть для просмотра.</p>
                     {archiveError ? (
                       <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
                         {archiveError}
@@ -2680,9 +2332,9 @@ export default function ProjectDetailPage() {
                         className={`mt-1 ${inputField}`}
                       />
                     </label>
-                    <div className="mt-4 flex flex-wrap justify-end gap-2">
+                    <div className="pw-footer">
                       <button
-                        type="button"
+                        type="button" disabled={archiveBusy}
                         className={secondaryBtn}
                         onClick={() => {
                           setArchiveModalOpen(false);
@@ -2704,11 +2356,9 @@ export default function ProjectDetailPage() {
                             : "Отменить проект"}
                       </button>
                     </div>
-                  </div>
-                </div>,
-                document.body,
-              )
-            : null}
+              </div>
+            </Sheet>
+          )}
         </div>
       )}
     </AppShell>

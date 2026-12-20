@@ -10,7 +10,7 @@ export function WorkCreateDialog({ kind, title, onTitle, customerField, customer
   customerValid: boolean; busy: boolean; error: string | null; onSubmit: React.FormEventHandler<HTMLFormElement>; onClose: () => void;
 }) {
   const config = WORK_CREATE[kind];
-  return <Sheet title={config.title} onClose={onClose} beforeClose={() => !busy}>
+  return <Sheet centered title={config.title} onClose={onClose} beforeClose={() => !busy}>
     <div className="work-createDialog">
       <form onSubmit={onSubmit} aria-busy={busy}>
         <p>{config.description}</p>

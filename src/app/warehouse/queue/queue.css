@@ -653,23 +653,7 @@
   text-align: center;
 }
 
-.queue-skeleton {
-  display: grid;
-  gap: 8px;
-}
 
-.queue-skeleton span {
-  height: 76px;
-  border: 1px solid var(--wow-line);
-  border-radius: 10px;
-  background: linear-gradient(90deg, #f3f3f0 25%, #fafaf8 50%, #f3f3f0 75%);
-  background-size: 200% 100%;
-  animation: queue-shimmer 1.1s linear infinite;
-}
-
-@keyframes queue-shimmer {
-  to { background-position: -200% 0; }
-}
 
 @media (max-width: 1180px) {
   .queue-order__summary { grid-template-columns: minmax(0, 1fr) 326px; }
@@ -708,7 +692,7 @@
   .queue-order__chevron,
   .queue-order__reveal { transition-duration: 0.01ms; }
   .queue-order:hover { transform: none; }
-  .queue-skeleton span { animation: none; }
+
 }
 
 .queue-page .queue-order{border:1px solid white;background:#ffffffdf;border-radius:22px;box-shadow:0 8px 26px -24px #6449a0;padding:16px}

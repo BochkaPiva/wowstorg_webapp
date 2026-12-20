@@ -558,3 +558,18 @@ body .mk-head .mk-headIntro .mk-headCart .mk-headCartIcon svg{width:21px;height:
   }
 }
 @keyframes pr-snow {to{background-position:0 120px}}
+
+/* Short decisions open around the user's working area. Mobile keeps drag dismissal. */
+@media(min-width:761px){
+  .pr-sheet.pr-centered[open]{display:grid;place-items:center;padding:22px}
+  .pr-centered>.pr-sheet-body{position:relative;inset:auto;grid-area:1/1;max-height:calc(100dvh - 44px);width:min(490px,94vw);border-radius:24px;box-shadow:0 20px 85px #20143c2b;animation:none}
+  .pr-centered>.pr-sheet-body:has(.project-new){width:min(780px,94vw)}
+  .pr-centered>.pr-sheet-body>header{padding:18px 20px 10px 24px}
+  .pr-centered>.pr-sheet-body>.pr-sheet-content{padding-inline:24px;padding-bottom:24px}
+  .pr-centered>.pr-sheet-body+div{position:absolute}
+  .pr-centered>.pr-sheet-body>footer{border-radius:0 0 24px 24px}
+}
+@media(min-width:761px) and (prefers-reduced-motion:no-preference){
+  .pr-centered>.pr-sheet-body{animation:pr-center-in .17s ease-out}
+  @keyframes pr-center-in{from{opacity:0;transform:translateY(6px) scale(.987)}}
+}

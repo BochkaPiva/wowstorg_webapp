@@ -1,5 +1,6 @@
 "use client";
 
+import { YearButton, YearContext, YearStory } from "../home/MyYear";
 import { Garland } from "./Festive";
 import { WinterSwitch } from "./Winter";
 import { Icon, Wordmark } from "./Playroom";
@@ -61,6 +62,7 @@ function Navigation({ role, onNavigate }: { role: string; onNavigate?: () => voi
         <Icon name={icon}/>{label}
       </Link>
     ))}
+    {role === "GREENWICH" && <YearButton onOpen={onNavigate}/>}
   </nav>;
 }
 
@@ -76,6 +78,7 @@ export function AppShell({
   const router = useRouter();
   const pathname = usePathname();
   const { state, refresh } = useAuth();
+  const [yearOpen, setYearOpen] = React.useState(false);
   const [navOpen, setNavOpen] = React.useState(false);
   const [navPathname, setNavPathname] = React.useState(pathname);
   const drawer = React.useRef<HTMLDialogElement>(null);
@@ -87,6 +90,7 @@ export function AppShell({
   // Close before committing the new route, including browser back/forward.
   if (navPathname !== pathname) {
     setNavPathname(pathname);
+    setYearOpen(false);
     setNavOpen(false);
   }
 
@@ -171,6 +175,7 @@ export function AppShell({
     : `${state.user.displayName} · ВАУСТОРГ`;
 
   return (
+    <YearContext.Provider value={setYearOpen}>
     <div className="app-shell" data-section={pathname.split("/")[1]} data-center={state.user.role==="WOWSTORG" && (/^\/(home|work|admin)(\/|$)/.test(pathname) || pathname==="/warehouse/queue") || undefined}>
       <aside className="app-sidebar" inert={navOpen}>
         <Brand partner={state.user.role==="GREENWICH"}/>
@@ -201,6 +206,7 @@ export function AppShell({
       </div>
 
       <Dock staff={state.user.role === "WOWSTORG"} open={navOpen} onMore={() => { restoreNavFocus.current = document.querySelector(".pr-dock button"); setNavOpen(true); }} />
+      {yearOpen && state.user.role==="GREENWICH" && <YearStory key={state.user.id} name={state.user.displayName} onClose={()=>setYearOpen(false)}/>}
       {navOpen ? (
         <dialog ref={drawer} onCancel={event=>{event.preventDefault(); dismiss();}} className="app-drawer" aria-modal="true" aria-label="Навигация">
           <button className="app-drawer__backdrop" type="button" tabIndex={-1} onClick={dismiss} aria-label="Закрыть меню" />
@@ -228,5 +234,6 @@ export function AppShell({
         </dialog>
       ) : null}
     </div>
+    </YearContext.Provider>
   );
 }

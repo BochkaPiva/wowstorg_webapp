@@ -1,7 +1,7 @@
 "use client";
 import {WinterBanner} from "../_ui/Festive";
 
-import { MyYear } from "./MyYear";
+import { YearButton } from "./MyYear";
 import { DayHeader, Week } from "./Week";
 
 import Image from "next/image";
@@ -12,7 +12,7 @@ import Link from "next/link";
 import React from "react";
 
 import { AppShell } from "@/app/_ui/AppShell";
-import { DashboardSkeleton, ListSkeleton, Skeleton } from "@/app/_ui/Skeleton";
+import { DashboardSkeleton, ListSkeleton, PartnerSkeleton, Skeleton } from "@/app/_ui/Skeleton";
 import { OrderStatusStepper, orderStatusLabelRu } from "@/app/_ui/OrderStatusStepper";
 import { PendingOrderFeedbackCard } from "@/app/_ui/OrderServiceFeedback";
 import { WorkEntityIcon } from "@/app/_ui/WorkEntityIcon";
@@ -85,7 +85,7 @@ type GreenwichRatingSnapshot = {
 function GreenwichRatingCard() {
   const {data:snapshot,loading,error,refresh}=useJsonResource<GreenwichRatingSnapshot>("/api/greenwich/rating","Не удалось загрузить рейтинг");
   const [showInfo,setShowInfo]=React.useState(false);
-  if(loading)return <div className="gv-panel"><ListSkeleton rows={2}/></div>;
+  if(loading)return <div className="gv-panel"><PartnerSkeleton kind="rating"/></div>;
   if(error||typeof snapshot?.score!=="number")return <div className="gv-panel" role="status">Рейтинг недоступен. <button onClick={()=>void refresh()}>Повторить</button></div>;
   const {level,score,month,activeOffers}=snapshot;
   const offer=activeOffers?.[0];
@@ -99,7 +99,7 @@ function GreenwichRatingCard() {
       </div>
     </div>
     <footer><small>{offer?offer.title+" · "+offer.discountPercent+"%":"Персональных предложений пока нет"}</small><Link href="/bonuses">Мои бонусы</Link></footer>
-    {showInfo && <Sheet title="Условия рейтинга" onClose={()=>setShowInfo(false)}>
+    {showInfo && <Sheet centered title="Условия рейтинга" onClose={()=>setShowInfo(false)}>
       <div className="space-y-3">
         <h3>{score} из 100 · {level?.name}</h3>
         <p>{ratingMessage(score)}</p>
@@ -157,7 +157,7 @@ function GreenwichAchievementsStrip({ isGreenwich }: { isGreenwich: boolean }) {
 
   return <section className="gv-panel">
     <header><h2>Достижения</h2><Link href="/achievements">Все награды</Link></header>
-    {loading?<ListSkeleton rows={1}/>:error?<p role="alert">{error} <button onClick={()=>void refresh()}>Повторить загрузку</button></p>:
+    {loading?<PartnerSkeleton kind="medals"/>:error?<p role="alert">{error} <button onClick={()=>void refresh()}>Повторить загрузку</button></p>:
       <div className="gv-preview">{sortedCards.slice(0,6).map(card=>
         <Link key={card.code} href="/achievements" title={card.title+" · "+levelLabel(card.level)}>
           <Image unoptimized width={62} height={62} src={achievementImageSrc(card.code,card.level)} alt={card.title} className={card.level==="NONE"?"grayscale opacity-50":""}/>
@@ -216,17 +216,16 @@ function GreenwichDashboardBlock({ isGreenwich }: { isGreenwich: boolean }) {
   const order=data?.nearest;
   return <section className="gv-panel">
     <header><h2>Ближайшая заявка</h2><Link href="/orders">Все заявки</Link></header>
-    {loading?<ListSkeleton rows={1}/>:error?<p role="alert">{error} <button onClick={()=>void refresh()}>Повторить загрузку</button></p>:order?
+    {loading?<PartnerSkeleton kind="nearest"/>:error?<p role="alert">{error} <button onClick={()=>void refresh()}>Повторить загрузку</button></p>:order?
       <button className="gv-order" type="button" onClick={()=>setShow(true)}>
         <WorkEntityIcon kind="ORDER"/><span><strong>{order.eventName || order.customerName}</strong>
         <small>{order.eventName && order.customerName+" · "}{orderStatusLabelRu[order.status]}</small></span>
       </button>:<div className="gv-order"><WorkEntityIcon kind="ORDER"/>Активных заявок пока нет</div>}
-    {data && data.completedCount>0 && <MyYear/>}
     {data?.activeCount===0 && !loading && !error && <details className="gv-break">
       <summary>Игра «Башня»</summary>
       <BackgroundStackGame/>
     </details>}
-    {show && data?.nearest && <Sheet title="Ближайшая заявка" onClose={()=>setShow(false)}>
+    {show && data?.nearest && <Sheet centered title="Ближайшая заявка" onClose={()=>setShow(false)}>
       <div className="space-y-3">
         <small>В работе {data.activeCount} · Завершено {data.completedCount}</small>
         <h3 className="gv-name">{data.nearest.eventName || data.nearest.customerName}</h3>
@@ -489,7 +488,7 @@ function OperationsDashboardBlock({ isWowstorg }: { isWowstorg: boolean }) {
     }
   }, []);
 
-  if (loading && !data) return <DashboardSkeleton />;
+  if (loading && !data) return <DashboardSkeleton operations />;
 
   return (
     <div className="ops-dashboard cc-operations">
@@ -731,6 +730,7 @@ export default function HomeDashboardPage() {
             <div className="gv-greeting"><h1 className="pr-title">Привет, команда!</h1>
               <p className="fest-date">{new Date().toLocaleDateString("ru-RU",{weekday:"long", day:"numeric",month:"long",timeZone:"Asia/Omsk"})}</p>
             </div>
+            <YearButton compact/>
             <WinterBanner partner/>
             <div className="fest-normal gv-plain"><strong>Праздник начинается здесь</strong><Link href="/catalog">Открыть каталог</Link></div>
             <GreenwichRatingCard/>

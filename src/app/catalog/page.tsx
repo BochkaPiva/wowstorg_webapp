@@ -80,17 +80,9 @@ function CatalogGridSkeleton() {
             <Skeleton className="mk-box mk-cardSkeleton__media" />
           </div>
           <div className="mk-content">
-            <Skeleton className="mk-cardSkeleton__pill" />
             <Skeleton className="mk-cardSkeleton__title" />
             <Skeleton className="mk-cardSkeleton__title mk-cardSkeleton__title--short" />
-            <div className="mk-cardSkeleton__facts">
-              <Skeleton />
-              <Skeleton />
-            </div>
-            <div className="mk-cardSkeleton__actions">
-              <Skeleton />
-              <Skeleton />
-            </div>
+            <div className="mk-cardSkeleton__facts"><Skeleton/><Skeleton/></div>
           </div>
         </article>
       ))}

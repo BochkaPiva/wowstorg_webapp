@@ -18,6 +18,7 @@ export function yearReview(orders: Order[], year: number) {
     }
   }
   const popular = [...items.values()].sort((a,b)=>b.count-a.count || a.name.localeCompare(b.name,"ru")).slice(0,3);
-  return {year, count:orders.length, months, popular};
+  const first = orders.reduce((date: Date | null, order) => !date || date > order.startDate ? order.startDate : date, null);
+  return {year, count:orders.length, months, popular, distinct:items.size, first:first?.toISOString().slice(0,10) ?? null};
 }
 export type YearReview = ReturnType<typeof yearReview>;

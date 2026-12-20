@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import React from "react";
 
+import { WorkQueueSkeleton } from "@/app/_ui/Skeleton";
 import { AppShell } from "@/app/_ui/AppShell";
 import { FilterSelect } from "@/app/_ui/FilterSelect";
 import { SearchIcon } from "@/app/_ui/SearchIcon";
@@ -503,7 +504,7 @@ function WarehouseQueueContent() {
           {loadError ? <div className="queue-error" role="alert">{loadError}<button type="button" onClick={() => void loadOrders()}>Повторить</button></div> : null}
 
           {loading ? (
-            <div className="queue-skeleton" aria-label="Загрузка заявок">{Array.from({ length: 4 }, (_, index) => <span key={index} />)}</div>
+            <WorkQueueSkeleton warehouse />
           ) : !loadError && !orders.length ? (
             <div className="ui-list-empty">
               <strong>{hasFilters ? "Заявки не найдены" : tab === "archive" ? "В архиве пока нет заявок" : "Пока нет активных заявок"}</strong>

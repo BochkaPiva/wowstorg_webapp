@@ -13,7 +13,7 @@ import "./project-list.css";
 import { AppShell } from "@/app/_ui/AppShell";
 import { FilterSelect } from "@/app/_ui/FilterSelect";
 import { SectionHeader } from "@/app/_ui/SectionHeader";
-import { ListSkeleton } from "@/app/_ui/Skeleton";
+import { ProjectListSkeleton } from "@/app/_ui/Skeleton";
 import {
   PROJECT_BALL_LABEL,
   PROJECT_STATUS_GROUP_LABEL,
@@ -536,7 +536,7 @@ function ProjectsContent() {
           ) : null}
 
           {loading ? (
-            <ListSkeleton rows={5} />
+            <ProjectListSkeleton />
           ) : !listError && projects.length === 0 ? (
             <div className="ui-list-empty">
               <strong>{hasFilters ? "Проекты не найдены" : tab === "archive" ? "В архиве пока нет проектов" : "Пока нет активных проектов"}</strong>
@@ -582,7 +582,7 @@ function ProjectsContent() {
             </ul>
           ) : null}
 
-          {actions && <Sheet title="Действия с проектом" onClose={()=>setActions(null)}>
+          {actions && <Sheet centered title="Действия с проектом" onClose={()=>setActions(null)}>
             <div className="project-actions">
               <h3>{actions.title}</h3><small>Обновлён {fmtDate(actions.updatedAt)}</small>
               <Link href={withDetailReturn("/projects/"+actions.id,detailSource,returnTo)}><Icon name="grid"/>Открыть проект</Link>
@@ -591,7 +591,7 @@ function ProjectsContent() {
             </div>
           </Sheet>}
 
-          {archiveProject && <Sheet title="Закрыть проект" onClose={closeArchiveModal} beforeClose={()=>!projectActionBusyId}>
+          {archiveProject && <Sheet centered title="Закрыть проект" onClose={closeArchiveModal} beforeClose={()=>!projectActionBusyId}>
             <div className="project-actions">
               <h3>{archiveProject.title}</h3>
               <p>Перед переносом в архив проверим связанные заявки.</p>
@@ -610,7 +610,7 @@ function ProjectsContent() {
             </div>
           </Sheet>}
 
-          {createModalOpen && <Sheet title="Новый проект" onClose={closeCreateModal} beforeClose={()=>!createBusy}>
+          {createModalOpen && <Sheet centered title="Новый проект" onClose={closeCreateModal} beforeClose={()=>!createBusy}>
             <form className="project-new" onSubmit={createProject}>
                 <div>
                   <section aria-labelledby="project-basics-title">
@@ -831,7 +831,7 @@ function ProjectsContent() {
 function ProjectsPageFallback() {
   return (
     <AppShell title="Проекты">
-      <ListSkeleton rows={5} />
+      <ProjectListSkeleton />
     </AppShell>
   );
 }

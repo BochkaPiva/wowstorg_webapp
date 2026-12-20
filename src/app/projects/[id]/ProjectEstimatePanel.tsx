@@ -11,6 +11,7 @@ import { startEstimateEdgeScroll } from "@/lib/estimate-edge-scroll";
 import { EstimateImportDialog } from "./EstimateImportDialog";
 
 import { ProjectModuleContentSkeleton } from "./ProjectModuleBoundary";
+import { EstimateSkeleton } from "@/app/_ui/Skeleton";
 import { RequisiteActions } from "./RequisiteActions";
 
 import { CatalogRentalPeriodPicker } from "@/app/catalog/CatalogRentalPeriodPicker";
@@ -2821,7 +2822,7 @@ function EstimatePanelEditor({
       {createError ? <p className="project-estimate__create-error" role="alert">{createError}</p> : null}
 
       {loading ? (
-        <ProjectModuleContentSkeleton rows={4} />
+        <EstimateSkeleton />
       ) : error ? (
         <p className="text-sm text-red-700">{error}</p>
       ) : !data ? (
@@ -2934,7 +2935,7 @@ function EstimatePanelEditor({
                       title="Отменить (Ctrl+Z)"
                       aria-label="Отменить последнее изменение"
                     >
-                      ↶
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m9 4-5 5 5 5M4 9h10a6 6 0 0 1 6 6v4"/></svg>
                     </button>
                     <button
                       type="button"
@@ -2943,7 +2944,7 @@ function EstimatePanelEditor({
                       title="Вернуть отменённое (Ctrl+Shift+Z)"
                       aria-label="Вернуть отменённое изменение"
                     >
-                      ↷
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m15 4 5 5-5 5m5-5H10a6 6 0 0 0-6 6v4"/></svg>
                     </button>
                   </div>
                 ) : null}
@@ -3975,16 +3976,7 @@ function StandaloneEstimateCatalog({
 
           <div className="mt-3 max-h-[420px] space-y-1 overflow-y-auto pr-1">
             {loading ? (
-              Array.from({ length: 5 }, (_, index) => (
-                <div key={index} className="grid grid-cols-[56px_1fr_90px] items-center gap-3 border border-zinc-100 p-2">
-                  <div className="h-14 animate-pulse bg-zinc-100" />
-                  <div className="space-y-2">
-                    <div className="h-3 w-2/3 animate-pulse bg-zinc-100" />
-                    <div className="h-2.5 w-1/3 animate-pulse bg-zinc-100" />
-                  </div>
-                  <div className="h-8 animate-pulse bg-zinc-100" />
-                </div>
-              ))
+              <ProjectModuleContentSkeleton rows={5} />
             ) : error ? (
               <div className="border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-800">{error}</div>
             ) : filteredItems.length === 0 ? (
@@ -5284,9 +5276,7 @@ export function CompactEstimateTable({
               Дублировать
             </button>
             {selectedCount === 1 ? (
-              <details className="project-estimate-grid__more" data-ui-popup="actions">
-                <summary>Вставить строку</summary>
-                <div>
+              <div className="pw-insert" role="group" aria-label="Вставить строку">
                 <button
                   type="button"
                   disabled={busy}
@@ -5303,8 +5293,7 @@ export function CompactEstimateTable({
                 >
                   Строка ниже
                 </button>
-                </div>
-              </details>
+              </div>
             ) : null}
             <button
               type="button"
@@ -5319,14 +5308,14 @@ export function CompactEstimateTable({
               type="button"
               disabled={busy}
               className="inline-flex h-8 items-center rounded-lg px-3 text-xs font-bold text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 disabled:opacity-50"
-              onClick={deleteSelectedLines}
+              data-danger="true" onClick={deleteSelectedLines}
             >
               Удалить
             </button>
             <button
               type="button"
               className="inline-flex h-8 items-center rounded-lg px-2 text-xs font-semibold text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
-              onClick={() => setSelectedLineIds(new Set())}
+              data-clear="true" onClick={() => setSelectedLineIds(new Set())}
             >
               Снять выбор
             </button>

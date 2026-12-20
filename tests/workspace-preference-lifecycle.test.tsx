@@ -40,6 +40,31 @@ describe("workspace local preference lifecycle", () => {
     expect(document.querySelector('input[aria-label="Заметка"]')).toBeNull();
   });
 
+  it("preserves editor identity and returns focus after switching full-screen sections", () => {
+    vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => { fn(0); return 1; });
+    const orders: ProjectWorkspaceWidgetInput = {...widgets[0], type:"ORDERS", instanceKey:"orders",sortOrder:1,width:12};
+    act(() => root.render(<ProjectWorkspaceDashboard projectId="project" widgets={[...widgets,orders]}
+      renderWidget={type => <textarea aria-label={type} />} />));
+    const trigger = container.querySelector<HTMLButtonElement>("[data-widget-expand]")!;
+    const editor = container.querySelector<HTMLTextAreaElement>("textarea")!;
+    editor.value="Важный черновик";
+    trigger.focus();
+    act(() => trigger.click());
+    expect(container.querySelector("section[role=dialog] textarea")).toBe(editor);
+    const choose = (index:number) => {
+      act(() => container.querySelectorAll<HTMLButtonElement>(".pw-switch button")[index].click());
+    };
+    choose(1);
+    expect(container.querySelector("section[role=dialog]")?.getAttribute("data-widget")).toBe("ORDERS");
+    choose(0);
+    expect(container.querySelector("section[role=dialog] textarea")).toBe(editor);
+    act(() => window.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",cancelable:true})));
+    expect(container.querySelector("section[role=dialog]")).toBeNull();
+    expect(container.querySelector("textarea")).toBe(editor);
+    expect(editor.value).toBe("Важный черновик");
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it("keeps an expanded editor alive during external collapse changes and cleans overlay when project changes", () => {
     render();
     act(() => document.querySelector<HTMLButtonElement>('.project-workspace-widget__controls button[title="На весь экран"]')!.click());

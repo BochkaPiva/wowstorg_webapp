@@ -1,0 +1,64 @@
+.app-shell .yr-entry {
+  display:flex;align-items:center;gap:6px;margin-top:12px;min-height:54px;width:100%;
+  padding:0 12px 3px 5px;background:#efe8ff;color:#5327ab;border-radius:16px;
+  font:660 15px/1.2 var(--pr-font);transition:background-color .18s;
+}
+.yr-entry svg{align-self:flex-start;transform-origin:50% 0}
+.app-shell .yr-entry:hover{background:#e6dcfc}
+.app-shell .yr-mobile{display:none}
+@media(max-width:1100px){
+  .app-shell .yr-mobile{display:flex;grid-column:1/-1;margin-top:0}
+}
+.pr-sheet-body:has(.yr-story) {background:#fff;overflow:hidden}
+.pr-sheet .pr-sheet-content:has(.yr-story){padding-top:0}
+.yr-story {display:grid;gap:12px;min-width:0;color:#262038}
+.yr-years,.yr-controls,.yr-progress{display:flex;gap:6px}
+.yr-years{background:#f4f2fa;border-radius:13px;padding:4px}
+.yr-years button,.yr-controls button{flex:1;min-height:40px;border-radius:10px;color:#594f70;font-size:15px;font-weight:620}
+.yr-years button[aria-pressed=true]{background:white;color:#572cac;box-shadow:0 1px 4px #26164910}
+.yr-progress i{flex:1;background:#e9e5f2;height:4px;border-radius:6px}
+.yr-progress i[data-on=true]{background:#7246d7}
+.yr-frame,.yr-wait{min-height:clamp(350px,46dvh,440px);border-radius:22px;position:relative;isolation:isolate;overflow:hidden;padding:clamp(16px,4vw,26px);display:flex;flex-direction:column;gap:12px;background:#f2ebff;overflow-wrap:anywhere}
+.yr-frame h3{font:730 clamp(30px,6.9vw,44px)/1.03 var(--pr-font);letter-spacing:-.05em;margin:0;text-wrap:balance}
+.yr-frame p{margin:0;font-size:16px;line-height:1.4;text-wrap:pretty}
+.yr-frame p:first-child{font-size:14px;font-weight:580}
+.yr-frame[data-scene=cover]{background:#5025aa;color:white;padding-bottom:165px}
+.yr-frame[data-scene=cover] h3{color:#ffe272}
+.yr-frame[data-scene=cover]{container-type:inline-size}
+.yr-big{position:absolute;bottom:.12em;left:.13em;line-height:1;font-size:30cqw;font-weight:850;letter-spacing:-.08em;color:#9874e5;z-index:-2}
+.yr-art{position:absolute;bottom:0;right:1%;height:47%;max-height:182px;width:39%;background:url(/playroom/winter-ride.webp) no-repeat right center/contain;z-index:-1}
+.yr-frame[data-scene=card]{background:#ffe49b;color:#472961;padding-bottom:152px}
+.yr-frame[data-scene=card] .yr-art{height:142px;width:60%;right:5%;background-image:url(/playroom/snowman-still.png)}
+.yr-bars{display:flex;align-items:flex-end;margin-top:auto;gap:0;padding-top:24px}
+.yr-bars button{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:9px;flex:1;min-width:0;min-height:70px;padding:0 1px;color:#605375;font-size:12px;font-weight:600}
+.yr-bars i{background:#bba2f5;display:block;width:78%;border-radius:7px;transform-origin:bottom}
+.yr-bars button:is([aria-pressed=true],:hover) i{background:#6431c6}
+.yr-bars button[aria-pressed=true]{color:#4f20ad}
+.yr-frame[data-scene=props]{background:#e2f4ee;color:#173f39}
+.yr-frame ol {margin:12px 0 0;padding:0}
+.yr-frame li {display:flex;gap:10px;align-items:center;border-top:1px solid #bdded2;padding:14px 0;font-weight:650}
+.yr-frame li b{flex:none;background:white;border-radius:50%;display:grid;place-items:center;width:28px;height:28px;font-size:13px}
+.yr-frame li:first-child b{background:#ffda54}
+.yr-frame li strong{margin-left:auto;font-size:13px;white-space:nowrap;font-weight:530}
+.yr-story .yr-controls button{min-height:48px;border-radius:15px;background:#f1edf9;color:#533597}
+.yr-story .yr-controls button:last-child{flex:2;color:white;background:#6336c7}
+.yr-story .yr-controls button:hover{filter:brightness(.95)}
+.yr-story details{font-size:13px;line-height:1.5;color:#625a74}
+.yr-story summary{cursor:pointer;min-height:28px}
+.yr-wait span{width:70%;height:22px}
+.yr-wait span:nth-child(2){height:46px;width:90%}
+@media(max-width:380px){
+  .pr-sheet .pr-sheet-content:has(.yr-story){padding-inline:12px}
+  .yr-frame p{font-size:14px}
+  .yr-frame li{font-size:14px;gap:6px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .yr-entry:is(:hover,:focus-visible) svg{animation:yr-swing .65s ease-in-out}
+  @keyframes yr-swing{25%{transform:rotate(14deg)}65%{transform:rotate(-8deg)}}
+  .yr-frame{animation:yr-page .26s ease-out}
+  @keyframes yr-page{from{opacity:.3;transform:translateY(6px)}}
+  .yr-bars i{animation:yr-rise .42s ease-out backwards}
+  @keyframes yr-rise{from{transform:scaleY(.04)}}
+  .yr-frame[data-scene=cover] .yr-art{animation:yr-ride .7s cubic-bezier(.19,.8,.29,1) backwards}
+  @keyframes yr-ride{from{transform:translateX(-180%)}}
+}

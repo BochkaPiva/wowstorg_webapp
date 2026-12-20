@@ -27,5 +27,5 @@ it("counts each issued item once per primary order, including split kit lines",(
     {startDate:new Date("2026-01-01"),lines:[ball,ball,{...ball,itemId:"skipped",issuedQty:null}]},
     {startDate:new Date("2026-12-31"),lines:[ball]},
   ],2026);
-  expect(year).toEqual({year:2026,count:2,months:[1,0,0,0,0,0,0,0,0,0,0,1],popular:[{name:"Мяч",count:2}]});
+  expect(year).toEqual({year:2026,count:2,distinct:1,first:"2026-01-01",months:[1,0,0,0,0,0,0,0,0,0,0,1],popular:[{name:"Мяч",count:2}]});
 });

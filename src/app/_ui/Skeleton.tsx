@@ -1,4 +1,5 @@
 import React from "react";
+import "./loading.css";
 import { Launch } from "./Playroom";
 
 export function Skeleton({ className = "" }: { className?: string }) {
@@ -40,12 +41,12 @@ export function ListSkeleton({ rows = 5, className = "" }: { rows?: number; clas
   );
 }
 
-export function DashboardSkeleton() {
+export function DashboardSkeleton({ operations = false }: { operations?: boolean }) {
   return (
     <LoadingRegion className="ui-dashboardSkeleton" label="Загрузка дашборда">
-      <div className="ui-dashboardSkeleton__summary">
-        {Array.from({ length: 4 }, (_, index) => (
-          <div key={index}>
+      <div className={operations ? "ops-overview sk-overview" : "ui-dashboardSkeleton__summary"}>
+        {Array.from({ length: operations ? 3 : 4 }, (_, index) => (
+          <div className={operations ? "ops-metric" : undefined} key={index}>
             <Skeleton className="ui-dashboardSkeleton__label" />
             <Skeleton className="ui-dashboardSkeleton__value" />
           </div>
@@ -65,91 +66,123 @@ export function DashboardSkeleton() {
   );
 }
 
-export function WorkQueueSkeleton() {
-  return (
-    <LoadingRegion className="ui-workQueueSkeleton" label="Загрузка рабочей очереди">
-      <Skeleton className="ui-workQueueSkeleton__group" />
-      {Array.from({ length: 4 }, (_, index) => (
-        <div className="ui-workQueueSkeleton__card" key={index}>
-          <Skeleton className="ui-workQueueSkeleton__logo" />
-          <div className="ui-workQueueSkeleton__identity">
-            <Skeleton className="ui-workQueueSkeleton__eyebrow" />
-            <Skeleton className="ui-workQueueSkeleton__title" />
-            <Skeleton className="ui-workQueueSkeleton__meta" />
-          </div>
-          <div className="ui-workQueueSkeleton__status">
-            <Skeleton />
-            <Skeleton />
-          </div>
-          <div className="ui-workQueueSkeleton__amount">
-            <Skeleton />
-            <Skeleton />
-          </div>
-          <Skeleton className="ui-workQueueSkeleton__action" />
-        </div>
-      ))}
-    </LoadingRegion>
-  );
+function Identity() {
+  return <div className="sk-identity">
+    <Skeleton className="sk-mark"/>
+    <div><Skeleton className="sk-title"/><Skeleton className="sk-caption"/></div>
+  </div>;
+}
+
+function Actions() {
+  return <div className="sk-actions"><Skeleton/><Skeleton/></div>;
+}
+
+export function CartSkeleton() {
+  return <LoadingRegion label="Загрузка корзины" className="cf-grid">
+    <div className="sk-stack">
+      <div className="sk-panel"><Identity/></div>
+      <div className="sk-panel"><Skeleton className="sk-title"/><Identity/><Actions/></div>
+    </div>
+    <div className="sk-panel">
+      <Skeleton className="sk-title"/>
+      {[0,1,2].map(i=><div key={i} className="sk-facts"><Skeleton/><Skeleton/></div>)}
+      <Actions/>
+    </div>
+  </LoadingRegion>;
+}
+
+function Progress() {
+  return <div className="sk-progress">
+    {Array.from({ length: 7 }, (_, index) => <Skeleton key={index}/>)}
+  </div>;
+}
+
+export function WorkQueueSkeleton({ warehouse=false }: {warehouse?:boolean}) {
+  return <LoadingRegion className="sk-stack" label={warehouse?"Загрузка заявок":"Загрузка рабочей очереди"}>
+    {!warehouse && <Skeleton className="sk-title"/>}
+    {Array.from({length:3},(_,i)=><div key={i} className="sk-panel sk-queue">
+      <Identity/>
+      <div className="sk-facts"><Skeleton/><Skeleton/></div>
+      <Progress/>
+      <Actions/>
+    </div>)}
+  </LoadingRegion>;
+}
+
+export function ProjectPreviewSkeleton(){
+  return <LoadingRegion label="Загрузка деталей проекта" className="sk-preview">
+    <div className="sk-finance">
+      <Skeleton className="sk-caption"/>
+      <div>{[0,1,2].map(i=><div key={i}><Skeleton/><Skeleton/></div>)}</div>
+    </div>
+    {[0,1].map(i=><div key={i}><Skeleton className="sk-caption"/><Skeleton className="sk-title"/></div>)}
+  </LoadingRegion>;
+}
+
+export function ProjectListSkeleton(){
+  return <LoadingRegion className="sk-stack" label="Загрузка проектов">
+    {[0,1,2,3].map(i=><div key={i} className="sk-panel sk-project">
+      <Identity/>
+      <div><Skeleton/><Skeleton/></div>
+      <div><Skeleton/><Skeleton/></div>
+      <div><Skeleton/><Skeleton/></div>
+    </div>)}
+  </LoadingRegion>;
+}
+
+export function EstimateSkeleton(){
+  return <LoadingRegion label="Загрузка сметы" className="sk-estimate">
+    <div className="sk-tools"><Skeleton className="sk-title"/><Actions/></div>
+    <div className="sk-table">
+      <div className="sk-facts"><Skeleton/><Skeleton/></div>
+      {[0,1,2,3].map(i=><div key={i} className="sk-cells">
+        <Skeleton/><Skeleton/><Skeleton/><Skeleton/><Skeleton/>
+      </div>)}
+    </div>
+  </LoadingRegion>;
 }
 
 export function ProjectDetailSkeleton() {
-  return (
-    <LoadingRegion className="ui-detailSkeleton" label="Загрузка проекта">
-      <section className="ui-detailSkeleton__hero">
-        <div className="ui-detailSkeleton__identity">
-          <div>
-            <Skeleton className="ui-detailSkeleton__title" />
-            <div className="ui-detailSkeleton__chips"><Skeleton /><Skeleton /></div>
-          </div>
-          <div className="ui-detailSkeleton__actions"><Skeleton /><Skeleton /></div>
-        </div>
-        <div className="ui-detailSkeleton__facts">
-          {Array.from({ length: 4 }, (_, index) => (
-            <div key={index}><Skeleton /><Skeleton /></div>
-          ))}
-        </div>
-        <div className="ui-detailSkeleton__tabs"><Skeleton /><Skeleton /><Skeleton /></div>
-      </section>
-      <section className="ui-detailSkeleton__panel">
-        <Skeleton className="ui-detailSkeleton__heading" />
-        <div className="ui-detailSkeleton__board">
-          {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} />)}
-        </div>
-      </section>
-      <section className="ui-detailSkeleton__panel">
-        <Skeleton className="ui-detailSkeleton__heading" />
-        <ListSkeleton rows={3} />
-      </section>
-    </LoadingRegion>
-  );
+  return <LoadingRegion className="sk-stack" label="Загрузка проекта">
+    <div className="sk-project-head">
+      <Skeleton className="sk-title"/><Skeleton className="sk-caption"/>
+      <Actions/><Actions/>
+    </div>
+    <div className="sk-tabs"><Skeleton/><Skeleton/><Skeleton/><Skeleton/></div>
+    <div className="sk-panel"><Skeleton className="sk-title"/><EstimateSkeleton/></div>
+  </LoadingRegion>;
 }
 
-export function OrderDetailSkeleton({ embed = false }: { embed?: boolean }) {
-  return (
-    <LoadingRegion
-      className={["ui-orderSkeleton", embed ? "ui-orderSkeleton--embed" : ""].join(" ")}
-      label="Загрузка заявки"
-    >
-      <section className="ui-orderSkeleton__status">
-        <Skeleton className="ui-orderSkeleton__badge" />
-        <div className="ui-orderSkeleton__steps">
-          {Array.from({ length: 8 }, (_, index) => <Skeleton key={index} />)}
-        </div>
-      </section>
-      <section className="ui-orderSkeleton__summary">
-        <div>
-          <Skeleton className="ui-orderSkeleton__title" />
-          <Skeleton className="ui-orderSkeleton__line" />
-          <Skeleton className="ui-orderSkeleton__line ui-orderSkeleton__line--short" />
-        </div>
-        <Skeleton className="ui-orderSkeleton__button" />
-      </section>
-      <div className="ui-orderSkeleton__columns">
-        <section><Skeleton className="ui-orderSkeleton__heading" /><ListSkeleton rows={4} /></section>
-        <section><Skeleton className="ui-orderSkeleton__heading" /><ListSkeleton rows={3} /></section>
-      </div>
-    </LoadingRegion>
-  );
+export function OrderListSkeleton(){
+  return <LoadingRegion className="sk-stack" label="Загрузка заявок">
+    {[0,1,2].map(i=><div key={i} className="sk-panel sk-orders">
+      <Identity/><div className="sk-facts"><Skeleton/><Skeleton/></div><Actions/>
+    </div>)}
+  </LoadingRegion>;
+}
+
+export function OrderDetailSkeleton({ embed = false }: { embed?:boolean }) {
+  return <LoadingRegion className="sk-stack" label="Загрузка заявки">
+    <div className="sk-panel sk-order">
+      <Skeleton className="sk-caption"/>
+      <Identity/>
+      <div className="sk-facts"><Skeleton/><Skeleton/></div>
+      <Actions/>
+      {!embed && <Progress/>}
+    </div>
+    <div className="sk-panel"><Skeleton className="sk-title"/><ListSkeleton rows={3}/></div>
+  </LoadingRegion>;
+}
+
+export function PartnerSkeleton({kind}:{kind:"rating"|"nearest"|"medals"|"collection"|"bonus"}){
+  return <LoadingRegion className="sk-partner" label="Загружаем данные">
+    {kind==="rating" && <><Skeleton className="sk-title"/><div className="sk-facts"><Skeleton/><Skeleton/></div><Skeleton className="sk-track"/></>}
+    {kind==="nearest" && <Identity/>}
+    {kind==="medals" && <div className="sk-medals">{[0,1,2,3,4,5].map(i=><Skeleton key={i}/>)}</div>}
+    {kind==="collection" && <><div className="sk-panel"><Skeleton className="sk-caption"/><Skeleton className="sk-track"/></div><Actions/>
+      <div className="gv-medals">{[0,1,2,3].map(i=><div key={i} className="sk-panel"><Identity/></div>)}</div></>}
+    {kind==="bonus" && <><Skeleton className="sk-title"/><Skeleton className="sk-caption"/><div className="sk-project-head"><Skeleton className="sk-title"/><Skeleton className="sk-caption"/><Actions/></div><div className="sk-panel"><div className="sk-facts"><Skeleton/><Skeleton/><Skeleton/></div></div></>}
+  </LoadingRegion>;
 }
 
 export function AppWorkspaceSkeleton() {

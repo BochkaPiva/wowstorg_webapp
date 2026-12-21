@@ -1,0 +1,240 @@
+.dn-tile {
+  display: grid;
+  position: relative;
+  place-items: center;
+  align-self: center;
+  width: 100%;
+  aspect-ratio: 1;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--tile-radius, 22px);
+  background: #e6dcff;
+  isolation: isolate;
+}
+.dn-tile::before {
+  content: "";
+  position: absolute;
+  bottom: 8%;
+  width: 60%;
+  height: 9%;
+  background: #cabbef;
+  clip-path: polygon(
+    0 32%,
+    14% 32%,
+    14% 10%,
+    30% 10%,
+    30% 0,
+    70% 0,
+    70% 10%,
+    86% 10%,
+    86% 32%,
+    100% 32%,
+    100% 68%,
+    86% 68%,
+    86% 90%,
+    70% 90%,
+    70% 100%,
+    30% 100%,
+    30% 90%,
+    14% 90%,
+    14% 68%,
+    0 68%
+  );
+}
+.dn-tile .dn-art {
+  position: absolute;
+  height: 96%;
+  width: 80%;
+  bottom: 2%;
+  transform-origin: 50% 88%;
+}
+.dn-tile[data-hat] .dn-art {
+  /* Reserve space for the tallest hats at the top of a jump. */
+  height: 86%;
+  width: calc(86% * 5 / 6);
+}
+.dn-tile:focus-visible {
+  outline: 3px solid #672cad;
+  outline-offset: 3px;
+}
+.dn-tile:not([data-live="true"]) .dn-art * {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dn-tile[data-gesture="wave"] .arm {
+    animation: dt-hello 1.45s steps(6);
+  }
+  .dn-tile[data-gesture="wave"] .head {
+    animation: dt-tilt 1.45s steps(5);
+  }
+  .dn-tile[data-gesture="hop"] .dn-art {
+    animation: dt-hop 0.69s steps(6) 2;
+  }
+  .dn-tile[data-gesture="hop"]::before {
+    animation: dt-shadow 0.69s steps(6) 2;
+  }
+  .dn-tile[data-gesture="wink"] .dn-winking {
+    animation: dt-wink 1.04s steps(1);
+  }
+  .dn-tile:is([data-gesture="tilt"], [data-gesture="wink"]) .head {
+    animation: dt-tilt 1.3s steps(6);
+  }
+  .dn-tile[data-gesture="nod"] .head {
+    animation: dt-nod 0.58s steps(4) 2;
+  }
+  .dn-tile[data-gesture="doze"] .head {
+    animation: dt-nod 2.65s steps(6);
+  }
+  .dn-tile[data-gesture="doze"] .eyes {
+    animation: dt-doze 2.65s steps(1);
+  }
+  .dn-tile[data-gesture="shake"] .head {
+    animation: dt-shake 0.65s steps(4) 2;
+  }
+  .dn-tile[data-gesture="tummy"] .arm {
+    animation: dt-pat 0.78s steps(5) 2;
+  }
+  .dn-tile[data-gesture="tummy"] .head {
+    animation: dt-nod 1.56s steps(6);
+  }
+}
+@keyframes dt-hello {
+  19%,
+  55%,
+  86% {
+    transform: rotate(-109deg);
+  }
+  36%,
+  71% {
+    transform: rotate(-68deg);
+  }
+}
+@keyframes dt-tilt {
+  35%,
+  65% {
+    transform: rotate(-9deg);
+  }
+}
+@keyframes dt-nod {
+  45%,
+  62% {
+    transform: translateY(3%) scaleY(0.95);
+  }
+}
+@keyframes dt-shake {
+  25% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes dt-pat {
+  42%,
+  66% {
+    transform: rotate(56deg);
+  }
+}
+@keyframes dt-wink {
+  27%,
+  62% {
+    opacity: 1;
+  }
+}
+@keyframes dt-doze {
+  22%,
+  78% {
+    opacity: 0;
+  }
+}
+@keyframes dt-hop {
+  18%,
+  82% {
+    transform: scale(1.04, 0.92);
+  }
+  46%,
+  53% {
+    transform: translateY(-8%);
+  }
+}
+@keyframes dt-shadow {
+  46%,
+  53% {
+    transform: scaleX(0.74);
+    opacity: 0.66;
+  }
+}
+.dn-art,
+.dn-body {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.dn-px {
+  image-rendering: pixelated;
+  display: block;
+  pointer-events: none;
+}
+.dn-body {
+  position: relative;
+  isolation: isolate;
+}
+.dn-body :is(canvas, span) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.dn-body .head {
+  transform-origin: 50% 53%;
+}
+.dn-body .tail {
+  transform-origin: 59% 74%;
+  animation: dn-wag 3.2s steps(4) infinite;
+}
+.dn-body .breath {
+  animation: dn-breathe 2.8s steps(2) infinite;
+  transform-origin: 50% 83%;
+}
+.dn-body .eyes {
+  animation: dn-blink 5s steps(1) infinite;
+}
+.dn-body .dn-winking {
+  opacity: 0;
+}
+.dn-body .dn-resting {
+  animation: dn-purr 3s steps(3) infinite;
+  transform-origin: 50% 88%;
+}
+@keyframes dn-purr {
+  50% {
+    transform: scaleY(0.964);
+  }
+}
+@keyframes dn-wag {
+  50% {
+    transform: rotate(-9deg);
+  }
+}
+@keyframes dn-breathe {
+  50% {
+    transform: translateY(-1.5%);
+  }
+}
+@keyframes dn-blink {
+  45%,
+  93% {
+    opacity: 0;
+  }
+  48%,
+  96% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dn-art * {
+    animation: none !important;
+  }
+}

@@ -6,13 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import HomePage from "@/app/home/page";
 
 const auth = vi.hoisted(() => ({ status: "authenticated", role: "GREENWICH" }));
-vi.mock("@/app/providers", () => ({ useAuth: () => ({ state: { status: auth.status, user: { role: auth.role } } }) }));
+vi.mock("@/app/providers", () => ({ useAuth: () => ({ state: { status: auth.status, user: { id: 'home-test', role: auth.role } } }) }));
 vi.mock("@/app/_ui/AppShell", () => ({ AppShell: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock("@/app/_ui/OrderServiceFeedback", () => ({ PendingOrderFeedbackCard: () => null }));
 vi.mock("@/app/home/WowstorgIdleText", () => ({ WowstorgIdleText: () => null }));
 vi.mock("next/link", () => ({ default: ({ children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...props}>{children}</a> }));
 vi.mock("next/image", () => ({ default: ({ src, alt }: { src: string; alt: string }) => <span data-src={src}>{alt}</span> }));
-vi.mock("next/dynamic", () => ({ default: () => function Launcher() { return <div data-testid="tower-launcher" />; } }));
+vi.mock("@/app/dino/Pixel", () => ({ Pixel: () => <canvas /> }));
 type Flight = { url: string; init?: RequestInit; resolve: (response: Response) => void };
 let root: Root;
 let container: HTMLDivElement;
@@ -31,29 +31,35 @@ function latest(url: string) { return flights.filter(entry => entry.url === url)
 const operations = (title: string) => ({ today: [], upcomingDays: [], signals: [{ id: "signal", title, type: "ORDER_STAGE_STALE", severity: "warning", reason: "Проверить", href: "/orders/one", orderId: "one", entityKind: "order", canSnooze: true }], summary: { todayCount: 0, overdueCount: 0, signalCount: 1, nearestOrderTitle: null } });
 
 describe("home dashboard lifecycle", () => {
-  it("waits for authentication, gates game by actual activity and never revives old-role data", async () => {
+  const pets = () => container.querySelectorAll('a[href="/dino"]');
+  it("shows a single pet tile for each signed-in role and never revives old-role data", async () => {
     auth.status = "loading"; render(); expect(flights).toHaveLength(0);
+    expect(pets()).toHaveLength(0);
     auth.status = "authenticated"; render();
-    expect(container.querySelector('[data-testid="tower-launcher"]')).toBeNull();
+    expect(pets()).toHaveLength(1);
+    expect(pets()[0].getAttribute("aria-label")).toContain("Мой Дино");
+    expect(pets()[0].textContent).toBe("");
+    expect(pets()[0].querySelector(".dn-art")).not.toBeNull();
     const old = latest("/api/dashboard/greenwich");
     for (const flight of flights.filter(entry => entry.url === "/api/dashboard/greenwich" && !entry.init?.signal?.aborted)) await respond(flight, { activeCount: 0, completedCount: 4, nearest: null });
-    expect(container.querySelector('[data-testid="tower-launcher"]')).not.toBeNull();
+    expect(pets()).toHaveLength(1);
     auth.role = "WOWSTORG"; render();
     await respond(old, { activeCount: 0, completedCount: 99, nearest: null });
-    expect(container.querySelector('[data-testid="tower-launcher"]')).toBeNull();
+    expect(pets()).toHaveLength(1);
     expect(container.textContent).not.toContain("Ближайшая заявка");
     const count = flights.length;
     auth.status = "anonymous"; render();
+    expect(pets()).toHaveLength(0);
     expect(flights).toHaveLength(count);
     expect(container.textContent).not.toContain("Рабочий центр");
   });
 
-  it("shows HTTP error instead of pretending the queue is empty or enabling the game", async () => {
+  it("shows HTTP error without hiding the independent pet tile", async () => {
     render();
     for (const flight of flights.filter(entry => entry.url === "/api/dashboard/greenwich" && !entry.init?.signal?.aborted)) await respond(flight, { error: { message: "Сводка временно недоступна" } }, 503);
     expect(container.textContent).toContain("Сводка временно недоступна");
     expect(container.textContent).not.toContain("Активных заявок пока нет");
-    expect(container.querySelector('[data-testid="tower-launcher"]')).toBeNull();
+    expect(pets()).toHaveLength(1);
   });
 
   it("keeps only the latest polling result without hiding the existing plan", async () => {

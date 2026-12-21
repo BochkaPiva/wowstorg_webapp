@@ -1,0 +1,393 @@
+.dn-head .dn-book {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: #fffffff0;
+  border-radius: 24px;
+  box-shadow: var(--dn-shadow);
+  padding: 8px 16px 8px 10px;
+  font-size: 14px;
+  font-weight: 680;
+}
+.dn-book:hover svg {
+  transform: rotate(-9deg);
+}
+.dn-book svg {
+  transition: transform 0.25s;
+}
+.db-album h2 span {
+  color: #7246ba;
+  font-size: 16px;
+  margin-left: 8px;
+  letter-spacing: 0;
+}
+.dn-panel .db-album p {
+  font-size: 14px;
+  line-height: 1.4;
+  margin: 2px 0 18px;
+}
+.db-shots {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 10px;
+  padding: 2px 2px 12px;
+}
+.db-shots button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  aspect-ratio: 0.76;
+  background: white;
+  border: 1px solid #e9e3ee;
+  box-shadow: 0 3px 7px #35274813;
+  padding: 5px;
+  border-radius: 6px;
+  rotate: -2deg;
+  transition:
+    scale 0.18s,
+    rotate 0.18s;
+}
+.db-shots button:nth-child(even) {
+  rotate: 2deg;
+  --paper: #ffe9a7;
+}
+.db-shots button:nth-child(3n) {
+  --paper: #d9f6ed;
+}
+.db-shots button:nth-child(5n) {
+  --paper: #ffdfd1;
+}
+.db-shots button:nth-child(8) {
+  --paper: #958ede;
+}
+.dn-room .db-shots button:disabled {
+  opacity: 1;
+  background: var(--paper, #ede6fc);
+  box-shadow: none;
+  border: none;
+  color: #514064;
+}
+.dn-room .db-shots button:nth-child(8):disabled {
+  background: #e9e1fa;
+}
+.db-shots button:disabled svg {
+  opacity: 0.48;
+}
+.db-photo {
+  width: 100%;
+  overflow: hidden;
+  background: var(--paper, #ece2ff);
+  height: auto;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  border-radius: 4px;
+}
+.db-shots .dn-body,
+.db-ink {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.db-shots span {
+  font-weight: 640;
+  font-size: clamp(10px, 1vw, 12px);
+  line-height: 1.18;
+  text-align: center;
+  text-wrap: balance;
+}
+.db-shots button:is([aria-pressed="true"], :hover):enabled {
+  rotate: 0deg;
+  scale: 1.04;
+  outline: 2px solid #7744cf;
+}
+.db-action {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  background: #fffdfd;
+  position: sticky;
+  bottom: -1px;
+  padding: 12px 0 8px;
+  z-index: 1;
+}
+.db-action button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  background: #663acf;
+  color: white;
+  font-weight: 640;
+  border-radius: 15px;
+  font-size: 14px;
+}
+.dn-store .ds-filter {
+  overflow: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+.dn-scene .head {
+  transform-origin: 50% 53%;
+}
+.dn-scene .dn-art {
+  transform-origin: 50% 88%;
+}
+[data-action="nod"] .head {
+  animation: db-nod 0.52s ease-in-out 2;
+}
+[data-action="wink"] .dn-winking {
+  animation: db-winking 0.92s steps(1) both;
+}
+[data-action="wink"] .head {
+  animation: db-tilt 0.92s;
+}
+[data-action="sneeze"] .head {
+  animation: db-sneeze 1.08s both;
+}
+[data-action="sneeze"] .eyes {
+  animation: db-wink 0.58s 0.32s;
+}
+[data-action="giggle"] .breath {
+  animation: db-laugh 0.26s ease-in-out 4;
+}
+[data-action="giggle"] .eyes {
+  animation: db-wink 1.1s;
+}
+[data-action="dance"] .dn-art {
+  animation: db-dance 0.82s ease-in-out 2;
+}
+[data-action="dance"] .head {
+  animation: db-nod 0.41s 4;
+}
+[data-action="wag"] .tail {
+  animation: db-tail 0.33s ease-in-out 4;
+}
+[data-action="peek"] .head,
+[data-action="wag"] .head {
+  animation: db-peek 1.25s;
+}
+[data-action="bounce"] .dn-art {
+  animation: db-hop 0.68s ease-in-out 2;
+}
+@keyframes db-nod {
+  50% {
+    transform: translateY(7px) scaleY(0.92);
+  }
+}
+@keyframes db-tilt {
+  40%,
+  65% {
+    transform: rotate(-10deg);
+  }
+}
+@keyframes db-wink {
+  24%,
+  78% {
+    opacity: 0;
+  }
+}
+@keyframes db-winking {
+  24%,
+  78% {
+    opacity: 1;
+  }
+}
+@keyframes db-sneeze {
+  39% {
+    transform: translateY(-13px) rotate(-5deg);
+  }
+  54% {
+    transform: translateY(20px) scaleY(0.76) rotate(6deg);
+  }
+  71% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes db-laugh {
+  50% {
+    transform: translateY(-9px) rotate(1.3deg);
+    transform-origin: 50% 76%;
+  }
+}
+@keyframes db-dance {
+  25% {
+    transform: translateX(-4%) rotate(-8deg);
+  }
+  75% {
+    transform: translateX(4%) rotate(8deg);
+  }
+}
+@keyframes db-tail {
+  50% {
+    transform: rotate(-21deg);
+  }
+}
+@keyframes db-peek {
+  35%,
+  68% {
+    transform: translateX(14px) rotate(13deg);
+  }
+}
+@keyframes db-hop {
+  20% {
+    transform: scale(1.04, 0.91);
+  }
+  50% {
+    transform: translateY(-12%) rotate(-5deg);
+  }
+  80% {
+    transform: scale(1.04, 0.94);
+  }
+}
+@media (max-width: 1000px) {
+  .dn-head .dn-book {
+    width: 42px;
+    height: 42px;
+    padding: 0;
+  }
+  .dn-head .dn-book span {
+    display: none;
+  }
+}
+@media (max-width: 400px) {
+  .dn-head .dn-book {
+    position: fixed;
+    right: 12px;
+    bottom: calc(var(--dock) + 110px);
+  }
+  .dn-room[data-open] .dn-book {
+    display: none;
+  }
+  .db-shots {
+    gap: 10px 7px;
+  }
+  .db-shots button {
+    padding: 3px;
+  }
+  .db-shots span {
+    font-size: 10px;
+  }
+  .db-action button {
+    font-size: 12px;
+    padding: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dn-scene .dn-art {
+    animation: none !important;
+  }
+}
+
+.db-photo .dn-art * {
+  animation: none;
+}
+.db-shots [data-moment="head"] .arm {
+  transform: rotate(-92deg);
+}
+.db-shots [data-moment="head"] .dn-armpit {
+  opacity: 1;
+}
+.db-shots [data-moment="tail"] .tail {
+  transform: rotate(-23deg);
+}
+.db-shots [data-moment="tail"] .head {
+  transform: rotate(12deg);
+  transform-origin: 50% 53%;
+}
+.db-shots [data-moment="belly"] .dn-art {
+  rotate: -10deg;
+}
+.db-shots [data-moment="walk"] .db-photo {
+  background:
+    linear-gradient(
+        to right,
+        transparent 17%,
+        #a15d40 17% 20%,
+        transparent 20% 80%,
+        #a15d40 80% 83%,
+        transparent 83%
+      )
+      top/100% 85% no-repeat,
+    linear-gradient(#addef4 82%, #f1aa4d 82% 89%, #bee292 89%);
+}
+.db-shots [data-moment="nose"] .dn-body {
+  transform: translateY(22%) scale(1.65);
+}
+.db-shots [data-moment="nose"] .eyes {
+  opacity: 0;
+}
+.db-shots [data-moment="bath"] .db-photo {
+  background: linear-gradient(#ccf4ff 75%, #5dbafa 75%);
+}
+.dn-flair {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.dn-flair path {
+  animation: db-note 1.1s both;
+}
+[data-action="magic"] .arm {
+  animation: dn-hi 1.25s;
+}
+[data-action="magic"] .dn-armpit {
+  animation: dn-seam 1.25s;
+}
+[data-action="bow"] .head {
+  animation: db-bow 1.2s;
+}
+[data-action="bow"] .eyes {
+  animation: db-wink 1.1s;
+}
+[data-action="pose"] .head {
+  animation: db-tilt 1.2s;
+}
+[data-action="pose"] .dn-winking {
+  animation: db-winking 1.2s steps(1);
+}
+@keyframes db-note {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  32% {
+    opacity: 1;
+    transform: translateY(-20px) rotate(15deg);
+  }
+  100% {
+    transform: translateY(-85px) rotate(-20deg) scale(0.7);
+    opacity: 0;
+  }
+}
+@keyframes db-bow {
+  35%,
+  60% {
+    transform: translateY(25px) scaleY(0.86);
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .dn-panel .db-album h2 {
+    font-size: 20px;
+    padding: 13px 0 6px;
+  }
+  .dn-panel .db-album p {
+    font-size: 12px;
+  }
+  .db-action {
+    position: relative;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dn-flair {
+    display: none;
+  }
+}

@@ -4,6 +4,7 @@ import { createContext, useContext, useState } from "react";
 import { omskDate } from "@/lib/control-calendar";
 import { useJsonResource } from "@/lib/use-json-resource";
 import { reviewYears, type YearReview } from "@/lib/year-review";
+import { Icon } from "../_ui/Playroom";
 import { Sheet } from "../_ui/Mobile";
 import { Skeleton } from "../_ui/Skeleton";
 import "./year.css";
@@ -25,7 +26,11 @@ export function YearButton({compact,onOpen}:{compact?:boolean;onOpen?:()=>void})
   const show = useContext(YearContext);
   return <button className={compact ? "yr-entry yr-mobile" : "yr-entry"} type="button" aria-haspopup="dialog"
     onClick={()=>{onOpen?.();show(true)}}>
-    <Ornament/>Итоги года
+    {compact ? <>
+      <span>Итоги года</span>
+      <strong>{omskDate().slice(0,4)}</strong>
+      <span className="gv-watch">Смотреть <Icon name="arrow" size={18}/></span>
+    </> : <><Ornament/>Итоги года</>}
   </button>;
 }
 

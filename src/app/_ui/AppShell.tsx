@@ -62,6 +62,14 @@ function Navigation({ role, onNavigate }: { role: string; onNavigate?: () => voi
         <Icon name={icon}/>{label}
       </Link>
     ))}
+    <Link href="/dino" onClick={onNavigate} aria-current={path === "/dino" ? "page" : undefined}>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><ellipse cx="12" cy="5" rx="2.1" ry="3"/><ellipse cx="5" cy="9" rx="2.1" ry="3"/><ellipse cx="19" cy="9" rx="2.1" ry="3"/><path d="M12 11C8 11 4 16 5 19S10 20 12 20S18 22 19 19S16 11 12 11Z"/></svg>
+      Мой Дино
+    </Link>
+    {path === "/dino" && !staff && <div className="dn-sub">
+      <a href="#growth" onClick={onNavigate}>Взросление</a>
+      <a href="#outfit" onClick={onNavigate}>Магазин и гардероб</a>
+    </div>}
     {role === "GREENWICH" && <YearButton onOpen={onNavigate}/>}
   </nav>;
 }
@@ -168,7 +176,7 @@ export function AppShell({
     return <AppWorkspaceSkeleton />;
   }
 
-  const showBack = !["/home", "/work", "/catalog", "/cart", "/projects", "/tasks", "/orders", "/warehouse/queue", "/inventory/items", "/admin", "/contractors", "/proposals"].includes(pathname) || Boolean(backHref);
+  const showBack = !["/dino", "/home", "/work", "/catalog", "/cart", "/projects", "/tasks", "/orders", "/warehouse/queue", "/inventory/items", "/admin", "/contractors", "/proposals"].includes(pathname) || Boolean(backHref);
   const returnHref = backHref ?? sectionBackHref(pathname, state.user.role);
   const headerSubtitle = state.user.role === "GREENWICH"
     ? state.user.displayName

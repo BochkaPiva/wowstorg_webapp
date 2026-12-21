@@ -1,0 +1,661 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { Album, AlbumIcon } from "./Album";
+import { reactTo, type Zone } from "./reactions";
+import { Dino } from "./Dino";
+import { Scenery, Rug } from "./Scenery";
+import { Glyph } from "./Glyph";
+import {
+  type Pet,
+  type Act,
+  remember,
+  moments,
+  actions,
+  advance,
+  care,
+  ageAt,
+  loadPet,
+  purchase,
+  stages,
+  stage,
+  wish,
+} from "./pet";
+import { Icon } from "../_ui/Playroom";
+import { Growth, Store, Trust, Welcome } from "./Store";
+import { Activity, Feed, Nap, NAP_MS } from "./Activities";
+import "./room.css";
+import "./play.css";
+import "./album.css";
+import "./pixel.css";
+
+const stats = [
+  ["sat", "Сытость", "food", "#ff7859", "meal"],
+  ["mood", "Настроение", "happy", "#f4ac25", "fun"],
+  ["energy", "Энергия", "energy", "#9b6eee", "nap"],
+  ["clean", "Чистота", "bath", "#3eb5e7", "bath"],
+  ["trust", "Доверие", "heart", "#ee6490", "trust"],
+] as const;
+const items = [
+  ["meal", "Еда", "food"],
+  ["bath", "Ванна", "bath"],
+  ["nap", "Сон", "sleep"],
+  ["fun", "Прогулка", "walk"],
+  ["outfit", "Магазин", "wear"],
+] as const;
+const sections = [
+  "meal",
+  "bath",
+  "nap",
+  "fun",
+  "outfit",
+  "growth",
+  "trust",
+  "album",
+  "wallet",
+];
+function careAtAction(p: Pet, a: Act, step?: number) {
+  const at = Date.now();
+  const prev = advance(p, at);
+  return { at, prev, next: care(prev, a, at, step) };
+}
+function flyout(rect: DOMRect, previous: number, opposite = false) {
+  const edge =
+    document.querySelector(".dn-room")?.getBoundingClientRect().left ?? 0;
+  // Шесть секторов вокруг мордочки. Не повторяем предыдущий и учитываем края экрана.
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height * 0.42;
+  const size = Math.min(rect.width, rect.height);
+  const directions = [-1, -1, -1, 1, 1, 1]
+    .map((side, i) => ({ side, i }))
+    .filter(
+      ({ side, i }) =>
+        i !== previous &&
+        (!opposite || Math.floor(i / 3) !== Math.floor(previous / 3)) &&
+        (side < 0 ? cx - edge : window.innerWidth - cx) > size * 0.22 + 62,
+    );
+  const { side, i } = directions[
+    Math.floor(Math.random() * directions.length)
+  ] ?? { side: cx < (window.innerWidth + edge) / 2 ? 1 : -1, i: 1 };
+
+  const angle = (i % 3) * 0.43 + Math.random() * 0.32;
+  const left = cx + side * size * 0.24 * Math.cos(angle * 0.65);
+  const top = cy - size * 0.12 * Math.sin(angle);
+  const distance = 68 + Math.random() * 56;
+  const dx = Math.min(
+    distance * Math.cos(angle),
+    (side < 0 ? left - edge : window.innerWidth - left) - 28,
+  );
+  const dy = Math.min(distance * Math.sin(angle) + 12, top - 52);
+  const style = {
+    left,
+    top,
+    "--dx": side * dx + "px",
+    "--dy": -dy + "px",
+  } as React.CSSProperties;
+  return { style, direction: i };
+}
+
+export function Room({ user }: { user: string }) {
+  const key = "wow:pet:v1:" + user;
+  const [data, update] = useState<Pet | null>(null);
+  const [now, clock] = useState(0);
+  const [tab, open] = useState("");
+  const [look, tryOn] = useState<number[] | null>(null);
+  const [preview, show] = useState<number | null>(null);
+  const [message, say] = useState("");
+  const [motion, move] = useState("");
+
+  const [gains, setGains] = useState<
+    {
+      id: number;
+      label: string;
+      amount: number;
+      heart?: boolean;
+      style: React.CSSProperties;
+    }[]
+  >([]);
+  const lastDirection = useRef(-1);
+  const serial = useRef(0);
+  const [failed, fail] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [petButton, attachPet] = useState<HTMLButtonElement | null>(null);
+
+  const lastReaction = useRef("");
+  const [memory, setMemory] = useState<Pet["album"][number] | null>(null);
+
+  const close = useRef<HTMLButtonElement>(null);
+  const last = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    function reload() {
+      clock(Date.now());
+      const saved = loadPet(key);
+      update(saved);
+      try {
+        if (localStorage.getItem(key) === null)
+          localStorage.setItem(key, JSON.stringify(saved));
+      } catch {
+        fail(true);
+      }
+    }
+    function sync() {
+      if (location.hash !== "#room") {
+        say("");
+        setGains([]);
+      }
+      const hash = location.hash.slice(1);
+      open(sections.includes(hash) ? hash : "");
+      if (location.hash !== "#room") move("");
+      show(null);
+      tryOn(null);
+      setMemory(null);
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key === "Escape" && sections.includes(location.hash.slice(1)))
+        location.hash = "room";
+    }
+    function storage(e: StorageEvent) {
+      if (e.key === key) reload();
+    }
+    const id = setInterval(() => clock(Date.now()), 30000);
+    document.addEventListener("keydown", escape);
+    window.addEventListener("hashchange", sync);
+    window.addEventListener("storage", storage);
+    reload();
+    sync();
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("keydown", escape);
+      window.removeEventListener("hashchange", sync);
+      window.removeEventListener("storage", storage);
+
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, [key]);
+  useEffect(() => {
+    if (tab) {
+      close.current?.focus({ preventScroll: true });
+      close.current?.parentElement?.scrollTo(0, 0);
+    } else last.current?.focus({ preventScroll: true });
+  }, [tab]);
+  if (!data) return <Scenery />;
+  const p = advance(data, now);
+  const age = ageAt(p, now),
+    actual = stage(age),
+    shown = memory?.age ?? preview ?? actual;
+  const config = memory?.look ?? look ?? p.outfit;
+  function save(next: Pet) {
+    update(next);
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+      fail(false);
+    } catch {
+      fail(true);
+    }
+  }
+  function flash(msg: string, anim = "wave") {
+    if (timer.current) clearTimeout(timer.current);
+    say(msg);
+    move(anim);
+    timer.current = setTimeout(() => {
+      say("");
+      move("");
+    }, 2300);
+  }
+  function route(to: string) {
+    if (!tab && document.activeElement instanceof HTMLElement)
+      last.current = document.activeElement;
+    window.location.replace("#" + (to || "room"));
+  }
+  function showChanges(a: Act, next: Pet, added: boolean, trust: boolean) {
+    const target = document.querySelector<HTMLElement>(
+      ".da-carrier .dn-art, .da-bather .dn-art, .da-diner .dn-art, .dn-pet .dn-art",
+    );
+    if (!target) return;
+    const rect = target.getBoundingClientRect();
+    const main =
+      a === "walk" || a === "pet"
+        ? "mood"
+        : a === "bath"
+          ? "clean"
+          : a === "nap"
+            ? "energy"
+            : "sat";
+    const amount = next[main] - p[main];
+    if (amount <= 0 && !added && !trust) return;
+    const label = stats.find(([key]) => key === main)![1];
+    const { style, direction } = flyout(rect, lastDirection.current);
+    lastDirection.current = direction;
+    const gain = { id: ++serial.current, amount, label, style };
+    const pending = amount > 0 ? [gain] : [];
+    const heart =
+      added || trust
+        ? [
+            {
+              id: ++serial.current,
+              heart: true,
+              amount: 1,
+              label: [
+                trust ? "Доверие +1" : "",
+                added ? "Новый снимок в альбоме" : "",
+              ]
+                .filter(Boolean)
+                .join(". "),
+              style: flyout(rect, direction, amount > 0).style,
+            },
+          ]
+        : [];
+    setGains((old) => [...old.slice(-3), ...pending, ...heart]);
+  }
+  const rewards = (
+    <>
+      <div className="dn-rewards" aria-live="polite">
+        {gains.map((g) => (
+          <div
+            key={g.id}
+            style={g.style}
+            className={g.heart ? "dn-heart-pop" : undefined}
+            aria-label={g.heart ? g.label : g.label + " +" + g.amount}
+            onAnimationEnd={() =>
+              setGains((all) => all.filter((h) => h.id !== g.id))
+            }
+          >
+            {g.heart ? (
+              <>
+                <b>+</b>
+                <Glyph name="heart" />
+              </>
+            ) : (
+              "+" + g.amount
+            )}
+          </div>
+        ))}
+      </div>
+    </>
+  );
+  function act(a: Act, step?: number, zone: Zone = "head") {
+    const { at, prev, next } = careAtAction(p, a, step);
+    clock(at);
+    if (next === prev) return;
+
+    const id =
+      a === "pet"
+        ? zone
+        : a === "walk" || a === "bath" || a === "nap"
+          ? a
+          : actions[a][1] > 0
+            ? "meal"
+            : null;
+    const saved = id ? remember(next, id, at) : next;
+    save(saved);
+    const added = saved.album.length > prev.album.length;
+    showChanges(a, next, added, next.trust > prev.trust);
+    if (step !== undefined) return;
+    if (actions[a][1] <= 0) route("");
+    if (a === "pet") {
+      const [action, text] = reactTo(
+        zone,
+        added ? "" : lastReaction.current,
+        next,
+      );
+      lastReaction.current = action;
+      flash(text, action);
+      return;
+    }
+    flash(
+      prev.sat === 100 && actions[a][1] > 0 && !next.heavy
+        ? "Я уже сыт"
+        : next.heavy && actions[a][1] > 0
+          ? "Ох, я объелся…"
+          : actions[a][5] +
+            (next.cycles > prev.cycles ? "  +12 ч роста" : "") +
+            (next.coins > prev.coins ? "  +2 монеты" : ""),
+      a === "bath"
+        ? "bubble"
+        : a === "nap"
+          ? "wave"
+          : actions[a][1] > 0
+            ? "munch"
+            : "jump",
+    );
+  }
+  function finish() {
+    save(purchase(p, config));
+    route("");
+    flash("Как мне идёт!", "jump");
+  }
+  if (!p.character)
+    return (
+      <>
+        <Scenery key="welcome" />
+        <div className="dn-room">
+          <Welcome
+            choose={(character) => {
+              save({ ...p, character });
+              flash("Привет!");
+            }}
+          />
+        </div>
+      </>
+    );
+  if (["bath", "fun"].includes(tab))
+    return (
+      <>
+        <Scenery key={tab} />
+        <div className="dn-room">
+          {rewards}
+          <Activity
+            key={tab}
+            p={p}
+            age={actual}
+            act={act}
+            tab={tab}
+            route={route}
+          />
+        </div>
+      </>
+    );
+  const sleeping = tab === "nap",
+    eating = tab === "meal";
+  return (
+    <>
+      <Scenery key="room" sleepMs={sleeping ? NAP_MS : undefined} />
+      <div
+        className="dn-room"
+        data-meal={eating || undefined}
+        data-open={sleeping || eating ? undefined : tab || undefined}
+        data-sleep={sleeping || undefined}
+        style={{ "--night": NAP_MS + "ms" } as React.CSSProperties}
+      >
+        {rewards}
+        <div className="dn-head">
+          <button
+            className="dn-profile"
+            onClick={() => route("growth")}
+            aria-label="Возраст и рост Дино"
+          >
+            <span>
+              Дино <small>{stages[actual]}</small>
+            </span>
+            <i>
+              <b
+                style={{
+                  width:
+                    actual === 2
+                      ? "100%"
+                      : (actual === 1 ? (age - 30) / 90 : age / 30) * 100 + "%",
+                }}
+              />
+            </i>
+          </button>
+          <button
+            className="dn-cash"
+            onClick={() => route("wallet")}
+            aria-label={"Кошелёк, " + p.coins + " монет"}
+          >
+            <Glyph name="coin" />
+            {p.coins}
+          </button>
+          <button
+            className="dn-book"
+            aria-label={"Альбом, " + p.album.length + " из " + moments.length}
+            onClick={() => route("album")}
+          >
+            <AlbumIcon />
+            <span>Альбом</span>
+          </button>
+        </div>
+        <div className="dn-stats">
+          {stats.map(([id, label, icon, color, section]) => (
+            <button
+              key={id}
+              aria-label={label + " " + p[id] + "%"}
+              onClick={() => route(section)}
+              title={label + " · " + p[id] + "%"}
+            >
+              <div
+                style={{
+                  background:
+                    "conic-gradient(" + color + " " + p[id] + "%,#ffffff66 0)",
+                }}
+              >
+                <span>
+                  <Glyph name={icon} />
+                </span>
+              </div>
+              <strong>{p[id]}</strong>
+              <small>{label}</small>
+            </button>
+          ))}
+        </div>
+        <div
+          className="dn-scene"
+          data-action={motion}
+          data-hat={config[1] || config[2] === 7 || undefined}
+          data-age={shown}
+        >
+          <div className="dn-rug">
+            <Rug />
+          </div>
+          <button
+            ref={attachPet}
+            className={eating ? "dn-pet da-diner" : "dn-pet"}
+            disabled={sleeping || eating}
+            aria-label={
+              tab === "outfit"
+                ? "Посмотреть реакцию на наряд"
+                : tab
+                  ? "Вернуться в комнату"
+                  : "Погладить Дино"
+            }
+            onClick={(e) => {
+              if (tab && tab !== "outfit") {
+                route("");
+                return;
+              }
+              const rect = e.currentTarget.getBoundingClientRect();
+              const y = (e.clientY - rect.top) / rect.height;
+              const x = (e.clientX - rect.left) / rect.width;
+              const zones = ["head", "nose", "belly", "tail"] as const;
+              const zone: Zone =
+                e.detail === 0
+                  ? (zones.find((z) => !p.album.some((s) => s.id === z)) ??
+                    "head")
+                  : y < 0.38
+                    ? "head"
+                    : y < 0.565
+                      ? "nose"
+                      : x > 0.735
+                        ? "tail"
+                        : "belly";
+              if (tab === "outfit") {
+                const [action, text] = reactTo(zone, lastReaction.current, {
+                  ...p,
+                  outfit: config,
+                });
+                lastReaction.current = action;
+                flash(text, action);
+                return;
+              }
+              act("pet", undefined, zone);
+            }}
+            style={{ height: [78, 88, 100][shown] + "%" }}
+          >
+            <Dino
+              asleep={sleeping || memory?.id === "nap"}
+              age={shown}
+              sat={memory ? 58 : p.sat}
+              heavy={!memory && p.heavy}
+              mood={memory ? 85 : p.mood}
+              look={config}
+              character={p.character}
+            />
+            {["magic", "dance", "pose"].includes(motion) && (
+              <svg
+                className="dn-flair"
+                viewBox="0 0 400 478"
+                aria-hidden="true"
+              >
+                {[52, 325, 34, 350].map((x, i) => (
+                  <g
+                    key={x}
+                    transform={
+                      "translate(" + x + " " + (i < 2 ? 160 : 285) + ")"
+                    }
+                  >
+                    <path
+                      style={{ animationDelay: i * 0.17 + "s" }}
+                      stroke="#402057"
+                      strokeWidth="4"
+                      strokeLinejoin="round"
+                      fill={motion === "dance" ? "#ac8cf5" : "#ffd648"}
+                      d={
+                        motion === "dance"
+                          ? "M-2 -24L28 -30V5a10 8 0 1 1-6 -8V-20L4 -16V9a10 8 0 1 1-6 -8Z"
+                          : "M0 -28Q3 -3 21 0Q3 3 0 28Q-3 3 -21 0Q-3 -3 0 -28Z"
+                      }
+                    />
+                  </g>
+                ))}
+              </svg>
+            )}
+            {motion === "bubble" && (
+              <div className="dn-foam">
+                {Array.from({ length: 12 }, (_, i) => (
+                  <i
+                    key={i}
+                    style={{
+                      left: ((i * 23) % 91) + "%",
+                      animationDelay: i * 0.085 + "s",
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+          </button>
+          {sleeping && (
+            <span className="dn-snore" aria-hidden="true">
+              <i>z</i>
+              <i>z</i>
+              <i>Z</i>
+            </span>
+          )}
+          <div
+            className="dn-speech"
+            data-speaking={
+              failed ||
+              message ||
+              preview !== null ||
+              p.heavy ||
+              p.sat < 25 ||
+              p.energy < 30 ||
+              p.clean < 45 ||
+              undefined
+            }
+            role="status"
+          >
+            {failed
+              ? "Без сохранения на устройстве"
+              : message || (preview !== null ? stages[shown] : wish(p))}
+          </div>
+        </div>
+        <nav className="dn-bar" aria-label="Уход за Дино">
+          {items.map(([id, label, icon]) => (
+            <button key={id} onClick={() => route(id)}>
+              <Glyph name={icon} />
+              {label}
+            </button>
+          ))}
+        </nav>
+        {eating ? (
+          <Feed
+            target={petButton}
+            age={actual}
+            p={p}
+            now={now}
+            act={act}
+            message={message}
+            route={route}
+          />
+        ) : sleeping ? (
+          <Nap wake={() => act("nap")} leave={() => route("")} />
+        ) : (
+          tab && (
+            <section className="dn-panel" aria-label="Действия с Дино">
+              <button
+                className="dn-close"
+                ref={close}
+                aria-label="Закрыть"
+                onClick={() => route("")}
+              >
+                <Icon name="close" />
+              </button>
+              {tab === "album" && (
+                <Album
+                  p={p}
+                  memory={memory}
+                  select={(m) => {
+                    setMemory(m);
+                    flash(
+                      "",
+                      m.id === "nap"
+                        ? ""
+                        : m.id === "walk"
+                          ? "jump"
+                          : m.id === "bath"
+                            ? "bubble"
+                            : m.id === "meal"
+                              ? "munch"
+                              : reactTo(m.id, "", p)[0],
+                    );
+                  }}
+                  wear={(outfit) => {
+                    save(purchase(p, outfit));
+                    route("");
+                    flash("Готово!", "jump");
+                  }}
+                />
+              )}
+              {tab === "outfit" && (
+                <Store p={p} look={config} onTry={tryOn} buy={finish} />
+              )}
+              {tab === "growth" && (
+                <Growth
+                  p={p}
+                  age={age}
+                  shown={shown}
+                  show={show}
+                  onTrust={() => route("trust")}
+                />
+              )}
+              {tab === "trust" && (
+                <Trust
+                  p={p}
+                  go={(to) => {
+                    if (to === "pet") act("pet");
+                    else route(to);
+                  }}
+                />
+              )}
+              {tab === "wallet" && (
+                <>
+                  <h2>Мои монеты</h2>
+                  <p>
+                    В кошельке {p.coins} мон. Первый уход за день приносит 2
+                    монеты. Купленные вещи можно надевать сколько угодно.
+                  </p>
+                  <p>
+                    Питомец и покупки хранятся в этом браузере. Рабочий рейтинг
+                    и скидки не меняются.
+                  </p>
+                  <button className="dn-submit" onClick={() => route("outfit")}>
+                    Выбрать наряд
+                  </button>
+                </>
+              )}
+            </section>
+          )
+        )}
+      </div>
+    </>
+  );
+}

@@ -1,7 +1,6 @@
 "use client";
-import {WinterBanner} from "../_ui/Festive";
 
-import {useEffect, useState} from "react";
+import {useEffect, useRef, useState, type ReactNode} from "react";
 import Link from "next/link";
 import {Sheet} from "../_ui/Mobile";
 import {Icon} from "../_ui/Playroom";
@@ -27,7 +26,6 @@ export function DayHeader() {
       <h1>Рабочий день</h1></div>
       <button className="cc-btn cc-primary" onClick={()=>setCreate(true)}><Icon name="plus" size={17}/>Создать</button>
     </div>
-    <WinterBanner/>
     {create && <Sheet centered title="Создать" onClose={()=>setCreate(false)}>
       <Link href="/work?create=project">Проект</Link><Link href="/work?create=estimate">Смету</Link>
       <Link href="/work?create=proposal">Коммерческое предложение</Link><Link href="/catalog">Заявку из каталога</Link>
@@ -35,7 +33,8 @@ export function DayHeader() {
   </>;
 }
 
-export function Week() {
+export function Week({summary,children}:{summary:ReactNode;children:ReactNode}) {
+  const calendar = useRef<HTMLElement>(null);
   const [today,setToday] = useState(()=>omskDate());
   const [pinned,pin] = useState<string|null>(null);
   const [sheet,setSheet] = useState<"week"|Entry|null>(null);
@@ -76,8 +75,24 @@ export function Week() {
       <button aria-label="Следующая неделя" disabled={monday>"2099-12-24"} onClick={()=>move(7)}><Icon name="chev" size={17}/></button>
     </div>
   </div>;
-  return <div className="cc-grid cc-dashgrid">
-    <section className="cc-card cc-calendarCard">
+  return <>
+    <section className="hd-overview" aria-label="Оперативная сводка">
+      {summary}
+      <section className="hd-week">
+        <h2 className="hd-label">Нагрузка за неделю</h2>
+        {message || <div className="cc-bargrid">{days.map(day=>
+          <button key={day.date} aria-label={dateLabel(day.date)+", событий "+day.items.length} aria-pressed={day===active}
+            onClick={()=>{
+              pin(day.date);
+              const panel=calendar.current;
+              if(panel && panel.getBoundingClientRect().top>window.innerHeight-340) panel.scrollIntoView({block:"start"});
+            }} className={day===active?"cc-selected":""}>
+            {day.items.length}<span><b style={{height:(day.items.length/peak*100)+"%"}}/></span><em>{day.name}<small>{Number(day.date.slice(-2))}</small></em>
+          </button>)}</div>}
+      </section>
+    </section>
+    <div className="cc-grid cc-dashgrid">
+    <section ref={calendar} className="cc-card cc-calendarCard">
       <div className="cc-cardhead"><h2>Расписание</h2><button className="cc-link" onClick={()=>setSheet("week")}><Icon name="calendar"/>Календарь</button></div>
       {controls}
       <div className="cc-week">{days.map(day=><button key={day.date} aria-label={dateLabel(day.date)} aria-pressed={day===active}
@@ -96,14 +111,8 @@ export function Week() {
       </div>
     </section>
     <div className="cc-stack">
+      {children}
       <SystemHealth/>
-      <section className="cc-card">
-        <h2>Нагрузка на неделю</h2>
-        {message || (days.some(day=>day.items.length)?<div className="cc-bargrid">{days.map(day=>
-          <button key={day.date} onClick={()=>pin(day.date)} className={day===active?"cc-selected":""} aria-pressed={day===active}>
-            {day.items.length}<b style={{height:day.items.length/peak*67}}/>{day.name}
-          </button>)}</div>:<p className="cc-muted">На этой неделе событий нет</p>)}
-      </section>
     </div>
     {sheet && <Sheet centered title={sheet==="week"?"Календарь недели":sheet.kind==="order_ready"?"Срок готовности":labels[sheet.kind]} onClose={()=>setSheet(null)}>
       <div className="cc-agenda">
@@ -116,5 +125,6 @@ export function Week() {
           </div>}
       </div>
     </Sheet>}
-  </div>;
+  </div>
+  </>;
 }

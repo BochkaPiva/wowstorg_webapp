@@ -1,21 +1,21 @@
 "use client";
-import {WinterBanner} from "../_ui/Festive";
+import {Mascot, Snow} from "../_ui/Festive";
 
 import { YearButton } from "./MyYear";
 import { DayHeader, Week } from "./Week";
 
 import Image from "next/image";
-import dynamic from "next/dynamic";
+import { DinoTile } from "../dino/Tile";
 import {Sheet} from "../_ui/Mobile";
 import {achievementImageSrc,levelLabel} from "@/lib/achievements-display";
 import Link from "next/link";
 import React from "react";
 
 import { AppShell } from "@/app/_ui/AppShell";
-import { DashboardSkeleton, ListSkeleton, PartnerSkeleton, Skeleton } from "@/app/_ui/Skeleton";
+import { ListSkeleton, PartnerSkeleton, Skeleton } from "@/app/_ui/Skeleton";
 import { OrderStatusStepper, orderStatusLabelRu } from "@/app/_ui/OrderStatusStepper";
 import { PendingOrderFeedbackCard } from "@/app/_ui/OrderServiceFeedback";
-import { WorkEntityIcon } from "@/app/_ui/WorkEntityIcon";
+import { Icon, Tile } from "../_ui/Playroom";
 import type { OrderStatus } from "@/app/_ui/OrderStatusStepper";
 import { useAuth } from "@/app/providers";
 import { readJsonSafe } from "@/lib/fetchJson";
@@ -24,20 +24,32 @@ import { formatRentalPeriodRangeRu, type RentalPartOfDay } from "@/lib/rental-da
 
 import { IssuanceCalendar } from "./IssuanceCalendar";
 import "./dashboard.css";
-
-const BackgroundStackGame = dynamic(
-  () => import("./BackgroundStackGame").then((module) => module.BackgroundStackGame),
-  { ssr: false, loading: () => null },
-);
+import "./tiles.css";
 
 const BTN_PRIMARY =
   "inline-flex items-center rounded-lg border border-zinc-950 bg-zinc-950 px-3 py-1.5 text-sm font-semibold text-white transition hover:border-yellow-400 hover:bg-yellow-400 hover:text-zinc-950";
 const BTN_WARM =
   "inline-flex items-center rounded-lg border border-yellow-400 bg-yellow-400 px-3 py-1.5 text-sm font-semibold text-zinc-950 transition hover:bg-yellow-300";
-const BADGE_PRIMARY = "rounded-full border border-yellow-300 bg-yellow-100 px-2.5 py-1 text-xs font-semibold text-zinc-900";
-const BADGE_NEUTRAL = "rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-semibold text-zinc-700";
-const LINK_SUBTLE = "rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 transition hover:border-zinc-950 hover:bg-zinc-950 hover:text-white";
-import { Tile } from "../_ui/Playroom";
+const LINK_SUBTLE = "hd-action";
+
+function RatingDial({score,delta}:{score:number;delta:number}) {
+  const turn = Math.max(0, Math.min(100, score)) * 1.8;
+  return <span className="gv-dial">
+    <svg viewBox="0 0 124 72" aria-hidden="true">
+      <path d="M7 62a55 55 0 0 1 110 0" fill="none" stroke="#e9c07a" strokeWidth="10" strokeLinecap="round"/>
+      <path className="gv-fill" pathLength="100" d="M7 62a55 55 0 0 1 110 0" fill="none"
+        stroke="#7440c9" strokeWidth="10" strokeLinecap="round" strokeDasharray="100" strokeDashoffset={100-score}/>
+      <g className="gv-hand" style={{transform:"rotate("+turn+"deg)"}}>
+        <path d="M0 62l18-6v12z" fill="#452453" stroke="#452453" strokeLinejoin="round" strokeWidth="2"/>
+      </g>
+    </svg>
+    <strong>{score}</strong>
+    {delta!==0 && <span aria-label={"Изменение за месяц "+delta} title="За месяц">
+      {delta>0?"↑":"↓"} {Math.abs(delta)}
+    </span>}
+  </span>;
+}
+
 function ratingMessage(score: number) {
   if (score >= 100) return "Максимальная скидка действует во всём каталоге";
   if (score >= 90) return "Вы в премиум-уровне";
@@ -85,23 +97,23 @@ type GreenwichRatingSnapshot = {
 function GreenwichRatingCard() {
   const {data:snapshot,loading,error,refresh}=useJsonResource<GreenwichRatingSnapshot>("/api/greenwich/rating","Не удалось загрузить рейтинг");
   const [showInfo,setShowInfo]=React.useState(false);
-  if(loading)return <div className="gv-panel"><PartnerSkeleton kind="rating"/></div>;
-  if(error||typeof snapshot?.score!=="number")return <div className="gv-panel" role="status">Рейтинг недоступен. <button onClick={()=>void refresh()}>Повторить</button></div>;
+  if(loading)return <div className="gv-discount"><PartnerSkeleton kind="rating"/></div>;
+  if(error||typeof snapshot?.score!=="number")return <div className="gv-discount" role="status">Рейтинг недоступен. <button onClick={()=>void refresh()}>Повторить</button></div>;
   const {level,score,month,activeOffers}=snapshot;
   const offer=activeOffers?.[0];
-  return <section className="gv-panel gv-rating">
-    <header><div><h2>Ваша скидка</h2><small>Рейтинг Grinvich</small></div>{level && <b>{level.name}</b>}</header>
-    <div className="gv-score">
-      <div><strong>{level?level.discountPercent+"%":"—"}</strong><small>Единая скидка</small></div>
-      <div>
-        <header><span>{score} <small>из 100</small></span><button type="button" onClick={()=>setShowInfo(true)}>Условия</button></header>
-        <progress value={score} max={100} aria-label="Рейтинг надёжности"/>
-      </div>
-    </div>
-    <footer><small>{offer?offer.title+" · "+offer.discountPercent+"%":"Персональных предложений пока нет"}</small><Link href="/bonuses">Мои бонусы</Link></footer>
+  return <section className="gv-discount">
+    <button className="gv-pass" type="button" onClick={()=>setShowInfo(true)} aria-haspopup="dialog">
+      <span className="hd-label">Рейтинг <Icon name="chev" size={18}/></span>
+      <RatingDial score={score} delta={month?.delta ?? 0}/>
+    </button>
+    <Link href="/bonuses" title={offer?.title ?? "Мои бонусы"}>
+      <span>{level ? "Скидка "+level.discountPercent+"%" : "Мои бонусы"}</span>
+      {level && <span className="sr-only">Мои бонусы</span>}
+      <Icon name="arrow" size={17}/>
+    </Link>
     {showInfo && <Sheet centered title="Условия рейтинга" onClose={()=>setShowInfo(false)}>
       <div className="space-y-3">
-        <h3>{score} из 100 · {level?.name}</h3>
+        <h3>{score} из 100{level && " · "+level.name}</h3>
         <p>{ratingMessage(score)}</p>
         {level?.next && <p>До уровня «{level.next.name}» осталось {level.next.pointsNeeded} баллов</p>}
         {month && <p>{month.position?"Место за месяц №"+month.position:"Пока без места"} · Изменение за месяц {month.delta>0?"+":""}{month.delta}</p>}
@@ -155,10 +167,10 @@ function GreenwichAchievementsStrip({ isGreenwich }: { isGreenwich: boolean }) {
     });
   }, [data?.cards]);
 
-  return <section className="gv-panel">
+  return <section className="gv-panel gv-awards">
     <header><h2>Достижения</h2><Link href="/achievements">Все награды</Link></header>
     {loading?<PartnerSkeleton kind="medals"/>:error?<p role="alert">{error} <button onClick={()=>void refresh()}>Повторить загрузку</button></p>:
-      <div className="gv-preview">{sortedCards.slice(0,6).map(card=>
+      !sortedCards.length ? <p>Здесь появятся ваши награды</p> : <div className="gv-preview">{sortedCards.slice(0,6).map(card=>
         <Link key={card.code} href="/achievements" title={card.title+" · "+levelLabel(card.level)}>
           <Image unoptimized width={62} height={62} src={achievementImageSrc(card.code,card.level)} alt={card.title} className={card.level==="NONE"?"grayscale opacity-50":""}/>
         </Link>)}</div>}
@@ -214,17 +226,20 @@ function GreenwichDashboardBlock({ isGreenwich }: { isGreenwich: boolean }) {
   const {data,loading,error,refresh}=useJsonResource<GreenwichDashboardData>(isGreenwich?"/api/dashboard/greenwich":null,"Не удалось загрузить заявки");
   const [show,setShow]=React.useState(false);
   const order=data?.nearest;
-  return <section className="gv-panel">
+  return <section className="gv-panel gv-nearest">
     <header><h2>Ближайшая заявка</h2><Link href="/orders">Все заявки</Link></header>
     {loading?<PartnerSkeleton kind="nearest"/>:error?<p role="alert">{error} <button onClick={()=>void refresh()}>Повторить загрузку</button></p>:order?
       <button className="gv-order" type="button" onClick={()=>setShow(true)}>
-        <WorkEntityIcon kind="ORDER"/><span><strong>{order.eventName || order.customerName}</strong>
-        <small>{order.eventName && order.customerName+" · "}{orderStatusLabelRu[order.status]}</small></span>
-      </button>:<div className="gv-order"><WorkEntityIcon kind="ORDER"/>Активных заявок пока нет</div>}
-    {data?.activeCount===0 && !loading && !error && <details className="gv-break">
-      <summary>Игра «Башня»</summary>
-      <BackgroundStackGame/>
-    </details>}
+        <span className="gv-stub" aria-label={"Начало аренды "+fmtDateRu(order.startDate)}>
+          <b>{Number(order.startDate.slice(8,10))}</b>
+          {new Date(order.startDate).toLocaleDateString("ru-RU",{month:"short",timeZone:"UTC"}).replace(".","")}
+        </span>
+        <span className="gv-order-copy">
+          <strong>{order.eventName || order.customerName}</strong>
+          <small>{orderStatusLabelRu[order.status]}{order.eventName && " · "+order.customerName}</small>
+        </span>
+        <Icon name="chev" size={20}/>
+      </button>:<Link href="/orders" className="gv-no-order"><Icon name="doc"/>Активных заявок пока нет<Icon name="chev" size={16}/></Link>}
     {show && data?.nearest && <Sheet centered title="Ближайшая заявка" onClose={()=>setShow(false)}>
       <div className="space-y-3">
         <small>В работе {data.activeCount} · Завершено {data.completedCount}</small>
@@ -342,6 +357,10 @@ type OperationsDashboardData = {
   };
 };
 
+function overdueSignal(signal: OperationsSignal) {
+  return signal.type === "TASK_OVERDUE" || (signal.type === "ORDER_STAGE_STALE" && signal.severity === "critical");
+}
+
 function operationKindLabel(kind: OperationsEvent["kind"]): string {
   if (kind === "task_overdue") return "Просрочено";
   if (kind === "task_due") return "Задача";
@@ -406,6 +425,8 @@ function OperationsDashboardBlock({ isWowstorg }: { isWowstorg: boolean }) {
   const [data, setData] = React.useState<OperationsDashboardData | null>(null);
   const [loaded, setLoaded] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [planOpen,setPlanOpen]=React.useState(false);
+  const [overdueOnly,setOverdueOnly]=React.useState(false);
   const [snoozingSignalId, setSnoozingSignalId] = React.useState<string | null>(null);
   const sequence = React.useRef(0);
   const loading = isWowstorg && !loaded;
@@ -477,6 +498,7 @@ function OperationsDashboardBlock({ isWowstorg }: { isWowstorg: boolean }) {
               summary: {
                 ...current.summary,
                 signalCount: Math.max(0, current.summary.signalCount - 1),
+                overdueCount: Math.max(0, current.summary.overdueCount - Number(overdueSignal(signal))),
               },
             }
           : current,
@@ -488,30 +510,38 @@ function OperationsDashboardBlock({ isWowstorg }: { isWowstorg: boolean }) {
     }
   }, []);
 
-  if (loading && !data) return <DashboardSkeleton operations />;
+  const visibleSignals = (data?.signals ?? []).filter(signal => !overdueOnly || overdueSignal(signal));
 
   return (
     <div className="ops-dashboard cc-operations">
-      <section className="ops-overview" aria-label="Оперативная сводка">
-        <div className="ops-metric" data-tone="today"><span>Сегодня</span><strong>{data?.summary.todayCount ?? "—"}</strong><small>события в рабочем плане</small></div>
-        <div className="ops-metric" data-tone="overdue"><span>Просрочено</span><strong>{data?.summary.overdueCount ?? "—"}</strong><small>нужно закрыть в первую очередь</small></div>
-        <div className="ops-metric" data-tone="attention"><span>Требуют внимания</span><strong>{data?.summary.signalCount ?? "—"}</strong><small>по заявкам и проектам</small></div>
-        {error ? <div className="col-span-full border-t border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800">{error} <button className="cc-link" onClick={()=>void loadOperations()}>Повторить</button></div> : null}
-      </section>
-
+      <Week summary={<>
+        <div className="hd-today">
+          <Snow/>
+          <button type="button" aria-haspopup="dialog" disabled={!data} onClick={()=>setPlanOpen(true)}>
+            <span className="hd-label">План дня</span>
+            <strong>{loading ? <Skeleton/> : data?.summary.todayCount ?? "—"}</strong>
+            <Icon name="arrow"/>
+          </button>
+          <Mascot/>
+        </div>
+        <div className="hd-alerts">
+          <a className="ops-metric" data-tone="attention" href="#hd-signals" onClick={()=>setOverdueOnly(false)}><span>Сигналы</span><strong>{loading ? <Skeleton/> : data?.summary.signalCount ?? "—"}</strong></a>
+          <a href="#hd-signals" onClick={()=>setOverdueOnly(true)}><span>Просрочено</span><strong>{loading ? <Skeleton/> : data?.summary.overdueCount ?? "—"}</strong></a>
+        </div>
+      </>}>
       <section className="ops-workspace" aria-label="Рабочий фокус">
         <div className="ops-pane">
-          <div className="ops-pane__header"><h2>Срочные события</h2><Link href="/tasks" className={LINK_SUBTLE}>Открыть доску</Link></div>
+          <div className="ops-pane__header"><h2>Срочные события</h2><Link href="/tasks" className={LINK_SUBTLE}>Задачи</Link></div>
           <div className="ops-pane__body ops-pane__body--events">
-            {!loading && !error && data?.today.every(e=>e.urgency!=="overdue" && e.urgency!=="critical") ? <div className="ops-empty"><strong>Спокойный день.</strong> Срочных событий нет.</div> : null}
+            {!loading && !error && data?.today.every(e=>e.urgency!=="overdue" && e.urgency!=="critical") ? <div className="ops-empty">Срочных событий нет</div> : null}
             {(data?.today ?? []).filter(e=>e.urgency==="overdue" || e.urgency==="critical").map((event) => <OperationEventCard key={event.id} event={event} />)}
           </div>
         </div>
-        <div className="ops-pane">
-          <div className="ops-pane__header"><h2>Сигналы</h2><div className="flex gap-2"><Link href="/warehouse/queue" className={LINK_SUBTLE}>Заявки</Link><Link href="/projects" className={LINK_SUBTLE}>Проекты</Link></div></div>
+        <div className="ops-pane" id="hd-signals" tabIndex={-1}>
+          <div className="ops-pane__header"><h2>{overdueOnly ? "Просрочено" : "Сигналы"}</h2>{overdueOnly ? <button className={LINK_SUBTLE} onClick={()=>setOverdueOnly(false)}>Все сигналы</button> : <div className="flex gap-2"><Link href="/warehouse/queue" className={LINK_SUBTLE}>Заявки</Link><Link href="/projects" className={LINK_SUBTLE}>Проекты</Link></div>}</div>
           <div className="ops-pane__body">
-            {!loading && !error && data?.signals.length === 0 ? <div className="ops-empty"><strong>Всё под контролем.</strong> Критичных сигналов нет.</div> : null}
-            {(data?.signals ?? []).map((signal) => (
+            {!loading && !error && !visibleSignals.length ? <div className="ops-empty">{overdueOnly ? "Среди последних сигналов нет просрочек" : "Нет новых сигналов"}</div> : null}
+            {visibleSignals.map((signal) => (
               <div key={signal.id} className={["ops-signal", signalClass(signal.severity)].join(" ")} data-severity={signal.severity}>
                 <div className="flex items-start justify-between gap-2">
                   <Link href={signal.href} className="min-w-0 flex-1"><div className="flex items-center gap-2"><span className="text-[10px] font-black uppercase tracking-wide">{signalEntityLabel(signal.entityKind)}</span><div className="truncate text-sm font-bold">{signal.title}</div></div><div className="mt-0.5 line-clamp-2 text-xs opacity-80">{signal.reason}</div></Link>
@@ -522,7 +552,11 @@ function OperationsDashboardBlock({ isWowstorg }: { isWowstorg: boolean }) {
           </div>
         </div>
       </section>
-
+      </Week>
+      {planOpen && <Sheet centered title="План дня" onClose={()=>setPlanOpen(false)}>
+        {data?.today.length ? data.today.map(event=><OperationEventCard key={event.id} event={event}/>) : <p>На сегодня событий нет</p>}
+      </Sheet>}
+      {error && <div role="alert">{error} <button className="cc-link" onClick={()=>void loadOperations()}>Повторить</button></div>}
     </div>
   );
 }
@@ -558,15 +592,10 @@ function WowstorgDashboardBlock({ isWowstorg }: { isWowstorg: boolean }) {
       <div className="wow-dashboard__grid">
       <div className="orders-board">
         <div className="orders-board__header">
-          <div><h2>Заявки</h2><p>Ближайшая работа и активная очередь</p></div>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-600">
-            <span className={BADGE_PRIMARY}>
-              Активных: <span className="inline-block min-w-4">{data ? data.activeCount : <Skeleton className="h-3 w-4" />}</span>
-            </span>
-            <span className={BADGE_NEUTRAL}>
-              Выполненных: <span className="inline-block min-w-4">{data ? data.completedCount : <Skeleton className="h-3 w-4" />}</span>
-            </span>
+          <div><h2>Заявки</h2>
+            <p>{data ? "В работе "+data.activeCount+" · Завершено "+data.completedCount : "Активные и завершённые"}</p>
           </div>
+          <Link className="cc-link" href="/warehouse/queue">Все заявки <Icon name="arrow" size={17}/></Link>
         </div>
 
         {loading && !data ? <ListSkeleton className="mt-4" rows={4} /> : null}
@@ -662,7 +691,7 @@ function WowstorgDashboardBlock({ isWowstorg }: { isWowstorg: boolean }) {
             ) : (
               <div className="mt-2 space-y-3">
                 <div className="text-sm text-zinc-600">Пока нет активных заявок.</div>
-                <Link className={LINK_SUBTLE} href="/warehouse/queue">Все заявки</Link>
+
               </div>
             )}
           </div>
@@ -726,23 +755,29 @@ export default function HomeDashboardPage() {
     <AppShell title="Главная">
       <div className="relative space-y-6">
         <div className="relative z-10 space-y-6">
-          {isWowstorg ? <div className="cc-page"><DayHeader/><Week/></div> : isGreenwich ? <div className="gv-home">
-            <div className="gv-greeting"><h1 className="pr-title">Привет, команда!</h1>
-              <p className="fest-date">{new Date().toLocaleDateString("ru-RU",{weekday:"long", day:"numeric",month:"long",timeZone:"Asia/Omsk"})}</p>
+          {isWowstorg ? <div className="cc-page hd-staff"><DayHeader/><OperationsDashboardBlock isWowstorg={isWowstorg} /></div> : isGreenwich ? <div className="gv-home">
+            <h1 className="sr-only">Главная Grinvich</h1>
+            <div className="gv-recap">
+              <Snow/>
+              <YearButton compact/>
+              <Mascot scene="snowman"/>
             </div>
-            <YearButton compact/>
-            <WinterBanner partner/>
-            <div className="fest-normal gv-plain"><strong>Праздник начинается здесь</strong><Link href="/catalog">Открыть каталог</Link></div>
+            <Link href="/catalog" className="gv-catalog">
+              <span className="hd-label">Каталог</span>
+              <Icon name="arrow"/>
+            </Link>
             <GreenwichRatingCard/>
             <GreenwichDashboardBlock isGreenwich/>
-            <GreenwichAchievementsStrip isGreenwich/>
-            <PendingOrderFeedbackCard enabled/>
+            <div className="gv-personal">
+              <GreenwichAchievementsStrip isGreenwich/>
+              {state.status==="authenticated" && <DinoTile key={state.user.id} user={state.user.id}/>}
+            </div>
+            <div className="gv-feedback"><PendingOrderFeedbackCard enabled/></div>
           </div> : null}
 
         {isWowstorg ? (
           <div className="warehouse-home">
             <div className="space-y-6">
-              <OperationsDashboardBlock isWowstorg={isWowstorg} />
               <WowstorgDashboardBlock isWowstorg={isWowstorg} />
               <CollapsibleIssuanceCalendar />
             </div>
@@ -751,13 +786,14 @@ export default function HomeDashboardPage() {
 
         {!isGreenwich && <section>
           <h2 className="pr-sub">Рабочее пространство</h2>
-          <div className="pr-tiles">
+          <div className={isWowstorg ? "pr-tiles hd-workspace" : "pr-tiles"}>
             {isWowstorg ? <>
               <Tile href="/projects" title="Проекты" icon="calendar"/>
               <Tile href="/inventory/items" title="Склад" icon="bag"/>
               <Tile href="/tasks" title="Задачи" icon="check"/>
               <Tile href="/warehouse/queue" title="Заявки" icon="doc"/>
               <Tile href="/admin" title="Управление" icon="filter"/>
+              {state.status==="authenticated" && <DinoTile user={state.user.id}/>}
             </> : <Tile href="/orders" title="Мои заявки" icon="doc"/>}
             <Tile href="/catalog" title="Каталог" icon="grid"/>
           </div>

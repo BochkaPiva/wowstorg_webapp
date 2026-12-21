@@ -610,6 +610,196 @@
         max-width: 47vw;
       }
     }
+    #atlas {
+      background: #252142;
+      color: #fff3d0;
+      box-shadow:
+        0 0 0 2px #ffd582,
+        0 0 0 5px #3b2751,
+        0 10px #140f31,
+        0 24px 70px #100b31a0;
+      border: 3px solid #181533;
+    }
+    #atlas .top,
+    #atlas .trip {
+      box-shadow:
+        inset 0 2px #625587,
+        inset 0 -2px #1b1837;
+      border: 0;
+      padding-inline: 21px;
+    }
+    #atlas .top {
+      border-bottom: 2px solid #e6bb7d;
+    }
+    #atlas .top h2 {
+      font-size: clamp(18px, 2vw, 24px);
+      letter-spacing: -0.03em;
+    }
+    #atlas .top .count {
+      color: #ffe2a5;
+    }
+    #atlas #close {
+      color: #fff0bc;
+    }
+    #atlas #close:hover,
+    #atlas #tool:hover {
+      background: #48345f;
+    }
+    #atlas #list button span {
+      background: #2b214de8;
+      color: #fff8db;
+      text-shadow: none;
+      line-height: 1.1;
+      padding: 3px 7px 4px;
+      border: 1px solid #a49dd7;
+      box-shadow: 0 2px #352458;
+      letter-spacing: 0;
+      font-size: clamp(12px, 1vw, 15px);
+      font-weight: 640;
+    }
+    #atlas #list button small {
+      background: #ead8fb;
+      color: #473260;
+      border: none;
+      box-shadow: 0 2px #473367;
+      margin-top: 2px;
+      font-weight: 720;
+      font-size: 10px;
+    }
+    #atlas #list button canvas {
+      filter: drop-shadow(0 2px #2f2462) drop-shadow(0 -1px #faeeff);
+      height: clamp(41px, 6.6dvh, 68px);
+    }
+    #atlas #list button[aria-pressed="true"] span,
+    #atlas #list button:hover span {
+      background: #ffdb69;
+      color: #251831;
+      border-color: #492a52;
+      outline: none;
+      padding: 3px 7px 4px;
+    }
+    #atlas #list button[aria-pressed="true"] canvas {
+      filter: drop-shadow(2px 0 #ffdd7f) drop-shadow(-2px 0 #ffdd7f) drop-shadow(0 2px #ffdd7f)
+        drop-shadow(0 -2px #ffdd7f);
+    }
+    #atlas .trip {
+      border-top: 2px solid #fdd186;
+    }
+    #info p {
+      color: #d1c5ea;
+    }
+    #info strong {
+      font-size: 19px;
+      color: #fff4d6;
+    }
+    #atlas .trip #tool {
+      color: #e2d4ff;
+    }
+    #atlas .trip #go {
+      padding-inline: 26px;
+    }
+    #settings {
+      color: #382849;
+    }
+    #field {
+      background: #7b94df;
+    }
+    header #name,
+    header #sky,
+    footer div,
+    #toast {
+      background: #272143ed;
+      color: #fff3cd;
+      border: 2px solid #292243;
+      box-shadow:
+        inset 0 0 0 1px #c99769,
+        0 3px #241c43a3;
+    }
+    header #sky:hover {
+      background: #493a66;
+    }
+    header #map {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-inline: 15px;
+    }
+    header #map svg {
+      width: 23px;
+      height: 23px;
+    }
+    @media (max-width: 720px) {
+      #atlas .top,
+      #atlas .trip {
+        padding-inline: 9px;
+      }
+      #atlas #list button canvas {
+        height: clamp(28px, 9vw, 43px);
+      }
+      #atlas #list button span,
+      #atlas #list button[aria-pressed="true"] span,
+      #atlas #list button:hover span {
+        font-size: 11px;
+        padding: 2px 4px;
+      }
+      #atlas #list button small {
+        font-size: 9px;
+        padding: 1px 4px;
+      }
+      #atlas .trip #go {
+        padding-inline: 12px;
+      }
+      #info strong {
+        font-size: 15px;
+      }
+      header #map {
+        gap: 5px;
+        padding: 8px 9px 9px;
+      }
+      header #map svg {
+        width: 19px;
+        height: 19px;
+      }
+    }
+    @media (max-width: 360px) {
+      header #map svg {
+        display: none;
+      }
+      header #map {
+        height: 43px;
+      }
+      #atlas .top > svg {
+        display: none;
+      }
+    }
+    @media (max-width: 850px) and (orientation: portrait) {
+      #field {
+        aspect-ratio: 1.04;
+        max-height: calc(100dvh - 194px);
+      }
+      #atlas #list button canvas {
+        height: clamp(27px, 8.1vw, 46px);
+      }
+    }
+    @media (max-width: 450px) and (orientation: portrait) {
+      #field {
+        aspect-ratio: 0.79;
+      }
+      #atlas #list button canvas {
+        height: clamp(26px, 8vw, 36px);
+      }
+    }
+    @media (max-height: 560px) and (orientation: landscape) {
+      #atlas #list button canvas {
+        height: 26px;
+      }
+      #atlas #list button span {
+        font-size: 11px;
+      }
+      #atlas .trip #go {
+        padding-inline: 12px;
+      }
+    }
   </style>
   <body>
     <canvas id="walk"></canvas>
@@ -626,7 +816,20 @@
             d="M10 1h4v2h-2v3h-1v5h2v2h2v2h5v-2h3v4h-2v2h-2v2h-3v2H8v-2H5v-2H3v-3H1V8h2V5h3V3h4zM18 2h2v2h2v2h-2v2h-2V6h-2V4h2z"
           />
         </svg></button
-      ><button id="map">Карта</button>
+      ><button id="map">
+        <svg
+          viewBox="0 0 28 28"
+          fill="none"
+          stroke="#362745"
+          stroke-width="1.8"
+          stroke-linejoin="round"
+        >
+          <path d="M2 6L10 3L18 6L26 3V22L18 25L10 22L2 25Z" fill="#ffcf59" />
+          <path fill="#ffefb3" d="M10 3L18 6V25L10 22Z" />
+          <path d="M5 16L9 13L14 16L21 10" stroke-dasharray="3 2" stroke="#aa4c47" />
+          <path d="M19 8L23 12M23 8L19 12" /></svg
+        >Карта
+      </button>
     </header>
     <footer id="hint">
       <div>Нажми на тропинку, чтобы пойти<span class="desktop"> · Стрелки или WASD</span></div>
@@ -696,6 +899,20 @@
       >
     </dialog>
     <script>
+      const parts = [
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABgCAYAAACKa/UAAAAELklEQVR4Aeycv08UQRzFVxMKjVEDFiYGExUjiQ2NPxIaaDRWhk5tba2xRFr/CFttLa3AwsSExsJCozZiZeBQCgjBBL9v2Dlm9vZ+jI+YG/aRezs7P97dzGff7N41HC/0RxEQQApfUQigAJIESLsSKIAkAdKuBAogSYC0K4ECSBIg7UqgAJIESHsTE0gii+0CGPNIrglgMrLYIIAxj+SaACYjiw0CGPNIrglgMrLYIIAxj+SaACYjiw0CGPNIrglgMrLYIIAxj+SaACYjiw2ZAIwnPUw1ASSvhgAKIEmAtCuBAkgSIO1KoACSBEi7EiiAJAHSrgQKIEmAtCuBQwuQnFgudiWQvFICKIAkAdKuBAogSYC0K4ECSBIg7UqgAJIESLsSKIAkAdKuBB4mQPK9GmlXAsnLLoACSBIg7UpgDcCps7f3oJqujiYB7EBy0GAQlw5q9WcCWOFi0J4FTTNWh7omstEADU4dmAUAvDs2jwLqmcJGAwQdqAQZJg/NA+lIAyzB7PUiceXEtO9ewHhUkL43689xWjyZeuHKbocjDdAv2oPxdZTW5hI3cXK6ADC0eX3deudOR0fGiy+rn9x5t0MjAGLxBgz3OwcNdZO711npXoDo9W17H+Cj64uur9ehEQABpoTQ3qZlvaiW4dZd/71W7e6oNwIgVh1ALJBGtFUVwkNfa3OtaO1+xylUG8csANqCl0zVLYhFJQkQg4dGceP0g7a/Cs+nb2XzlRvz4df7cPu7NhyyAGgTnTHh5bYgYKIygJarY8KHxujIRdcNeHMT89ETF+lznX0OuQB0IML0AGKp2mSU667dduhDGgFuY+SzA3fh1CSanfo9ed2g8pALQDddnx4s3jXsH9qpNKDRrwbbdg68/1qC4binfdx5XVwdn3Tgbp6/j+a2QngAjA57n2Mo65QLwLfVyQMiFKbSxrR/txpM3DPdl+h71x47YIB26/KdYm7iqQ3tfIXwOnvrW3IBWD97aw1TWQPURgz2qsLz6TN319uA9WXzT2jdVsSE+6kK9OGl/Z9k3XzbO1sdvzawzf1427697rHZAHTrCRfmGgY4jJ05VzvKg/vxs/09rz0u+OrS9d7nB2exhS0FAyfQL6xaAhhgYatCOK+OQd1vXfvMvvAwPguAmCjU2l1FkSTAggAMELuZVzZfFqnw8F5ZAdz407ndsAhGLfupBnCt8uIMmjz/mVkBLCd9KIVPnL/f2ZsupsIzT24PkfQtjEVCrTJpSBvUKhNnfcsAZ+r5tLVxta/sEojFeyFFoXx7XRkkzYOYNWjHTLO+4V/K7ACGi0SKQoV9NeceGKBB9JMdn5ENQEsKFs3oUIABWqhsAIaTHqZzASSvhgAKIEmAtCuBAkgSIO1KoACSBEj7f0ogOcshtgsgeXEEUABJAqRdCRRAkgBpVwJJgH8BAAD//22KcHcAAAAGSURBVAMASISA0LOu4n8AAAAASUVORK5CYII=",
+        "data:image/png;base64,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",
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABgCAYAAACKa/UAAAACpklEQVR4AezWsU4bQRSF4U1qipSRaJGSkipKCU8Q8QqpUyclqVOnzitEPAHQISpKkGiRKCno4d4rD9JdGcNwFmFf/8jj2Vnvsexvzy5+P/AnCQAo8Q0DgACKAmKcBgIoCohxGgigKCDGaSCAooAYp4EAigJifB0bKJLlOIDZo3sFYDdZDgCYPbpXAHaT5QCA2aN7BWA3WQ4AmD26VwB2k+UAgNmjewVgN1kOAJg9ulcAdpPlwIoA5g+9TCsAxbMBIICigBingQCKAmKcBgIoCohxGgigKCDGaSCAooAYp4FLCyh+sFWJ00DxTAEIoCggxmkggKKAGKeBAIoCYpwGAigKiHEaCKAoIMZp4JSA4nutZZwGiqcdQABFATFetoHbH77u2Di08Vs0WhgvCWhod/atD23s2Nj3tY1XgSwHaFCON2xufBp+bP+LYYj+cMjJEUsBGl4AOd7e1i9Hi+GQsTEM+7N5sqkUoKkc2Ri+fPzmUxoN0ZCjoelFYVEK8OzmJABPrw/mkjRYQ/T749xjeneWAmxf/ur2om2muQHaTv/nYpP+KAm4iGXqS7kiYFzGV7fnixwfXlM3ygHafXDXUf5f/vFp7tjb+hn77V4oX8rlAEPmiafNjc/tCPlnTVXAaOEzLuPjJvnSuSSgXcZxH3zsMv579j287Lj44R2LFz6VBJxZBOK4hY/9RpxluqeygNauuIy9hY7mkN4833Yle/2dz+ooC+gwDcnRHNL3+Wj7fVsdpQEdx7F82Pauzz5se7JHecAmZXBxT2zrqea1AZwKbPw+AI5FOtcAdoKND19FwPF3eNM1gCI/gACKAmKcBgIoCohxGgigKCDGaSCAooAYp4EAigJinAauBqD4KZc4TgPFkwMggKKAGKeBAIoCYpwGioD3AAAA//9sxiuYAAAABklEQVQDAAR6asETF2C0AAAAAElFTkSuQmCC",
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABgCAYAAACKa/UAAAADg0lEQVR4AeyXT27TQBjFpyxghYQEK05BoUIs2zuAOEHUcgrIKUiVEyC4Q7tEKKisegTWSD1A+d64Y2YsO2j8MlO7fZE/z5/4zTffLy9O/MDpRREQQAqfcwIogCQBUi4HCiBJgJTLgQJIEiDlcqAAkgRIuRwogCQBUn4fHUgiS+UCmPLIHglgNrJUIIApj+yRAGYjSwUCmPLIHglgNrJUIIApj+yRAGYjSwUCmPLIHglgNrJUIIApj+yRAGYjSwUzAZhuekojASQ/DQEUQJIAKZcDBZAkQMrlQAEkCZByOVAASQKkXA4UQJIAKZcDJwuQ3Nhc5HIg+UkJoACSBEi5HCiAJAFSLgcKIEmAlMuBAkgSIOXFHfjiyZvrThySex6UW55DiyTf4MU7eqM4wJ59nnWKxDgbqq0BWNC2wCzXmUXVoyhAK/Ia1Vz8cC7E8QIzSQBeAgK6/4WtAFjQWrc51p//5UE+zGIdtKUiAVgqSbzuiQFEcXGg8IOX8VXb+7gWmngN9A9ebdeVeLc6wL4iUPh6lboHQIYC10LTt1btuUkArF30LvOVBniOza7WONeNKOeyZOaiAH/9+X6EzZ8awP3XzkVFYbpIbH46h1zIiQS2h09oS0VRgNi0FbCHFoGiUFyIXQDFGmE9tIsPyNREnLuZ2f25OEBsGYUgrO8daa0/ukABIDewhl+sOeGWcYRciGaq7LkKwFCCFYUC23vSxZff7vjtVXh7THtua+5FAXjIMWatUZqqAG92+BEt4KE9eXfl0A+BOUQEJQbU7SeOhq52VANoTwR49GqeTMx5fYWuvj4O061Lw8RU2yoADR7A4dHLu20Ixum3BqC5r+gv51D+MfPFAd7A83vD19R3ek7775/7WYPX/mr7iYmfigMM9W+Dt1g+DZdVb9mENQD6+1lwWHfDuO9tLh/56bm5D5suDtCgtPezrtMwju57s/rqAh6iOEAkMYgeDpy2uXyIKQdHbmbsPF+EnaoAtDwuQFwsn3l4mLPwf4Stne1RDSAIBYihb+Nb/yOMvTBRFSA2atD80wT6dyGqA7wL0OIaBDCmMaIvgCOgxRIBjGmM6AvgCGixRABjGiP6cwQ4osxyEgEk2QqgAJIESLkcKIAkAVIuBwogSYCUy4ECSBIg5XKgAJIESLkcOA+A5C4nLJcDyQ9HAAWQJEDK5UABJAmQcjmQBPgXAAD//+ws7gQAAAAGSURBVAMAcEgV0BKyI0oAAAAASUVORK5CYII=",
+        "data:image/png;base64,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",
+        "data:image/png;base64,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",
+        "data:image/png;base64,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",
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABgCAYAAACKa/UAAAADKElEQVR4AeycMU9UQRSFB2sKSxMKGxIsMTGGEn8AMfsXLNTCQmOiJWuptZUm9lbEX4AloYESEhqKTSgp6OGe4d3Hm5e3S+adeWQ3e8jenbnz5ty5870DJY+CfigCAkjhC0EABZAkQMrlQAEkCZByOVAASQKkXA4UQJIAKZcDBZAkQMqX0YEkslQugCmP7EwAs5GlAgFMeWRnApiNLBUIYMojOxPAbGSpQABTHtmZAGYjSwUCmPLIzgQwG1kqEMCUR3YmgNnIUsGCAEybnqdMAMm3IYACSBIg5XKgAJIESLkcKIAkAVIuBwogSYCUy4ECSBIg5XLg3AIkG1sUuRxIvikBFECSACmXAwWQJEDK5UABJAmQcjlQAEkCpFwOFECSACmXA0sCJGstpVwOJF+7AAogSYCUy4ECSBIg5XKgAJIESLkcKIAkAVIuBwogSYCUL70DSX76720CyBIg9foVFkCSACmXAwWQJEDK5UABJAmQcjlQAEkCpFwOFECSACl/EAduPt7at7ieEvuZd6i3W71Zdcf1xgEngwK0C0Zo1v+2RfysrW4ERExuv7Yb+25X7vlu7J9Vd7ex756K/R8PAtAaH1tce1uj9S/hw+afGKP1rwHhOUbf19T4Wnts7oHWAzURnmN0LTQWgziyOEBrFOB20fyoAre2+gzp1MBlXz55HZ9X+jhvf/kzr9t+3s6bde1ZdKSNRT9FAdoF67cMIA7u5/GbcHjxb2bj2I8LY5PVwUvAtA5fwx6vWz9sTfbOvgeciWXUbf7JsDp1j3jORlGA1kx03ruPOxGYX8Rzv5TtG+yDMyZXpwFn4nwE8t9/P/uZsUdP2LE0wNjP+0874ej8V0DjWPAc88nVCYZBwmvjbJw5MZAI5C+2NgY5syjA48uDFXT5/OnbgMAcgTkC872zH/HXC07pCuyZEv+x3qXxNdTGHpyFwByBOQJz7xHzElEUYNXQt2rsPXRd0tZe9S54JyxR466azYoDtIuOLVaYsL46P0zNShtd3Fm852JxgD37WFiZAJKvTgAXAyDZ5RzL5UDy5QigAJIESLkcKIAkAVIuB5IAbwAAAP//u1n3YgAAAAZJREFUAwAwAxzQJKuiHwAAAABJRU5ErkJggg==",
+      ].map((src) => {
+        let im = new Image();
+        im.src = src;
+        return im;
+      });
       const sprites = [
         "data:image/png;base64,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",
         "data:image/png;base64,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",
@@ -916,6 +1133,125 @@
         R(x, y - 29, 1, 57, "#77d1e1");
         if (x % 3 == 0) R(x - rn(14), y - 34 + rn(64), rn(10), 2, "#bceffe");
       }
+
+      // Inlay small clusters of stone along the actual paths. Snow drifts fringe the road.
+      function inlay() {
+        let state = seed;
+        seed = 86278;
+        const sample = g.getImageData(0, 0, W, H).data;
+        function trailAt(x, y) {
+          let k = (y * W + x) * 4;
+          return sample[k] === 255 && sample[k + 1] === 223;
+        }
+        for (let j = 0; j < H; j += 8)
+          for (let k = 0; k < W; k += 17) {
+            let x = k + (j % 16 ? 7 : 0) + rn(3),
+              y = j + rn(2);
+            if (
+              !trailAt(x, y) ||
+              !trailAt(x + 14, y + 6) ||
+              !trailAt(x + 12, y) ||
+              !trailAt(x, y + 7) ||
+              rn(11) < 2
+            )
+              continue;
+            let a = 12 + rn(4),
+              b = 5 + rn(3);
+            R(x + 1, y + 1, a - 2, b, "#e9bf9d");
+            R(x, y + 1, a, b - 2, ["#ffd8ae", "#f7cda6", "#f6c5a1", "#ffddb8"][rn(4)]);
+            R(x + 1, y, a - 3, 1, "#fff0ce");
+            R(x + 1, y + 1, rn(7) + 2, 1, "#ffe8c9");
+          }
+        for (let ps of roads)
+          for (let j = 1; j < ps.length - 1; j += 2) {
+            let p = ps[j],
+              q = ps[j + 1],
+              x = q.x - p.x,
+              y = q.y - p.y,
+              len = hyp(x, y) || 1;
+            for (let d of [-1, 1]) {
+              let w = (p.w + rn(7) + 5) * d,
+                xx = round(p.x + (y * w) / len),
+                yy = round(p.y - (x * w) / len);
+              if (trailAt(xx, yy)) continue;
+              let a = 4 + rn(10);
+              O(xx, yy + 2, a, 4, shade);
+              O(xx, yy, a, 4, ice);
+              O(xx - 1, yy - 2, a - 2, 3, snow);
+              if (rn(13) === 1) {
+                for (let u = -2; u < 3; u++) L(xx, yy, xx + u * 3, yy - 6 - rn(7), 2, "#699bc6");
+                O(xx, yy, 6, 2, snow);
+              }
+            }
+          }
+        // Decorative plaza pavements are painted into the ground.
+        function court(x, y, a, b, stone, rim) {
+          for (let [n, c] of [
+            [8, shade],
+            [6, snow],
+            [2, rim],
+            [0, stone],
+          ])
+            O(x, y, a + n, b + n, c);
+          for (let j = 0; j < 56; j++) {
+            let an = (Math.PI * j) / 28;
+            let X = x + Math.cos(an) * (a - 6),
+              Y = y + Math.sin(an) * (b - 5);
+            L(
+              X - 4 * Math.sin(an),
+              Y + 2 * Math.cos(an),
+              X + 4 * Math.sin(an),
+              Y - 2 * Math.cos(an),
+              3,
+              rim,
+            );
+          }
+          for (let j = 0; j < 200; j++) {
+            let u = rn(2 * a) - a,
+              v = rn(b * 2) - b;
+            if ((u / a) ** 2 + (v / b) ** 2 < 0.8)
+              R(x + u, y + v, rn(5) + 1, 2, rn(2) ? "#ffffff40" : "#6e477317");
+          }
+        }
+        court(1536, 1012, 185, 116, "#dbd6eb", "#9889c2");
+        for (let j = 0; j < 16; j++) {
+          let an = (Math.PI * j) / 8;
+          for (let k = 0; k < 13; k++) {
+            let f = an + (k - 6) * 0.013;
+            L(
+              1536 + Math.cos(f) * 98,
+              1012 + Math.sin(f) * 65,
+              1536 + Math.cos(an) * (j % 2 ? 133 : 163),
+              1012 + Math.sin(an) * (j % 2 ? 82 : 99),
+              2,
+              k < 6 ? "#f1b573" : "#fff4c2",
+            );
+          }
+        }
+        court(1536, 276, 158, 108, "#e5b295", "#af676a");
+        court(432, 841, 110, 82, "#d7bce2", "#915c99");
+        court(2080, 1075, 124, 77, "#dec7a8", "#b88d81");
+        for (let j = 0; j < 14; j++)
+          for (let k = 0; k < 2; k++)
+            R(2586 + j * 10, 820 + k * 7, 10, 7, (k + j) % 2 ? "#736889" : "#fff7e5");
+        for (let x = 0; x < W; x += 6) {
+          let y = 1424 + round(Math.sin(x / 133) * 14);
+          for (let d of [-1, 1]) {
+            let xx = x + rn(6),
+              yy = y + d * (51 + rn(5));
+            O(xx, yy, 7, 4, "#6a9bc6");
+            O(xx, yy - 2, 8, 4, ice);
+            O(xx - 2, yy - 4, 6, 3, snow);
+          }
+          for (let j = 0; j < 2; j++) {
+            let u = y + rn(72) - 36;
+            R(x, u, 3 + rn(19), 1, rn(2) ? "#3597c3" : "#a1eff3");
+          }
+        }
+        seed = state;
+      }
+      inlay();
+
       function bridge(x) {
         let y = 1424;
         R(x - 54, y - 85, 108, 170, dk);
@@ -1088,12 +1424,12 @@
         layer(
           "cabin",
           x - 76,
-          y - 112,
+          y - 130,
           152,
-          126,
+          144,
           [x - 59, y - 55, x + 59, y + 2],
           () => {
-            drawCabin(x, y, c);
+            drawCabin(x, y, c, lens);
             if (lens) {
               let v = y - 71;
               O(x, v, 31, 31, dk);
@@ -1208,12 +1544,29 @@
         R(x - 9, y - 65, 18, 4, snow);
         R(x - 6, y - 68, 12, 4, snow);
         R(x - 4, y - 43, 8, 4, berry);
+        R(x - 1, y - 38, 2, 28, "#b88081");
+        R(x - 5, y - 7, 10, 2, gold);
+        R(x - 6, y - 42, 12, 2, gold);
+        R(x - 9, y - 60, 18, 2, "#ff7d39");
+        R(x - 9, y - 48, 18, 1, "#f69e26");
+        R(x - 1, y - 58, 2, 13, snow);
+        for (let d of [-1, 1]) {
+          O(x + d * 5, y - 36, 4, 3, berry);
+          R(x + d * 4, y - 37, 3, 2, pink);
+          L(x + d * 2, y - 36, x + d * 6, y - 28, 3, berry);
+        }
+        O(x, y - 37, 2, 2, gold);
       }
       function drawFence(x, y, n) {
         for (let j of [10, 20]) B(x, y - j, n * 16, 5, peach, bark);
         for (let i = 0; i <= n; i++) {
           B(x + i * 16 - 3, y - 25, 6, 26, wood, bark);
           R(x + i * 16 - 5, y - 27, 10, 6, snow);
+          R(x + i * 16 - 2, y - 21, 2, 20, peach);
+          if (i < n) {
+            R(x + i * 16 + 5, y - 22, 7, 4, ice);
+            R(x + i * 16 + 5, y - 22, 7, 2, snow);
+          }
         }
       }
       let trees = [];
@@ -1254,7 +1607,226 @@
               lamp(x, y);
           }
         }
-      function drawCabin(x, y, c = berry) {
+
+      function theatre(x, y) {
+        for (let d of [-1, 1]) {
+          for (let j = 0; j < 37; j++) {
+            let px = x + d * (54 + j);
+            let shade = [
+              "#651d47",
+              "#90254d",
+              "#af2447",
+              "#ed5460",
+              "#ff7e64",
+              "#da3c50",
+              "#972241",
+            ][j % 7];
+            let offset = round(7 * Math.sin(j * 0.5));
+            R(px, y - 141, 1, 56, shade);
+            R(px, y - 77, 1, 36 + round(offset * 0.35), shade);
+          }
+          let u = x + d * 72;
+          B(u - 19, y - 87, 39, 6, "#d99339", bark, 1);
+          R(u - 18, y - 87, 37, 2, gold);
+          for (let j = 0; j < 4; j++) {
+            R(u - 9 + 6 * j, y - 81, 2, 5 + (j % 2) * 3, gold);
+          }
+          B(x + d * 97 - 9, y - 72, 18, 30, "#493857");
+          for (let v of [-63, -50]) {
+            O(x + d * 97, y + v, 6, 6, dk);
+            O(x + d * 97, y + v, 4, 4, "#9c739a");
+            O(x + d * 97, y + v, 2, 2, dk);
+          }
+          for (let j = 0; j < 2; j++)
+            for (let k = 0; k < 53; k++) {
+              let px = x + d * (j * 54 + k),
+                r = round(Math.sin((k / 53) * Math.PI) * 14);
+              R(px, y - 158, 1, 16 + r, "#852351");
+              R(px, y - 156, 1, 10 + r, "#d13157");
+              R(px, y - 156, 1, 5 + r, berry);
+              R(px, y - 144 + r, 1, 2, gold);
+              if (k % 9 === 0) O(px, y - 140 + r, 2, 2, "#ffe875");
+            }
+        }
+        for (let j = -103; j < 105; j += 9) O(x + j, y - 33, 2, 2, "#fff6ab");
+      }
+      function musicBox(x, y) {
+        for (let k = 0; k < 9; k++) {
+          let u = x + 3 + k * 5,
+            v = y - 80 - round(14 * Math.sin((k * 0.785) / 2));
+          B(u, v, 3, y - 58 - v, "#c46b30", bark, 1);
+          R(u, v + 1, 2, y - 64 - v, gold);
+          R(u, v + 6, 3, 3, bark);
+          R(u, v + 1, 3, 1, "#fff9bd");
+        }
+        B(x, y - 66, 49, 27, "#a1314b", bark, 2);
+        R(x, y - 64, 49, 2, pink);
+        B(x + 4, y - 58, 41, 12, "#fff0c2", bark, 1);
+        for (let k = 0; k < 10; k++) {
+          R(x + 7 + k * 4, y - 58, 1, 12, bark);
+          if (k % 4 !== 2) R(x + 6 + k * 4, y - 58, 3, 7, dk);
+        }
+        R(x, y - 42, 48, 2, gold);
+        for (let j of [7, 40]) {
+          O(x + j, y - 37, 6, 6, dk);
+          O(x + j, y - 37, 4, 4, wood);
+          O(x + j, y - 37, 2, 2, gold);
+        }
+        B(x + 50, y - 53, 12, 3, gold);
+        O(x + 64, y - 52, 4, 4, bark);
+        O(x + 64, y - 53, 3, 3, pink);
+      }
+      function arbor(x, y, covered) {
+        for (let d of [-1, 1]) {
+          let u = x + d * 51;
+          B(u - 7, y - 33, 14, 13, wood);
+          R(u - 6, y - 32, 12, 2, gold);
+          for (let j = 0; j < 10; j++) {
+            O(u + round(3 * Math.sin(j)), y - 103 + 7 * j, 4, 5, pine);
+            O(u + round(3 * Math.sin(j)) - 2, y - 105 + 7 * j, 3, 3, teal);
+            if (j % 2 === 0) R(u - 1, y - 103 + j * 7, 3, 3, gold);
+          }
+        }
+        for (let k = -60; k <= 60; k++) {
+          let y1 = y - 116 + round((10 * Math.abs(k)) / 60);
+          R(x + k, y1, 1, 16, covered ? teal : berry);
+          R(x + k, y1, 1, 4, snow);
+          R(x + k, y1 + 4, 1, 1, ice);
+          if (k % 10 === 0) R(x + k, y1 + 4, 2, 6, ice);
+        }
+        if (covered) {
+          for (let j = 0; j < 4; j++) B(x - 40 + j * 25, y - 63, 4, 21, peach, bark, 1);
+          R(x - 39, y - 65, 79, 3, gold);
+        }
+        for (let d of [-1, 1]) {
+          let u = x + d * 28;
+          R(u, y - 52, 2, 27, bark);
+          O(u, y - 55, 4, 4, gold);
+        }
+      }
+
+      function chalet(x, y, c, lens) {
+        const trim = c === teal ? "#248087" : lens ? "#85529b" : "#b63257";
+        const lo = c === teal ? "#144968" : lens ? "#593775" : "#7e2951";
+        const hi = c === teal ? "#65dacf" : lens ? "#cc86df" : "#ff775e";
+        // Snowy eaves and a steep timber gable.
+        for (let d of [-1, 1]) {
+          for (let k = 0; k < 6; k++) {
+            let u = x + d * (52 + k * 2);
+            R(u, y - 51 + k, 3, 49 - k, d > 0 ? "#743c52" : "#a05750");
+          }
+          for (let j = 0; j < 6; j++) R(x + d * 56 - 3, y - 46 + j * 8, 6, 2, "#e1a471");
+        }
+        for (let t = -72; t <= 72; t++) {
+          let u = Math.abs(t),
+            top = -117 + round(u * 0.79),
+            height = round(61 - u * 0.13);
+          let v = top + height;
+          R(x + t, y + top, 1, -55 - top, lo);
+          R(x + t, y + top + 4, 1, -61 - top, trim);
+          if (t % 8 === 0) R(x + t, y + top + 9, 1, -64 - top, lo);
+          for (let j = 0; j < 5; j++) {
+            let b = top + 12 + j * 8;
+            if (b < -60) R(x + t, y + b, 1, 1, hi);
+          }
+          R(x + t, y + top - 1, 1, 9, dk);
+          R(x + t, y + top, 1, 6, ice);
+          R(x + t, y + top - 1, 1, 4 + round(2 * Math.cos(t * 0.29)), snow);
+          if (u < 44) {
+            let a = round(u * 0.91) - 99;
+            R(x + t, y + a, 1, Math.max(0, -49 - a), bark);
+            R(x + t, y + a + 5, 1, Math.max(0, -56 - a), u % 8 === 0 ? wood : peach);
+            R(x + t, y + a - 1, 1, 8, lo);
+            R(x + t, y + a - 4, 1, 5, snow);
+          }
+        }
+        B(x + 31, y - 116, 14, 29, wood, bark);
+        R(x + 32, y - 115, 4, 27, peach);
+        for (let j = 0; j < 5; j++) R(x + 31, y - 113 + j * 6, 14, 1, bark);
+        B(x + 28, y - 120, 20, 7, trim, bark);
+        O(x + 38, y - 121, 13, 4, ice);
+        O(x + 36, y - 123, 11, 3, snow);
+        for (let d of [-1, 1]) {
+          let a = x + d * 48;
+          B(a - 3, y - 51, 6, 51, bark, dk, 1);
+          R(a - 2, y - 49, 2, 46, peach);
+          B(a - 5, y - 9, 10, 8, lo, bark, 1);
+          R(a - 5, y - 9, 10, 2, gold);
+          let u = x + d * 32;
+          B(u - 10, y - 43, 20, 25, "#ff963b", bark, 3);
+          for (let j = 0; j < 2; j++)
+            for (let k = 0; k < 2; k++) {
+              R(u - 9 + j * 10, y - 42 + k * 12, 8, 10, "#ffdd68");
+              R(u - 8 + j * 10, y - 41 + k * 12, 5, 7, "#fff9ba");
+            }
+          R(u - 1, y - 44, 2, 28, wood);
+          R(u - 10, y - 32, 20, 2, wood);
+          B(u - 12, y - 17, 24, 4, wood, bark, 1);
+          O(u, y - 18, 13, 2, snow);
+          for (let i = -9; i <= 9; i += 3) {
+            O(u + i, y - 18, 3, 2, pine);
+            if (i % 2) R(u + i, y - 19, 2, 2, pink);
+          }
+        }
+        for (let j = -57; j <= 57; j++) {
+          let v = y - 55 - round(5 * Math.cos(j / 9));
+          R(x + j, v, 1, 6, pine);
+          if (j % 3 === 0) {
+            O(x + j, v + 1, 2, 2, teal);
+            R(x + j - 1, v - 2, 2, 1, light);
+          }
+          if (j % 9 === 0) {
+            O(x + j, v + 6, 2, 2, j % 2 ? gold : pink);
+            R(x + j - 1, v + 5, 1, 2, snow);
+          }
+        }
+        O(x, y - 72, 16, 16, bark);
+        O(x, y - 72, 14, 14, lo);
+        O(x, y - 72, 11, 11, gold);
+        O(x, y - 72, 8, 8, "#fff4a0");
+        R(x - 1, y - 83, 3, 22, wood);
+        R(x - 11, y - 73, 23, 3, wood);
+        B(x - 12, y - 37, 24, 37, lo, bark, 3);
+        O(x, y - 37, 13, 10, bark);
+        O(x, y - 36, 11, 9, trim);
+        for (let i = -10; i <= 10; i += 4) R(x + i, y - 36, 2, 34, trim);
+        O(x, y - 33, 7, 7, pine);
+        O(x, y - 33, 4, 4, lo);
+        for (let j = 0; j < 8; j++)
+          R(
+            x + round(6 * Math.cos(0.785 * j)),
+            y - 34 + round(6 * Math.sin(0.785 * j)),
+            2,
+            2,
+            j % 2 ? gold : teal,
+          );
+        O(x + 7, y - 16, 2, 2, gold);
+        R(x + 6, y - 17, 2, 1, snow);
+        for (let j = 0; j < 2; j++) {
+          R(x - 16 - j * 3, y + j * 5, 32 + j * 6, 2, "#ffcd92");
+          O(x - 13 - j * 3, y + j * 5, 5, 2, snow);
+        }
+      }
+      function parcel(x, y, w, c) {
+        B(x, y - w, w, w, c, bark, 1);
+        R(x + 1, y - w, w - 2, 2, "#ffffff80");
+        R(x + round(w / 2) - 1, y - w, 3, w, gold);
+        R(x, y - 4, w, 2, gold);
+        for (let d of [-1, 1]) O(x + round(w / 2) + d * 3, y - w - 2, 3, 2, gold);
+      }
+      function grove(x, y) {
+        for (let d of [-1, 1])
+          for (let j = 0; j < 3; j++) {
+            let u = x + d * (4 + j * 5);
+            L(u, y, u + d * (3 - j), y - 10 - j * 2, 2, bark);
+            O(u + d * (3 - j), y - 12 - j * 2, 2, 3, berry);
+            R(u + d * (3 - j) - 1, y - 15 - j * 2, 2, 2, snow);
+          }
+        O(x, y, 19, 5, shade);
+        O(x, y - 2, 17, 5, ice);
+        O(x - 2, y - 4, 13, 3, snow);
+      }
+      function drawCabin(x, y, c = berry, lens = false) {
         B(x - 56, y - 61, 112, 61, bark);
         for (let i = 0; i < 7; i++) {
           R(x - 56, y - 57 + 8 * i, 112, 6, "#d97a58");
@@ -1309,6 +1881,7 @@
         R(x - 1, y - 64, 2, 15, bark);
         R(x - 8, y - 57, 16, 2, bark);
         for (let i = -46; i < 48; i += 10) O(x + i, y - 50, 2, 2, [gold, teal, pink][rn(3)]);
+        chalet(x, y, c, lens);
       }
       function drawString(x, y, w) {
         for (let i = 0; i <= w; i++) {
@@ -1378,6 +1951,20 @@
           fence(x - 185, y + 8, 4);
           lamp(x - 62, y + 27);
           tree(x + 133, y - 37, 115, true);
+          layer(
+            "gifts",
+            x + 98,
+            y - 65,
+            68,
+            40,
+            [x + 105, y - 46, x + 157, y - 32],
+            () => {
+              parcel(x + 126, y - 40, 20, berry);
+              parcel(x + 104, y - 32, 17, teal);
+              parcel(x + 138, y - 31, 13, pink);
+            },
+            y - 32,
+          );
           man(x + 90, y + 18);
           layer(
             "mail",
@@ -1402,6 +1989,23 @@
           string(x - 71, y - 122, 187);
           fence(x + 122, y + 4, 5);
           bench(x - 140, y + 111);
+          for (let [u, v] of [
+            [-177, -34],
+            [173, 0],
+            [-98, 3],
+            [-192, 110],
+            [212, 98],
+          ])
+            layer(
+              "berries",
+              x + u - 24,
+              y + v - 22,
+              48,
+              30,
+              [x + u - 14, y + v - 3, x + u + 14, y + v + 1],
+              () => grove(x + u, y + v),
+              y + v,
+            );
           cabin(x + 210, y + 191, teal);
         }
         if (i === 1) {
@@ -1483,6 +2087,7 @@
               drawBench(x, y - 32);
               B(x - 59, y - 113, 124, 9, berry);
               R(x - 61, y - 116, 128, 7, snow);
+              arbor(x, y, i === 23);
               drawString(x - 52, y - 105, 108);
             },
             y - 17,
@@ -1517,9 +2122,18 @@
               R(x - 110, y - 168, 220, 8, snow);
               B(x - 109, y - 39, 218, 12, peach);
               drawString(x - 93, y - 146, 186);
+              theatre(x, y);
               O(x, y - 161, 23, 23, dk);
               O(x, y - 161, 20, 20, snow);
-              L(x, y - 161, x - 7, y - 174, 4, dk);
+              for (let j = 0; j < 12; j++)
+                O(
+                  x + round(16 * Math.cos((j * Math.PI) / 6)),
+                  y - 161 + round(16 * Math.sin((j * Math.PI) / 6)),
+                  1,
+                  1,
+                  wood,
+                );
+              L(x, y - 161, x - 7, y - 174, 3, dk);
               L(x, y - 161, x, y - 172, 4, dk);
             },
             y - 26,
@@ -1543,6 +2157,18 @@
               for (let k = 0; k < 16; k++)
                 for (let m = 0; m < 3; m++)
                   R(x - 77 + k * 10, y - 117 + m * 10, 10, 10, (m + k) % 2 ? dk : snow);
+              for (let s of [-1, 1]) {
+                let a = x + s * 70;
+                for (let j = 0; j < 4; j++)
+                  for (let v = 0; v < 2; v++)
+                    R(a + 3 + j * 6, y - 151 + v * 6, 6, 6, (v + j) % 2 ? dk : snow);
+                B(a - 5, y - 64, 20, 16, "#b33559");
+                R(a - 4, y - 62, 18, 3, pink);
+                for (let j = 0; j < 3; j++) {
+                  O(a + 5, y - 78 + j * 7, 3, 3, dk);
+                  O(a + 5, y - 78 + j * 7, 2, 2, [pink, gold, teal][j]);
+                }
+              }
               B(x - 73, y - 57, 156, 10, berry);
               for (let j = 0; j < 9; j++) R(x - 70 + j * 17, y - 57, 9, 10, snow);
             },
@@ -1559,12 +2185,7 @@
             80,
             [x - 2, y - 55, x + 52, y - 30],
             () => {
-              B(x, y - 72, 48, 33, wood);
-              B(x + 4, y - 70, 40, 12, gold);
-              for (let j = 0; j < 6; j++) R(x + 5 + j * 7, y - 69, 2, 10, bark);
-              B(x + 48, y - 60, 13, 4, gold);
-              for (let j of [7, 40]) O(x + j, y - 37, 6, 6, dk);
-              star(x + 19, y - 89, 6);
+              musicBox(x, y);
             },
             y - 32,
           );
@@ -1794,8 +2415,11 @@
       let named = sites.filter((a) => a.n);
       function resize() {
         let scale = Math.max(innerWidth / 640, innerHeight / 385, Math.min(2, innerWidth / 190));
-        w = cv.width = Math.ceil(innerWidth / scale);
-        h = cv.height = Math.ceil(innerHeight / scale);
+        w = Math.ceil(innerWidth / scale);
+        h = Math.ceil(innerHeight / scale);
+        cv.width = w * 2;
+        cv.height = h * 2;
+        ctx.setTransform(2, 0, 0, 2, 0, 0);
         ctx.imageSmoothingEnabled = false;
       }
       resize();
@@ -1937,98 +2561,91 @@
         }
       }
 
-      // Key poses of the demonstrator's purple Dino, on the same 80 × 96 grid.
-      const poses = {};
-      function pose(dir, phase) {
-        const id = dir + "-" + phase;
-        if (poses[id]) return poses[id];
-        let old = g,
-          s = document.createElement("canvas");
-        s.width = 80;
-        s.height = 96;
-        g = s.getContext("2d");
-        let c = "#9c40d6",
-          edge = "#301038",
-          deep = "#7723ae",
-          hi = "#c369ed",
-          tomato = "#ff7562",
-          love = "#b33a49",
-          foot = round(phase * 3);
-        function oval(x, y, a, b, color) {
-          O(x, y, a + 2, b + 2, edge);
-          O(x, y, a, b, color);
-        }
-        function dot(x, y, r, c) {
-          O(x, y, r, r, c);
-        }
-        function cap(x) {
-          oval(x, 20, 16, 9, tomato);
-          O(x - 5, 19, 10, 6, "#ff8e67");
-          for (let d of [-1, 1]) L(x + 4 * d, 14, x + 9 * d, 24, 1, love);
-          oval(x, 10, 3, 3, gold);
-          B(x - 19, 23, 39, 5, "#ff8666", edge, 2);
-          R(x - 17, 24, 34, 2, "#ffac7b");
-          R(x - 17, 27, 34, 1, love);
-        }
-        if (dir === "side") {
-          oval(44 - foot, 80, 8, 4, deep);
-          oval(50, 60, 6, 5, deep);
-          for (let j = 0; j < 24; j++) {
-            let m = 70 - round(11 * (1 - j / 24) ** 2);
-            R(6 + j, m - 2, 2, round(j * 0.52) + 4, edge);
+      // Pose the original eight room layers on their native 80 by 96 pixel grid.
+      const poses = new Map();
+      function pose(dir, frame = 0, blink = false) {
+        const id = dir + frame + blink;
+        if (poses.has(id)) return poses.get(id);
+        const c = document.createElement("canvas");
+        c.width = 80;
+        c.height = 96;
+        const pen = c.getContext("2d");
+        pen.imageSmoothingEnabled = false;
+        const side = dir === "side",
+          back = dir === "up",
+          step = [0, 1, 2, 2, 0, -1, -2, -2][frame],
+          lift = [0, 1, 2, 1, 0, 1, 2, 1][frame];
+        const draw = (i, x = 0, y = 0) => pen.drawImage(parts[i], x, y);
+        if (!back) {
+          pen.save();
+          if (side) {
+            pen.translate(80, 0);
+            pen.scale(-1, 1);
           }
-          for (let j = 2; j < 24; j++) {
-            let m = 70 - round(11 * (1 - j / 24) ** 2);
-            R(6 + j, m, 2, round(j * 0.52), deep);
-          }
-          oval(35, 65, 16, 15, c);
-          O(43, 66, 8, 12, "#ffd49a");
-          R(42, 65, 9, 1, "#edab76");
-          R(42, 70, 8, 1, "#edab76");
-          oval(30 + foot, 80, 9, 4, c);
-          R(35 + foot, 81, 3, 3, snow);
-          R(31 + foot, 81, 2, 3, snow);
-          oval(24, 65, 5, 7 + round(foot / 2), c);
-          oval(27, 52, 8, 4, "#d74a4f");
-          oval(37, 54, 15, 4, tomato);
-          R(29, 52, 16, 2, "#ffac75");
-          oval(39, 37, 19, 15, c);
-          O(34, 36, 11, 9, hi);
-          O(37, 37, 13, 11, c);
-          oval(43, 35, 7, 8, snow);
-          O(45, 36, 4, 6, edge);
-          dot(45, 33, 2, snow);
-          oval(55, 45, 14, 7, c);
-          O(42, 46, 9, 5, c);
-          L(48, 44, 52, 47, 2, edge);
-          L(52, 47, 63, 46, 2, edge);
-          R(54, 47, 2, 2, snow);
-          O(39, 43, 4, 2, "#e77bad");
-          R(61, 40, 2, 2, deep);
-          R(65, 41, 2, 2, deep);
-          cap(35);
-        } else {
-          for (let d of [-1, 1]) {
-            oval(40 + d * 11, 79 + d * round(phase * 2), 7, 5, deep);
-            oval(40 + d * 18, 64 - d * foot, 5, 7, c);
-          }
-          oval(40, 64, 17, 15, c);
-          O(36, 62, 10, 9, hi);
-          O(38, 64, 12, 10, c);
-          let dx = round(phase * 4);
-          oval(40 + dx, 75, 7, 8, deep);
-          O(40 + dx, 73, 5, 6, c);
-          for (let j = 0; j < 3; j++) O(40 + round((dx * j) / 3), 62 + j * 6, 3, 2, deep);
-          oval(40, 54, 16, 4, tomato);
-          R(30, 52, 19, 2, "#ffac75");
-          oval(40, 36, 21, 15, c);
-          O(35, 36, 13, 10, hi);
-          O(38, 38, 14, 10, c);
-          O(41, 46, 9, 3, deep);
-          cap(40);
+          draw(0, side ? 1 : 0, round(step * 0.7));
+          pen.restore();
         }
-        g = old;
-        return (poses[id] = s);
+        pen.save();
+        pen.translate(0, -lift);
+        if (back) {
+          draw(1);
+          pen.globalCompositeOperation = "source-atop";
+          pen.fillStyle = "#7420a6";
+          pen.fillRect(28, 52, 24, 29);
+          pen.globalCompositeOperation = "source-over";
+        } else draw(1, side ? 1 : 0);
+        draw(2, side ? step : 0, step);
+
+        draw(3, side ? 2 : 0, 0);
+        const face = parts[blink ? 4 : 5];
+        if (back) {
+          pen.drawImage(face, 0, 0, 80, 26, 0, 0, 80, 26);
+          for (let j = 26; j < 53; j++) {
+            let half = [
+              22, 22, 22, 22, 21, 21, 21, 22, 22, 23, 23, 23, 23, 23, 23, 23, 22, 22, 21, 20, 19,
+              18, 17, 15, 13, 11, 8,
+            ][j - 26];
+            pen.fillStyle = "#300d3f";
+            pen.fillRect(40 - half, j, half * 2, 1);
+            if (j < 51) {
+              pen.fillStyle = "#7420a6";
+              pen.fillRect(42 - half, j, half * 2 - 4, 1);
+              pen.fillStyle = "#9d40d3";
+              pen.fillRect(44 - half, j, half * 2 - 6, 1);
+              if (j === 26) pen.fillStyle = "#300d3f";
+              if (j === 26) pen.fillRect(19, 26, 42, 1);
+            }
+          }
+        } else if (side) {
+          // The hat stays over the crown, the gaze leads and the snout follows.
+          for (let y = 0; y < 54; y++) {
+            const shift = y < 26 ? 0 : y < 37 ? 4 : 5;
+            if (y < 27) pen.drawImage(face, 0, y, 80, 1, 3, y, 80, 1);
+            else {
+              const m = y < 37 ? 40 : 42;
+              pen.drawImage(face, 0, y, 20, 1, 2, y, 21 + shift, 1);
+              pen.drawImage(face, 20, y, m - 20, 1, 23 + shift, y, m - 20, 1);
+              pen.drawImage(face, m, y, 80 - m, 1, m + 3 + shift, y, 80 - m - (y < 37 ? 4 : 2), 1);
+            }
+          }
+        } else pen.drawImage(face, 0, 0);
+        pen.restore();
+        for (let f = 0; f < 2; f++) {
+          let q = f ? 1 : -1,
+            px = side ? 1 + q * (step * 2 - 2) : 0;
+          let py = q * step > 0 ? -lift : 0;
+          pen.drawImage(parts[7], 40 * f, 70, 40, 26, 40 * f + px, 70 + py, 40, 26);
+        }
+        if (back) {
+          pen.save();
+          pen.translate(0, -lift);
+          draw(0, step, 0);
+          pen.fillStyle = "#7420a6";
+          pen.fillRect(38, 65, 7, 13);
+          pen.restore();
+        }
+        poses.set(id, c);
+        return c;
       }
       const tracks = [];
       function stamp(e, dx, dy) {
@@ -2170,7 +2787,7 @@
               let t = (clock * 0.9 + j) % 3;
               ctx.globalAlpha = (1 - t / 3) * 0.86;
               O(
-                x + 115 + round(Math.sin(t * 2) * 4 + t * 3),
+                x + 114 + round(Math.sin(t * 2) * 4 + t * 3),
                 y + 4 - round(t * 17),
                 round(3 + 2.7 * t),
                 round(3 + t),
@@ -2221,6 +2838,22 @@
 
       function showGate(o) {
         if (o.kind === "fountain") fountainStreams();
+        if (o.kind === "organ" && !reduced) {
+          let old = g;
+          g = ctx;
+          for (let j = 0; j < 3; j++) {
+            let t = (clock * 0.39 + j / 3) % 1;
+            let x = round(o.x - xoff + 26 + j * 9 + Math.sin(t * 6 + j) * 8),
+              y = round(o.y - yoff - 36 * t);
+            ctx.globalAlpha = Math.sin(Math.PI * t);
+            O(x, y, 3, 2, dk);
+            O(x, y, 2, 1, gold);
+            R(x + 2, y - 8, 1, 9, gold);
+            R(x + 3, y - 8, 3, 2, gold);
+          }
+          ctx.globalAlpha = 1;
+          g = old;
+        }
         if (!gag) return;
         let { a, start } = gag,
           i = sites.indexOf(a),
@@ -2260,7 +2893,7 @@
               ctx.save();
               ctx.translate(a + 11, v + 9);
               if (j === 1) ctx.scale(-1, 1);
-              ctx.drawImage(j ? pose("side", 0) : sprites[0], -9, -9, 18, 19);
+              ctx.drawImage(pose(j ? "side" : "front"), -9, -9, 18, 19);
               ctx.restore();
             }
           }
@@ -2350,9 +2983,9 @@
             glow(x + 14, y + 21, 44, 44, warm, 0.91 + 0.08 * Math.sin(t * 2 + xoff + x));
             glow(x + 14, y + 21, 21, 23, white);
           } else if (o.kind === "cabin") {
-            glow(x + 75, y + 115, 110, 52, warm, 0.91);
-            glow(x + 75, y + 67, 116, 75, "#ffa97d", 0.72);
-            for (let dx of [46, 76, 106]) glow(x + dx, y + 78, 29, 34, white);
+            glow(x + 75, y + 133, 110, 52, warm, 0.91);
+            glow(x + 75, y + 85, 116, 75, "#ffa97d", 0.72);
+            for (let dx of [46, 76, 106]) glow(x + dx, y + 96, 29, 34, white);
           } else if (o.kind === "string") {
             for (let j = 7; j < o.w - 4; j += 13)
               glow(
@@ -2369,6 +3002,10 @@
           } else if (o.kind === "fountain") {
             glow(x + 85, y + 27, 60, 60, warm);
             glow(x + 85, y + 94, 115, 49, "#88ffff", 0.98);
+          } else if (o.kind === "swings") {
+            glow(x + 68, y + 50, 96, 86, warm, 0.82);
+          } else if (o.kind === "gifts") {
+            glow(x + 28, y + 22, 56, 24, warm, 0.78);
           } else if (
             o.kind === "stage" ||
             o.kind === "arch" ||
@@ -2386,8 +3023,7 @@
         ]) {
           glow(px - xoff, py - yoff, 200, 118, "#74fff8", 0.76);
         }
-        for (let p of people)
-          glow(p.x - xoff, p.y - yoff - 22, 32, 54, white, p === P ? 0.86 : 0.6);
+        for (let p of people) glow(p.x - xoff, p.y - yoff - 22, 31, 50, white, p === P ? 1 : 0.62);
         ctx.save();
         ctx.globalCompositeOperation = "multiply";
         ctx.globalAlpha = dusk;
@@ -2410,7 +3046,7 @@
           let x = o.x - xoff,
             y = o.y - yoff;
           if (o.kind === "lamp") bloom(x + 14, y + 19, 25, "#ffb447");
-          if (o.kind === "cabin") for (let dx of [46, 106]) bloom(x + dx, y + 78, 26, "#ff974f");
+          if (o.kind === "cabin") for (let dx of [46, 106]) bloom(x + dx, y + 96, 26, "#ff974f");
           if (o.kind === "tree" && o.trim) {
             bloom(x + o.w / 2 - 1, y + 14, 16, gold);
             for (let d of o.bulbs) bloom(x + d.x, y + d.y, 8, d.c);
@@ -2509,17 +3145,26 @@
           ctx.save();
           ctx.translate(x, y - lift);
           if (e.last < 0) ctx.scale(-1, 1);
-          if (!e.i && e.moving && e.dir !== "front") {
-            ctx.drawImage(pose(e.dir, reduced ? 0 : round(step)), -24, -50, 48, 58);
+          if (!e.i) {
+            if (e.moving) e.facingUntil = clock + 0.96;
+            const dir = e.facingUntil > clock ? e.dir : "front",
+              phase = reduced || !e.moving ? 0 : Math.floor(e.dist / 4) % 8;
+            ctx.drawImage(
+              pose(dir, phase, !reduced && clock % 4.1 < 0.12),
+              -20,
+              -43 + (e.moving ? lift : 0),
+              40,
+              48,
+            );
           } else if (e.moving && !reduced) {
-            ctx.drawImage(sprites[e.i], 0, 0, 80, 71, -24, -50, 48, 43);
+            ctx.drawImage(sprites[e.i], 0, 0, 80, 72, -20, -43, 40, 36);
             for (let f = 0; f < 2; f++) {
               let dy = round(Math.max(0, (f ? -1 : 1) * step) * 2);
-              ctx.drawImage(sprites[e.i], f * 40, 71, 40, 25, f * 24 - 24, -7 - dy, 24, 15 + dy);
+              ctx.drawImage(sprites[e.i], f * 40, 72, 40, 24, f * 20 - 20, -7 - dy, 20, 12);
             }
-          } else ctx.drawImage(sprites[e.i], -24, -50, 48, 58);
+          } else ctx.drawImage(sprites[e.i], -20, -43, 40, 48);
           ctx.restore();
-          if (!e.i) marker = { x, v: Math.max(3, y - 61 - lift) };
+          if (!e.i) marker = { x, v: Math.max(3, y - 56 - lift) };
         }
         atmosphere(visible);
         dusk = reduced ? +night : clamp(dusk + (night ? 1 : -1) * dt * 1.35, 0, 1);
@@ -2629,58 +3274,147 @@
       let chosen = null,
         journey = [],
         pins = [];
+
+      // A dedicated winter atlas. Coordinates and trails share the navigation data.
       const skin = document.createElement("canvas");
-      skin.width = 960;
-      skin.height = 720;
-      const pen = skin.getContext("2d");
-      pen.scale(960 / W, 720 / H);
-      pen.imageSmoothingEnabled = true;
-      pen.drawImage(bg, 0, 0);
-      pen.fillStyle = "#f1faff4a";
-      pen.fillRect(0, 0, W, H);
-      for (let o of objects)
-        if (o.kind === "tree" && (o.x * 19 + o.y * 327) % 3 === 0) {
-          pen.drawImage(o.canvas, o.x, o.y);
+      skin.width = 768;
+      skin.height = 576;
+      function engrave() {
+        const old = g,
+          rs = seed;
+        g = skin.getContext("2d");
+        seed = 4827;
+        const lilac = "#9ca8e8",
+          deep = "#233160",
+          pineShade = "#205073";
+        R(0, 0, 768, 576, "#879ddf");
+        for (let i = 0; i < 1400; i++) {
+          let x = rn(768),
+            y = rn(576);
+          O(x, y, rn(21) + 3, rn(6) + 2, ["#8ba4e4", "#95ace9", "#a3b8f0"][i % 3]);
         }
-      for (let o of objects)
-        if (o.kind === "shrub" || o.kind === "rock") {
-          pen.drawImage(o.canvas, o.x, o.y);
+        function peak(x, y, h) {
+          for (let j = 0; j < h; j++) {
+            let u = round(j * 0.95),
+              k = round(j * 0.3 + 3 * Math.sin(j * 0.16)),
+              shadow = j < h * 0.3;
+            R(x - u - 1, y + j, 2 * u + 3, 1, deep);
+            R(x - u + 1, y + j, 2 * u + 1, 1, shadow ? "#b4cbfe" : "#5368ab");
+            R(x - u + 1, y + j, u + k, 1, shadow ? "#effaff" : "#8aa1e1");
+            if (j < h * 0.69) R(x - u + 1, y + j, round(0.26 * u) + 1, 1, "#daebff");
+            if (j > h * 0.32) R(x + k - 4, y + j, 3, 1, "#435ca5");
+          }
         }
-      for (const [x, y] of [
-        [580, 1651],
-        [279, 1864],
-        [1567, 1449],
-        [2461, 1371],
-        [2731, 664],
-      ]) {
-        const old = g;
-        g = pen;
-        pen.save();
-        pen.translate(x, y);
-        pen.scale(1.75, 1.75);
-        duck(0, 0);
-        pen.restore();
+
+        R(0, 0, 768, 48, "#39386a");
+        for (let j = 0; j < 128; j++) R(rn(768), rn(46), 2, 1, "#ffefac");
+        O(573, 31, 19, 19, "#ffdc8e");
+        O(567, 25, 18, 18, "#39386a");
+        for (let i = 0; i < 13; i++) peak(i * 69 - 26, 1 + rn(32), 44 + rn(27));
+
+        for (let i = 0; i < 4; i++) peak(20 + i * 26, 90 + rn(22), rn(51) + 28);
+        for (let i = 0; i < 5; i++) peak(661 + i * 28, 64 + rn(38), rn(32) + 29);
+        for (let [a, color] of [
+          [3, "#647bc2"],
+          [2, "#c6d7ff"],
+          [-1, "#e0eaff"],
+        ])
+          for (let ps of roads)
+            for (let u of ps)
+              O(
+                round(u.x / 4),
+                round(u.y / 4),
+                (u.w < 40 ? 3 : 5) + a,
+                (u.w < 40 ? 3 : 5) + a,
+                color,
+              );
+        for (let j = 0; j < 768; j++) {
+          let k = 356 + round(3 * Math.sin(j / 33));
+          for (let [a, c] of [
+            [14, "#d7eaff"],
+            [11, "#4661ac"],
+            [9, "#2072ac"],
+            [6, "#2b94bc"],
+          ])
+            R(j, k - a, 1, 2 * a, c);
+          if (j % 4 === 0) R(j, k - 7 + rn(14), rn(9), 1, "#7dd8e7");
+        }
+        for (let [u, v, a, b] of [
+          [137, 410, 43, 21],
+          [63, 476, 23, 14],
+          [710, 160, 29, 16],
+        ]) {
+          O(u, v, a + 3, b + 3, "#e3edff");
+          O(u, v, a, b, "#315b9e");
+          O(u, v + 1, a - 1, b - 3, "#2b91bf");
+          O(u, v, a - 5, b - 7, "#45b3ce");
+        }
+        for (let x of [192, 384, 596]) {
+          B(x - 9, 335, 18, 41, "#af6472", deep);
+          for (let v = 336; v < 376; v += 4) R(x - 8, v, 16, 3, peach);
+          for (let d of [-1, 1]) R(x + d * 9, 336, 2, 40, "#ffe6b3");
+        }
+        function fir(x, y, s) {
+          O(x + 2, y, round(s * 0.45), 3, "#536bae");
+          R(x - 1, y - 6, 3, 6, deep);
+          for (let j = 0; j < 3; j++) {
+            let a = round(s * (0.43 - 0.07 * j)),
+              v = y - 3 - round(j * s * 0.23);
+            for (let k = 0; k < a; k++) {
+              let w = a - k;
+              R(x - w, v - k, 2 * w + 1, 2, deep);
+              R(x - w + 1, v - 1 - k, 2 * w - 1, 1, pineShade);
+              if (k > a * 0.24) R(x - w + 1, v - 2 - k, 2 * w - 1, 1, "#98cbe6");
+              if (k > a * 0.38) R(x - w + 1, v - 3 - k, w + 1, 1, "#eefaff");
+            }
+          }
+        }
+        for (let v = 65; v < 604; v += 13)
+          for (let u = 0; u < 790; u += 16) {
+            let x = u + rn(9),
+              y = v + rn(6),
+              b = x < 33 || x > 735 || y < 69 || y > 530;
+            if (
+              (b && rn(4) === 0) ||
+              Math.abs(y - 356) < 20 ||
+              !free(x * 4, y * 4) ||
+              (!b && rn(6) > 1) ||
+              [
+                [137, 410, 48],
+                [63, 476, 24],
+                [710, 160, 30],
+              ].some(([j, k, d]) => hyp(j - x, 1.8 * (k - y)) < d)
+            )
+              continue;
+            fir(x, y, (b ? 17 : 9) + rn(13));
+          }
+        for (let i = 0; i < 240; i++) {
+          let x = rn(768),
+            y = rn(576);
+          if (free(x * 4, y * 4)) {
+            R(x, y, 2, 1, "#eafcff");
+            if (i % 12 === 0) star(x, y, 3, "#ffe8a9");
+          }
+        }
+
+        for (let i = 0; i < 19; i++) {
+          let xx = rn(755),
+            yy = rn(10) + 350;
+          if ([192, 384, 596].some((u) => Math.abs(u - xx) < 24)) continue;
+          R(xx, yy, 9, 1, "#bffff1");
+        }
+        for (let [xx, yy] of [
+          [149, 69],
+          [545, 355],
+          [54, 354],
+          [660, 512],
+        ]) {
+          star(xx, yy, 4, gold);
+        }
+        seed = rs;
         g = old;
       }
-      for (let [x, y] of [
-        [207, 90],
-        [622, 158],
-        [2153, 345],
-        [3007, 1758],
-        [1571, 2201],
-        [435, 2213],
-        [2640, 2165],
-        [76, 1232],
-        [1648, 910],
-        [1220, 777],
-        [1898, 1239],
-      ]) {
-        const old = g;
-        g = pen;
-        star(x, y, 17, "#efbb60");
-        star(x, y, 11, snow);
-        g = old;
-      }
+      engrave();
       function pin() {
         const c = $("pin"),
           q = c.getContext("2d");
@@ -2704,7 +3438,7 @@
         q.beginPath();
         q.arc(30, 29, 23, 0, 7);
         q.clip();
-        q.drawImage(sprites[0], -6, 5, 72, 86);
+        q.drawImage(pose("front"), -6, 5, 72, 86);
         q.restore();
       }
       function landmark(a, i, btn) {
@@ -2762,6 +3496,7 @@
         mg.scale(u, u);
         const w = rect.width,
           h = rect.height;
+        mg.imageSmoothingEnabled = false;
         mg.drawImage(skin, 0, 0, w, h);
         let scx = w / W,
           scy = h / H;
@@ -2770,6 +3505,7 @@
         let mark = $("marker");
         mark.style.left = clamp(px, 23, w - 23) + "px";
         mark.style.top = clamp(py, mark.offsetHeight - 4, h - 2) + "px";
+        const boxes = [];
         for (let { a, btn, i } of pins) {
           btn.setAttribute("aria-pressed", chosen === a ? "true" : "false");
           let half = btn.offsetWidth * 0.5,
@@ -2778,29 +3514,63 @@
             ty = clamp(a.y * scy, hei * 0.58 + 4, h - 0.42 * hei - 7);
           let here = hyp(a.x - P.x, a.y - P.y) < 80;
           if (i > 8) {
-            let dx = { 21: -2, 22: 2, 23: 0, 24: 2, 25: 0, 26: 0 }[i],
-              dy = { 21: 4, 22: 0, 23: 5, 24: -2, 25: -5, 26: 0 }[i];
+            let dx = { 21: -2, 22: w < 400 ? 14 : 5, 23: 0, 24: w < 400 ? 7 : 2, 25: 0, 26: 0 }[i],
+              dy = { 21: 4, 22: w < 400 ? -5 : 0, 23: 5, 24: -2, 25: w < 400 ? -1 : -5, 26: 0 }[i];
             tx = clamp(tx + (w * dx) / 192, half + 5, w - half - 5);
             ty = clamp(ty + (h * dy) / 144, hei * 0.58 + 4, h - 0.42 * hei - 7);
           }
           btn.classList.toggle("here", here);
-          btn.style.left = tx + "px";
-          btn.style.top =
-            (here ? Math.min(h - 0.42 * hei - 3, py - hei * 0.42 + (w < 600 ? 19 : 31)) : ty) +
-            "px";
+          if (here) ty = Math.min(h - 0.42 * hei - 3, py - hei * 0.42 + (w < 600 ? 19 : 31));
+          boxes.push({
+            btn,
+            x: tx,
+            y: ty - hei * 0.08,
+            rx: half + 2,
+            ry: hei * 0.5 + 2,
+            mass: here ? 0.01 : i > 8 ? 1 : 0.62,
+          });
+        }
+        // Resolve button bounds in screen pixels when all hidden destinations have been unlocked.
+        for (let iter = 0; iter < 48; iter++) {
+          let moved = false;
+          for (let i = 0; i < boxes.length; i++)
+            for (let j = i + 1; j < boxes.length; j++) {
+              let a = boxes[i],
+                b = boxes[j],
+                dx = b.x - a.x,
+                dy = b.y - a.y;
+              let u = a.rx + b.rx - Math.abs(dx),
+                v = a.ry + b.ry - Math.abs(dy);
+              if (u <= 0 || v <= 0) continue;
+              moved = true;
+              let axis = u < v ? "x" : "y",
+                r = (u < v ? u : v) + 0.5,
+                k = (b[axis] < a[axis] ? -r : r) / (a.mass + b.mass);
+              a[axis] -= k * a.mass;
+              b[axis] += k * b.mass;
+              for (let box of [a, b]) {
+                box.x = clamp(box.x, box.rx + 1, w - box.rx - 1);
+                box.y = clamp(box.y, box.ry + 1, h - box.ry - 1);
+              }
+            }
+          if (!moved) break;
+        }
+        for (let box of boxes) {
+          box.btn.style.left = box.x + "px";
+          box.btn.style.top = box.y + (box.ry - 2) * 0.08 + "px";
         }
         if (journey.length) {
           let coords = [P, ...journey];
           mg.lineCap = "round";
           mg.lineJoin = "round";
           for (let [color, sz] of [
-            ["#fffaf1", 8],
-            ["#6c3097", 4],
+            ["#503571", 9],
+            ["#ffdb60", 4],
           ]) {
             mg.beginPath();
             mg.strokeStyle = color;
-            mg.lineWidth = w < 600 ? sz * 0.68 : sz;
-            mg.setLineDash(sz === 4 ? [2, w < 600 ? 5 : 8] : []);
+            mg.lineWidth = w < 600 ? sz * 0.7 : sz;
+            mg.setLineDash(sz === 4 ? [3, w < 600 ? 5 : 8] : []);
             for (let pt of coords) mg.lineTo(pt.x * scx, pt.y * scy);
             mg.stroke();
           }
@@ -2985,7 +3755,7 @@
         }
       };
       window.onkeyup = (e) => keys.delete(key(e));
-      Promise.all(sprites.map((img) => img.decode())).then(() => {
+      Promise.all([...sprites, ...parts].map((img) => img.decode())).then(() => {
         requestAnimationFrame(render);
       });
     </script>

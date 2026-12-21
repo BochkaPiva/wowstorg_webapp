@@ -3,7 +3,7 @@
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
-  /><title>Дино-парк · Прогулка по карте</title
+  /><title>Дино-парк IV · Прогулка по карте</title
   ><style>
     @font-face {
       font-family: Onest;
@@ -800,6 +800,237 @@
         padding-inline: 12px;
       }
     }
+    #post,
+    #keys {
+      background: #272441;
+      color: #ffefbd;
+      box-shadow:
+        0 0 0 2px #ffc772,
+        0 0 0 6px #241a35,
+        0 12px #17132c,
+        0 16px 60px #140b2d55;
+      border: 0;
+      padding: clamp(10px, 2vw, 21px);
+    }
+    #post {
+      width: min(565px, 90vw, calc(120dvh - 240px));
+      max-width: none;
+      min-width: min(86vw, 350px);
+      max-height: 92dvh;
+    }
+    #post::backdrop {
+      background: #100d28bb;
+      backdrop-filter: blur(5px);
+    }
+    .postHead,
+    .postPager,
+    #postBase,
+    #musicTop,
+    #notes {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .postHead h2 {
+      margin: 0;
+      font-size: clamp(19px, 4vw, 25px);
+      letter-spacing: -0.035em;
+    }
+    #post button,
+    #keys button,
+    #leave {
+      border: 0;
+      box-shadow: none;
+      background: none;
+      color: inherit;
+      padding: 8px;
+      min-height: 40px;
+      min-width: 40px;
+      font:
+        650 15px Onest,
+        sans-serif;
+    }
+    #post .postHead button,
+    #keys #endSong {
+      font: 400 26px/1 Onest;
+      padding: 2px;
+    }
+    #post button:hover,
+    #keys button:hover {
+      background: #45375a;
+    }
+    #post button:disabled,
+    #keys button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    #cardStock {
+      margin: 12px 0 5px;
+      transform: rotate(-1deg);
+      box-shadow:
+        0 4px #bc806b,
+        0 9px #17132a;
+    }
+    #print {
+      width: 100%;
+      display: block;
+    }
+    .postPager {
+      margin: 10px 0 2px;
+      font-size: 14px;
+      color: #e1d6f3;
+    }
+    #post .postPager button {
+      font-size: 22px;
+    }
+    #postTrips {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 13px;
+    }
+    #postTrips i {
+      width: 9px;
+      height: 9px;
+      background: #544974;
+    }
+    #postTrips .filled {
+      background: #8fdcd0;
+    }
+    #postTrips .current {
+      background: #ffcd66;
+      outline: 2px solid #fff2db;
+    }
+    #postBase {
+      padding-top: 12px;
+      border-top: 1px solid #51496c;
+    }
+    #post #suggest,
+    #keys #audio[aria-pressed="true"] {
+      background: #ffcf62;
+      color: #312045;
+      box-shadow: inset 0 -3px #d88647;
+      font-weight: 750;
+    }
+    #post #suggest {
+      padding: 10px 15px;
+    }
+    #keys {
+      position: fixed;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      left: 50%;
+      translate: -50% 0;
+      width: min(440px, 91vw);
+      padding: 7px 12px 14px;
+      touch-action: none;
+    }
+    #keys #notes button {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: end;
+      align-items: center;
+      background: #fff6dc;
+      color: #341d42;
+      box-shadow:
+        inset 0 -5px #cea28b,
+        0 3px #18142b;
+      min-height: clamp(62px, 11dvh, 93px);
+      padding-bottom: 12px;
+      font-size: 15px;
+      position: relative;
+    }
+    #keys #notes button:before {
+      content: "";
+      position: absolute;
+      top: 4px;
+      width: 76%;
+      height: 7px;
+      background: var(--tone);
+    }
+    #keys #notes button.pressed {
+      background: var(--tone);
+      box-shadow: inset 0 -3px #2516383d;
+      transform: translateY(3px);
+    }
+    #musicTop {
+      margin-bottom: 8px;
+    }
+    #keys #musicTop button {
+      font-size: 14px;
+      padding: 6px;
+    }
+    #keys #musicTop #endSong {
+      font-size: 23px;
+    }
+    #souvenir,
+    #leave {
+      position: fixed;
+      bottom: max(95px, calc(env(safe-area-inset-bottom) + 72px));
+      left: 50%;
+      translate: -50% 0;
+      white-space: nowrap;
+      padding: 9px 15px;
+      background: #292041;
+      color: #ffedbe;
+      box-shadow: 0 3px #18122f;
+      border: 2px solid #ebbd70;
+      font-size: 14px;
+    }
+    #leave {
+      left: calc(50% + 70px);
+      translate: 0;
+      bottom: max(30px, env(safe-area-inset-bottom));
+    }
+    #action.push {
+      margin-left: -40px;
+    }
+    @media (max-width: 400px) {
+      #post #postBase button {
+        font-size: 13px;
+        padding: 8px;
+      }
+    }
+
+    #post .postPager {
+      font-size: 13px;
+    }
+    #post #cardStock {
+      max-width: 100%;
+      width: fit-content;
+      margin-inline: auto;
+    }
+    #post #print {
+      width: auto;
+      max-height: calc(91dvh - 226px);
+      max-width: 100%;
+    }
+    #souvenir {
+      font-size: clamp(12px, 3.7vw, 15px);
+      max-width: 94vw;
+      white-space: normal;
+    }
+    #action {
+      max-width: 92vw;
+    }
+    @media (max-height: 490px) {
+      #post #print {
+        max-height: none;
+        max-width: 100%;
+        width: 285px;
+      }
+      #post {
+        overflow-y: auto;
+      }
+      #keys {
+        bottom: 12px;
+      }
+      #notes button {
+        min-height: 48px;
+      }
+    }
   </style>
   <body>
     <canvas id="walk"></canvas>
@@ -835,6 +1066,32 @@
       <div>Нажми на тропинку, чтобы пойти<span class="desktop"> · Стрелки или WASD</span></div>
     </footer>
     <button type="button" id="toast" hidden></button><button id="action" hidden></button>
+    <dialog id="post" aria-labelledby="postTitle">
+      <div class="postHead">
+        <h2 id="postTitle">Открытки из парка</h2>
+        <button id="postClose" aria-label="Закрыть открытки">×</button>
+      </div>
+      <div id="cardStock"><canvas id="print" width="864" height="600"></canvas></div>
+      <div class="postPager">
+        <button id="prev" aria-label="Предыдущая открытка">←</button>
+        <div id="postNumber" aria-live="polite"></div>
+        <button id="next" aria-label="Следующая открытка">→</button>
+      </div>
+      <div id="postTrips"></div>
+      <div id="postBase">
+        <button id="saveCard">Сохранить PNG</button><button id="suggest"></button>
+      </div>
+    </dialog>
+    <div id="keys" hidden>
+      <div id="musicTop">
+        <button id="audio" aria-pressed="false">Включить звук</button
+        ><button id="replay" disabled>Повторить</button
+        ><button id="endSong" aria-label="Закончить играть">×</button>
+      </div>
+      <div id="notes"></div>
+    </div>
+    <button hidden id="souvenir" aria-live="polite"></button>
+    <button hidden id="leave">Сойти</button>
     <dialog id="atlas" aria-labelledby="park-title">
       <div class="top">
         <svg
@@ -1252,6 +1509,50 @@
       }
       inlay();
 
+      function bridgeLights(x, y) {
+        for (let d of [-1, 1]) {
+          let a = x + 50 * d;
+          for (let j = -80; j <= 80; j += 10) {
+            R(x + 32 * d, j + y, 2, 2, bark);
+            R(x + 32 * d, j + y, 1, 1, "#ffd989");
+            R(x + 38 * d, j + y - 3, 2, 6, "#b34b4d");
+          }
+          for (let j = -70; j < 62; j += 40) {
+            for (let k = 0; k < 36; k++) {
+              let u = a + d * round(7 * Math.sin((Math.PI * k) / 36));
+              R(u - 2, y + j + k, 5, 1, pine);
+              if (k % 4 === 0) {
+                O(u, y + j + k, 4, 2, teal);
+                R(u - 2, y + j + k - 2, 3, 2, snow);
+              }
+              if (k % 12 === 6) {
+                O(u, y + j + k, 3, 3, bark);
+                O(u, y + j + k, 2, 2, k === 18 ? gold : pink);
+                R(u, y + j + k - 1, 1, 1, snow);
+              }
+            }
+          }
+          for (let j of [-42, -2, 38, 78]) {
+            B(a - 5, y + j - 12, 10, 13, wood, bark, 1);
+            B(a - 4, y + j - 13, 8, 10, gold, bark, 1);
+            R(a - 2, y + j - 12, 4, 7, "#fff6a5");
+            B(a - 6, y + j - 16, 12, 3, pine, dk, 1);
+            O(a, y + j - 17, 6, 2, snow);
+          }
+        }
+      }
+      function reeds(x, y) {
+        for (let j = 0; j < 8; j++) {
+          let u = x + j * 4,
+            h = 8 + ((j * 7) % 16);
+          L(u, y, u - 3, y - h, 1, pine);
+          B(u - 4, y - h - 2, 2, 5, peach, bark, 1);
+          R(u - 5, y - h - 3, 4, 2, snow);
+          O(u, y, 6, 3, ice);
+          O(u - 1, y - 1, 4, 2, snow);
+        }
+      }
+
       function bridge(x) {
         let y = 1424;
         R(x - 54, y - 85, 108, 170, dk);
@@ -1270,10 +1571,24 @@
           }
         }
       }
-      for (let x of [48, 96, 149]) bridge(x * 16);
+      for (let x of [48, 96, 149]) {
+        bridge(x * 16);
+        bridgeLights(x * 16, 1424);
+      }
       water(548, 1640, 173, 85);
       water(251, 1902, 93, 56);
       water(2840, 640, 114, 61);
+      for (let pt of [
+        [392, 1683],
+        [617, 1720],
+        [660, 1701],
+        [504, 1720],
+        [155, 1909],
+        [242, 1955],
+        [2830, 699],
+        [2900, 686],
+      ])
+        reeds(...pt);
 
       // Centres of the feet lie on a four-pixel navigation mesh. A solid is expanded
       // by the footprint before we build the shared walkability mask.
@@ -1298,12 +1613,19 @@
             let ix = Math.max(0, Math.ceil((l - 14) / D));
             ix <= Math.min(N - 1, (r + 14) / D);
             ix++
-          )
-            if (
-              !ellipse ||
-              ((ix * D - (l + r) * 0.5) / halfX) ** 2 + ((iy * D - (b + t) * 0.5) / halfY) ** 2 <= 1
-            )
-              open[iy * N + ix] = 0;
+          ) {
+            // Clamp the oval's centre to the moving foot rectangle. This catches grazing
+            // diagonal steps that expanding both radii alone would allow.
+            const dx = Math.abs(ix * D - (l + r) * 0.5),
+              dy = Math.abs(iy * D - (b + t) * 0.5);
+            const inside =
+              kind === "fountain"
+                ? (Math.max(0, dx - 14) / (halfX - 14)) ** 2 +
+                    (Math.max(0, dy - 8) / (halfY - 8)) ** 2 <=
+                  1
+                : (dx / halfX) ** 2 + (dy / halfY) ** 2 <= 1;
+            if (!ellipse || inside) open[iy * N + ix] = 0;
+          }
       }
       for (let i = 0; i < total; i++) {
         let X = (i % N) * D,
@@ -1698,11 +2020,6 @@
           for (let j = 0; j < 4; j++) B(x - 40 + j * 25, y - 63, 4, 21, peach, bark, 1);
           R(x - 39, y - 65, 79, 3, gold);
         }
-        for (let d of [-1, 1]) {
-          let u = x + d * 28;
-          R(u, y - 52, 2, 27, bark);
-          O(u, y - 55, 4, 4, gold);
-        }
       }
 
       function chalet(x, y, c, lens) {
@@ -2047,7 +2364,7 @@
               star(x, y - 78, 19);
               O(x, y - 78, 4, 4, snow);
             },
-            y + 35,
+            y - 6.5,
           );
           for (let d of [-1, 1]) {
             lamp(x + 91 * d, y);
@@ -2082,9 +2399,7 @@
             () => {
               for (let j of [-47, 47]) {
                 B(x + j, y - 110, 7, 90, wood);
-                R(x + j * 0.6, y - 108, 3, 65, bark);
               }
-              drawBench(x, y - 32);
               B(x - 59, y - 113, 124, 9, berry);
               R(x - 61, y - 116, 128, 7, snow);
               arbor(x, y, i === 23);
@@ -2425,6 +2740,7 @@
       resize();
       window.addEventListener("resize", resize);
       function setRoute(x, y, name) {
+        endPlay();
         P.tries = 0;
         P.route = path(P, x, y);
         target = P.route.at(-1);
@@ -2596,7 +2912,7 @@
         } else draw(1, side ? 1 : 0);
         draw(2, side ? step : 0, step);
 
-        draw(3, side ? 2 : 0, 0);
+        draw(3, side ? 1 : 0, 0);
         const face = parts[blink ? 4 : 5];
         if (back) {
           pen.drawImage(face, 0, 0, 80, 26, 0, 0, 80, 26);
@@ -2616,19 +2932,10 @@
               if (j === 26) pen.fillRect(19, 26, 42, 1);
             }
           }
-        } else if (side) {
-          // The hat stays over the crown, the gaze leads and the snout follows.
-          for (let y = 0; y < 54; y++) {
-            const shift = y < 26 ? 0 : y < 37 ? 4 : 5;
-            if (y < 27) pen.drawImage(face, 0, y, 80, 1, 3, y, 80, 1);
-            else {
-              const m = y < 37 ? 40 : 42;
-              pen.drawImage(face, 0, y, 20, 1, 2, y, 21 + shift, 1);
-              pen.drawImage(face, 20, y, m - 20, 1, 23 + shift, y, m - 20, 1);
-              pen.drawImage(face, m, y, 80 - m, 1, m + 3 + shift, y, 80 - m - (y < 37 ? 4 : 2), 1);
-            }
-          }
-        } else pen.drawImage(face, 0, 0);
+        } else {
+          // The head, knitted hat and face always share one native-size layer.
+          pen.drawImage(face, side ? 3 : 0, 0);
+        }
         pen.restore();
         for (let f = 0; f < 2; f++) {
           let q = f ? 1 : -1,
@@ -2812,7 +3119,573 @@
         message = 0;
         $("hint").hidden = true;
       }
-      $("action").onclick = () => playGate(nearGate);
+
+      const actions = {
+        0: "Открыть почту",
+        1: "Спустить кораблик",
+        2: "Зажечь созвездие",
+        3: "Позвать утёнка",
+        4: "Сесть на качели",
+        5: "Вытянуть снимки",
+        6: "Включить софит",
+        7: "Дать старт",
+        8: "Сыграть мелодию",
+        21: "Собрать утят",
+        22: "Постучать в окно",
+        23: "Отдохнуть в беседке",
+        24: "Зажечь фонарики",
+        25: "Поймать звезду",
+        26: "Встряхнуть ёлку",
+      };
+      let nearby = -1,
+        act = null,
+        ride = null;
+      const colors = ["#ff9d90", "#ffdb6a", "#88ead6", "#77c7ff", "#daabff"];
+      function actionAt(i) {
+        if (!actions[i] || debug || target) return;
+        $("hint").hidden = true;
+        message = 0;
+        if (i === 0) {
+          openPost();
+          return;
+        }
+        notice = 0;
+        if (i === 8) {
+          $("keys").hidden = false;
+          return;
+        }
+        if ([4, 23].includes(i)) {
+          if (ride) {
+            push();
+            return;
+          }
+          ride = { i, angle: 0, speed: i === 4 ? 0.93 : 0.32, born: clock, shed: -10, strokes: 0 };
+          keys.clear();
+        }
+        if (i === 3) {
+          splashDuck = pondBirds[0];
+          splashAt = clock;
+        }
+        if ([5, 6, 7].includes(i)) playGate(sites[i]);
+        beginMoment(i);
+      }
+      function beginMoment(i) {
+        act = { i, time: clock };
+        P.facingUntil = 0;
+        notice = 0;
+        queuePhoto(i, [5, 6, 7].includes(i) ? 2.1 : i === 3 ? 1.62 : i === 1 ? 1.32 : 1.45);
+      }
+      function push() {
+        if (clock - ride.born < 0.26) return;
+        ride.born = clock;
+        ride.speed = clamp(ride.speed + Math.sign(ride.speed || 1) * 0.91, -2.3, 2.3);
+        if (++ride.strokes % 3 === 0) ride.shed = clock;
+      }
+      function endPlay() {
+        ride = null;
+        act = null;
+        stopSong();
+        $("keys").hidden = true;
+        $("leave").hidden = true;
+      }
+      $("leave").onclick = endPlay;
+      $("action").onclick = () => actionAt(nearby);
+      $("endSong").onclick = endPlay;
+      function swingUpdate(dt) {
+        if (!ride) return;
+        ride.speed -= (7.3 * Math.sin(ride.angle) + 0.42 * ride.speed) * dt;
+        ride.angle = clamp(ride.angle + dt * ride.speed, -0.85, 0.85);
+      }
+      function swingArt(o) {
+        const i = o.x < 2600 ? 4 : 23;
+        const seated = ride && ride.i === i,
+          ang = seated && !reduced ? ride.angle : 0;
+        let x = o.x + 65 - xoff,
+          y = o.y + 122 - yoff;
+        let sx = x + round(48 * Math.sin(ang)),
+          sy = y - 102 + round(71 * Math.cos(ang));
+        const old = g;
+        g = ctx;
+        for (let q of [-1, 1]) {
+          let u = x + q * 29,
+            v = sx + q * 29;
+          L(u, y - 103, v, sy - 7, 3, bark);
+          L(u, y - 103, v, sy - 7, 1, gold);
+          for (let j = 0; j < 7; j++)
+            R(u + ((v - u) * j) / 7, y - 102 + ((sy - y + 95) * j) / 7, 2, 3, peach);
+        }
+        B(sx - 33, sy - 26, 66, 20, bark);
+        for (let j = 0; j < 3; j++) {
+          R(sx - 32, sy - 25 + j * 7, 64, 5, wood);
+          R(sx - 31, sy - 25 + j * 7, 62, 1, peach);
+        }
+        B(sx - 36, sy - 8, 72, 6, peach);
+        R(sx - 33, sy - 8, 66, 2, gold);
+        if (seated) {
+          let poseTime = clock - ride.born;
+          // Keep the torso on the seat. The boots dangle in front of the plank.
+          ctx.drawImage(
+            pose("front", 0, !reduced && poseTime % 3.8 > 3.6),
+            0,
+            0,
+            80,
+            78,
+            sx - 20,
+            sy - 48,
+            40,
+            40,
+          );
+          for (let f = 0; f < 2; f++) {
+            let q = f ? 1 : -1;
+            ctx.drawImage(
+              parts[7],
+              f * 40,
+              70,
+              40,
+              26,
+              sx - 20 + f * 20,
+              sy - 16 + round(ang * 2 * q),
+              20,
+              13,
+            );
+            O(sx + q * 6, sy - 8 + round(ang * 2 * q), 2, 1, "#ffb3ae");
+          }
+          let t = clock - ride.shed;
+          if (t < 1.6)
+            for (let j = 0; j < 40; j++) {
+              let h = reduced ? 0.45 : t - (j % 7) * 0.05;
+              if (h < 0 || h > 1) continue;
+              ctx.globalAlpha = 1 - h * h;
+              O(
+                x - 57 + j * 3 + round(Math.sin(j + h * 6) * 4),
+                y - 105 + round(h * h * 87),
+                2 + (j % 3),
+                2,
+                snow,
+              );
+            }
+          ctx.globalAlpha = 1;
+        }
+        g = old;
+      }
+      // Five pitched reeds, with a visible echo even when audio is off.
+      let sound = null,
+        audible = false,
+        song = [],
+        echo = [],
+        noteDots = [],
+        notesUntil = [0, 0, 0, 0, 0];
+      const pitches = [261.63, 293.66, 329.63, 392, 440];
+      function playTone(i, record = true) {
+        if (record) {
+          echo = [];
+          if (song.length && clock - song.at(-1).time > 4) song = [];
+          song.push({ i, time: clock });
+          if (song.length > 16) song.shift();
+          $("replay").disabled = false;
+        }
+        notesUntil[i] = clock + 0.23;
+        noteDots.push({ i, time: clock });
+        if (noteDots.length > 24) noteDots.shift();
+        if (!photos.has(8) && !pendingPhoto) queuePhoto(8, 0.42);
+        if (!audible || !sound) return;
+        let now = sound.currentTime;
+        for (let harmonic of [1, 2, 3]) {
+          let tone = sound.createOscillator(),
+            env = sound.createGain();
+          tone.frequency.value = pitches[i] * harmonic;
+          env.gain.setValueAtTime(0, now);
+          env.gain.linearRampToValueAtTime(0.075 / (harmonic * harmonic), now + 0.019);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
+          tone.connect(env);
+          env.connect(sound.destination);
+          tone.start();
+          tone.stop(now + 0.9);
+        }
+      }
+      function stopSong() {
+        echo = [];
+        noteDots = [];
+      }
+      $("audio").onclick = async () => {
+        try {
+          if (!sound) sound = new AudioContext();
+          if (!audible) await sound.resume();
+          else await sound.suspend();
+          audible = !audible;
+          $("audio").textContent = audible ? "Выключить звук" : "Включить звук";
+          $("audio").setAttribute("aria-pressed", String(audible));
+        } catch {
+          $("audio").textContent = "Звук недоступен";
+        }
+      };
+      for (let [i, n] of ["До", "Ре", "Ми", "Соль", "Ля"].entries()) {
+        let btn = document.createElement("button");
+        btn.style.setProperty("--tone", colors[i]);
+        btn.textContent = n;
+        btn.title = n + " · " + (i + 1);
+        btn.onpointerdown = (e) => {
+          if (e.button === 0) playTone(i);
+        };
+        btn.onclick = (e) => {
+          if (e.detail === 0) playTone(i);
+        };
+        $("notes").append(btn);
+      }
+      $("replay").onclick = () => {
+        let next = clock;
+        echo = song.map((a, j) => {
+          if (j) next += clamp(a.time - song[j - 1].time, 0.1, 1.25);
+          return { time: next, i: a.i };
+        });
+      };
+      function tickNotes() {
+        while (echo.length && echo[0].time <= clock) playTone(echo.shift().i, false);
+        if ($("keys").hidden) return;
+        for (let i = 0; i < 5; i++)
+          $("notes").children[i].classList.toggle("pressed", clock < notesUntil[i]);
+        noteDots = noteDots.filter((a) => clock - a.time < 1.6);
+      }
+      function musicArt(o) {
+        const old = g;
+        g = ctx;
+        let x = o.x + 5 - xoff,
+          y = o.y + 100 - yoff;
+        for (let n of noteDots) {
+          let t = clock - n.time,
+            x1 = x + 7 + n.i * 9 + round(6 * Math.sin(4 * t + n.i)),
+            y1 = y - 88 - round(t * 34);
+          if (reduced) {
+            x1 = x + 7 + n.i * 9;
+            y1 = y - 103;
+          }
+          ctx.globalAlpha = Math.min(1, 1.6 - t);
+          O(x1, y1, 4, 3, dk);
+          O(x1, y1, 3, 2, colors[n.i]);
+          R(x1 + 2, y1 - 11, 2, 10, colors[n.i]);
+          R(x1 + 4, y1 - 11, 4, 3, colors[n.i]);
+          if (t < 0.26) R(x + 5 + n.i * 8, y - 58, 7, 12, colors[n.i]);
+        }
+        ctx.globalAlpha = 1;
+        g = old;
+      }
+
+      function gleam(x, y, size, c) {
+        O(x, y, size + 2, size + 2, "#fff4af35");
+        star(x, y, size, c);
+      }
+      function wishes(x, y, t, stars) {
+        let prev = null;
+        for (let j = 0; j < stars.length; j++) {
+          let [a, b] = stars[j],
+            k = clamp((t - j * 0.15) * 4, 0, 1);
+          if (!k) break;
+          let v = x + a,
+            u = y + b;
+          if (prev) {
+            L(
+              prev[0],
+              prev[1],
+              prev[0] + (v - prev[0]) * k,
+              prev[1] + (u - prev[1]) * k,
+              1,
+              "#ffdf94",
+            );
+          }
+          if (k === 1) gleam(v, u, 3 + round(Math.sin(j + t * 4)), j % 2 ? gold : snow);
+          prev = [v, u];
+        }
+      }
+      function effects() {
+        if (!act) return;
+        let { i, time } = act,
+          s = sites[i],
+          x = s.x - xoff,
+          y = s.y - yoff,
+          t = clock - time;
+        if (t > 7 || hyp(s.x - P.x, s.y - P.y) > 180) {
+          act = null;
+          return;
+        }
+        if (reduced) t = 2;
+        const old = g;
+        g = ctx;
+        ctx.globalAlpha = clamp((7 - t) * 1.5, 0, 1);
+        if (i === 2) {
+          for (let k = 0; k < 3; k++) {
+            let r = (k * 8 + t * 15) % 24;
+            for (let j = 0; j < 42; j++)
+              R(
+                x + round(r * 2.6 * Math.cos(j * 0.15)),
+                y - 99 + round(r * 0.85 * Math.sin(j * 0.15)),
+                2,
+                1,
+                "#fff3ab",
+              );
+          }
+          wishes(x, y - 85, t, [
+            [-53, -11],
+            [-36, -24],
+            [-16, -13],
+            [0, -20],
+            [24, -11],
+            [42, -25],
+            [58, -20],
+          ]);
+        }
+        if (i === 1) {
+          // Folded sailboats drift downstream and pass under the deck.
+          for (let j = 0; j < 3; j++) {
+            let u = x + round(62 + t * 25 - j * 36),
+              v = y - 25 + round(21 * j + Math.sin(t * 4) * 2);
+            if (u < x + 70) continue;
+            for (let q = 0; q < 6; q++) R(u - 11 + q, v + q, 23 - 2 * q, 1, j % 2 ? pink : gold);
+            for (let q = 0; q < 15; q++)
+              R(u - 3, v - 15 + q, round(q * 0.8) + 1, 1, q < 4 ? pink : snow);
+            R(u - 4, v - 17, 1, 17, bark);
+            R(u - 18, v + 6, 27, 1, ice);
+            R(u - 21, v + 8, 9, 1, light);
+          }
+        }
+        if (i === 21)
+          for (let j = 0; j < 4; j++) {
+            let px = x - 37 - round(13 * Math.cos(j + t * 2)),
+              py = y - 58 + round(15 * Math.sin(t * 2 + j));
+            if (j < 2) {
+              px = x + 38 + round(6 * Math.sin(j + t));
+              py = y - 70 + j * 16;
+            }
+            duck(px, py);
+          }
+        if (i === 22) {
+          let u = x + 31,
+            v = y - 68;
+          B(u - 10, v - 12, 20, 23, "#ffe29b", bark);
+          ctx.drawImage(
+            sprites[1],
+            12,
+            12,
+            55,
+            41,
+            u - 9,
+            v - 8 + round(10 * (1 - clamp(t * 2, 0, 1))),
+            18,
+            14,
+          );
+          for (let j = 0; j < 3; j++) gleam(u + 12 + j * 7, v - 9 - j * 8, 2 + j, gold);
+        }
+        if (i === 24 || i === 26) {
+          for (let j = 0; j < 24; j++) {
+            let u = x - 77 + ((j * 43) % 154),
+              v = y - 106 + round(16 * Math.abs(Math.sin(j * 0.38)));
+            if (i === 24) {
+              let rise = t - j * 0.115;
+              if (rise < 0) continue;
+              u += round(9 * Math.sin(t + j));
+              v -= round(rise * 18);
+              B(u - 4, v - 4, 8, 9, colors[j % 5], bark, 1);
+              R(u - 3, v - 3, 6, 6, "#fff8bf");
+              R(u - 2, v + 5, 4, 2, wood);
+            } else {
+              let d = (t * 0.52 + j * 0.31) % 1;
+              O(u + round(Math.cos(d * 9 + j) * 7), v + round(d * 92), 2 + (j % 3), 2, snow);
+            }
+          }
+        }
+        if (i === 25) {
+          let u = x + round(Math.sin(t) * 24);
+          wishes(x, y - 111, t, [
+            [-64, -25],
+            [-28, -14],
+            [-3, -32],
+            [26, -16],
+            [55, -38],
+            [34, -54],
+            [12, -45],
+            [26, -16],
+          ]);
+          for (let j = 0; j < 10; j++) {
+            let k = clamp((t - j * 0.043) * 0.56, 0, 1);
+            let xx = u + round((1 - k) * 64),
+              yy = y - 146 + round(91 * k * k);
+            if (!j) gleam(xx, yy, 7, gold);
+            else if (k < 1) R(xx, yy, 3, 2, snow);
+          }
+        }
+        g = old;
+        ctx.globalAlpha = 1;
+      }
+      function companion() {
+        if (!act || act.i !== 3 || clock - act.time < 1.9) return;
+        let t = clock - act.time,
+          old = g;
+        g = ctx;
+        let b = sites[3],
+          k = clamp((t - 1.9) / 1.6, 0, 1);
+        let dx = b.x - 69 + (P.x - b.x + 40) * k,
+          dy = b.y - 104 + (P.y - b.y + 104) * k;
+        if (t < 6.9) {
+          let u = round(dx) - xoff,
+            v =
+              round(dy) -
+              yoff -
+              (reduced ? 0 : round(Math.abs(Math.sin(t * 5)) * 4 + Math.sin(k * Math.PI) * 27));
+          duck(u, v);
+          R(u + 11, v - 7, 7, 3, pine);
+        }
+        g = old;
+      }
+
+      const photos = new Map();
+      const guide = [0, 1, 2, 8, 4, 3, 5, 6, 7, 21, 22, 23, 24, 25, 26];
+      let pendingPhoto = null,
+        page = 0,
+        notice = 0;
+      function queuePhoto(i, wait) {
+        pendingPhoto = { i, at: clock + wait };
+      }
+      function exposure() {
+        if (!pendingPhoto || clock < pendingPhoto.at) return;
+        let { i } = pendingPhoto;
+        pendingPhoto = null;
+        const a = sites[i];
+        if (hyp(P.x - a.x, P.y - a.y) > 130) return;
+        const cut = document.createElement("canvas");
+        cut.width = 800;
+        let width = Math.min(w, (h * 16) / 9, 390),
+          height = Math.min(h, Math.max(220, (width * 9) / 16));
+        cut.height = round((800 * height) / width);
+        let left = clamp(a.x - xoff - width / 2, 0, w - width),
+          top = clamp(a.y - yoff - height * (i === 6 ? 0.87 : 0.76), 0, h - height);
+        const cam = cut.getContext("2d");
+        cam.imageSmoothingEnabled = false;
+        cam.drawImage(
+          cv,
+          round(left * 2),
+          round(top * 2),
+          round(width * 2),
+          round(height * 2),
+          0,
+          0,
+          800,
+          cut.height,
+        );
+        let fresh = !photos.has(i);
+        photos.set(i, { cut, night });
+        if (i && fresh) {
+          notice = clock + 3.6;
+          $("souvenir").textContent = "Открытка · " + a.n;
+          $("souvenir").onclick = () => openPost(i);
+        }
+      }
+      function printPost() {
+        let all = [...photos.keys()],
+          i = all[page],
+          photo = photos.get(i),
+          c = $("print"),
+          q = c.getContext("2d");
+        let extra = photo.cut.height - 450;
+        c.height = 600 + extra;
+        q.fillStyle = "#fff1d4";
+        q.fillRect(0, 0, c.width, c.height);
+        for (let j = 0; j < 28; j++) {
+          q.fillStyle = j % 2 ? "#3877a4" : "#cd4f52";
+          q.beginPath();
+          q.moveTo(j * 32, 0);
+          q.lineTo(j * 32 + 20, 0);
+          q.lineTo(j * 32 + 10, 10);
+          q.lineTo(j * 32 - 10, 10);
+          q.fill();
+        }
+        q.fillStyle = "#3d284f";
+        q.fillRect(29, 29, 806, 456 + extra);
+        q.drawImage(photo.cut, 32, 32);
+        q.save();
+        q.translate(0, extra);
+        q.font = "810 39px Onest, sans-serif";
+        q.fillText(sites[i].n, 32, 535, 634);
+        q.font = "550 23px Onest, sans-serif";
+        q.fillStyle = "#795270";
+        q.fillText(
+          "Дино-парк   /   " + (photo.night ? "Вечерняя прогулка" : "Зимний день"),
+          33,
+          572,
+        );
+        q.save();
+        q.translate(769, 509);
+        q.rotate(0.12);
+        q.fillStyle = "#ffe7bc";
+        q.fillRect(-55, -65, 110, 130);
+        q.strokeStyle = "#8c5c69";
+        q.lineWidth = 3;
+        q.setLineDash([5, 5]);
+        q.strokeRect(-51, -61, 102, 122);
+        q.fillStyle = "#f8b050";
+        q.fillRect(-43, -52, 86, 104);
+        q.imageSmoothingEnabled = false;
+        q.drawImage(pose("front"), -40, -47);
+        q.restore();
+        q.restore();
+        $("postNumber").textContent = page + 1 + " / " + all.length + "   ·   В парке 15 открыток";
+        $("prev").disabled = all.length < 2;
+        $("next").disabled = all.length < 2;
+        $("postTrips").replaceChildren(
+          ...guide.map((k) => {
+            let slot = document.createElement("i");
+            slot.className = k === i ? "current" : photos.has(k) ? "filled" : "";
+            return slot;
+          }),
+        );
+        let other = guide.find((n) => !photos.has(n) && sites[n] !== sites[nearby]);
+        if (other === undefined) other = i;
+        $("suggest").textContent = "Идти · " + (short[other] || sites[other].n);
+        $("suggest").onclick = () => {
+          $("post").close();
+          let a = sites[other];
+          setRoute(a.x, a.y, a.n);
+        };
+        $("saveCard").onclick = () => {
+          let link = document.createElement("a");
+          link.download = "Дино — " + sites[i].n + ".png";
+          link.href = c.toDataURL();
+          link.click();
+        };
+      }
+      function openPost(i) {
+        if (!photos.size) return;
+        page = i === undefined ? photos.size - 1 : Math.max(0, [...photos.keys()].indexOf(i));
+        keys.clear();
+        press = 0;
+        notice = 0;
+        stopSong();
+        printPost();
+        $("post").showModal();
+      }
+      function turnPage(n) {
+        page = (page + n + photos.size) % photos.size;
+        printPost();
+      }
+      $("prev").onclick = () => turnPage(-1);
+      $("next").onclick = () => turnPage(1);
+      $("postClose").onclick = () => $("post").close();
+      $("post").onkeydown = (e) => {
+        if (e.key === "ArrowLeft") turnPage(-1);
+        if (e.key === "ArrowRight") turnPage(1);
+      };
+      $("post").onclick = (e) => {
+        if (e.target === $("post")) {
+          let b = e.target.getBoundingClientRect();
+          if (
+            e.clientX < b.left ||
+            e.clientX > b.right ||
+            e.clientY < b.top ||
+            e.clientY > b.bottom
+          )
+            e.target.close();
+        }
+      };
+
+      queuePhoto(0, 0);
 
       function fountainStreams() {
         let x = sites[2].x - xoff,
@@ -2837,6 +3710,8 @@
       }
 
       function showGate(o) {
+        if (o.kind === "swings") swingArt(o);
+        if (o.kind === "organ") musicArt(o);
         if (o.kind === "fountain") fountainStreams();
         if (o.kind === "organ" && !reduced) {
           let old = g;
@@ -3015,6 +3890,10 @@
             glow(x + o.w / 2, y + o.h * 0.65, o.w, o.h, white, 0.83);
           }
         }
+        for (let bx of rail)
+          for (let side of [-1, 1])
+            for (let dy of [-42, -2, 38, 78])
+              glow(bx + 50 * side - xoff, 1424 + dy - 9 - yoff, 18, 22, warm);
         for (let [px, py] of pondBirds) glow(px - xoff, py - yoff, 26, 19, white, 0.78);
         for (let [px, py] of [
           [548, 1640],
@@ -3023,7 +3902,12 @@
         ]) {
           glow(px - xoff, py - yoff, 200, 118, "#74fff8", 0.76);
         }
-        for (let p of people) glow(p.x - xoff, p.y - yoff - 22, 31, 50, white, p === P ? 1 : 0.62);
+        for (let p of people) {
+          if (p === P && ride) {
+            let a = sites[ride.i];
+            glow(a.x + round(48 * Math.sin(ride.angle)) - xoff, a.y - 57 - yoff, 42, 60, white);
+          } else glow(p.x - xoff, p.y - yoff - 22, 31, 50, white, p === P ? 1 : 0.62);
+        }
         ctx.save();
         ctx.globalCompositeOperation = "multiply";
         ctx.globalAlpha = dusk;
@@ -3077,21 +3961,104 @@
       };
       updateSky();
 
+      // An overlook above a distant village. Scenery is clipped to the snowy stone parapet.
+      function vista() {
+        const x = sites[25].x - xoff,
+          y = sites[25].y - yoff - 56;
+        if (x < -180 || x > w + 180 || y < -10 || y > h + 200) return;
+        let old = g;
+        g = ctx;
+        ctx.save();
+        ctx.beginPath();
+        for (let j = -168; j <= 168; j++) {
+          let d = round(Math.sqrt(1 - (j / 168) ** 2) * 117);
+          ctx.rect(x + j, y - 8 - d, 1, d);
+        }
+        ctx.clip();
+        for (let j = 0; j < 128; j++) {
+          let q = j / 128;
+          R(
+            x - 170,
+            y - 132 + j,
+            340,
+            1,
+            night
+              ? "rgb(" +
+                  round(33 + q * 90) +
+                  "," +
+                  round(33 + q * 65) +
+                  "," +
+                  round(90 + q * 94) +
+                  ")"
+              : "#8ecde9",
+          );
+        }
+        if (night) {
+          for (let k = 0; k < 172; k++) {
+            let n = k % 30,
+              m = y - 121 + round(23 * Math.cos(k * 0.051 + (reduced ? 0 : clock * 0.35)));
+            for (let j = 0; j < 10; j++) {
+              ctx.globalAlpha = (10 - j) * 0.034;
+              R(x + k * 2 - 170, m - 4 * j, 2, 4, k % 3 ? "#83ffe2" : "#7adeff");
+            }
+          }
+          ctx.globalAlpha = 1;
+          for (let i = 0; i < 105; i++) {
+            let a = x - 158 + ((i * 113) % 309),
+              b = y - 130 + ((i * 17) % 92);
+            R(a, b, 1, 1, light);
+          }
+        }
+        O(x + 49, y - 91, 16, 16, "#fff3be");
+        for (let k = 0; k < 3; k++) {
+          for (let i = -170; i <= 170; i++) {
+            let b =
+              y -
+              68 +
+              k * 22 +
+              round(12 * Math.abs(Math.sin(i * 0.049 + k)) + 9 * Math.sin(i * 0.09 + k));
+            R(x + i, b, 1, y - b, ["#7164a1", "#49487f", "#2b3867"][k]);
+            if (k === 0) R(x + i, b, 1, round(4 + 3 * Math.cos(i * 0.31)), ice);
+          }
+        }
+        for (let i = -18; i < 19; i++) {
+          let u = x + i * 9,
+            v = y - 24 - round(7 * Math.sin(i * 2));
+          R(u, v, 8, 12, "#402d58");
+          for (let j = 0; j < 5; j++) R(u + j, v - j, 9 - j * 2, 1, light);
+          R(u + 2, v + 2, 2, 3, gold);
+          R(u + 5, v + 2, 2, 3, peach);
+        }
+        ctx.restore();
+        g = old;
+      }
+
       function render(t) {
         let dt = Math.min(0.05, Math.max(0, (t - prevTime) * 0.001));
         prevTime = t;
         requestAnimationFrame(render);
-        if ($("atlas").open) return;
+        if ($("atlas").open || $("post").open) return;
         clock += dt;
+        if (keys.size || (press && clock - press.t > 0.21)) {
+          if (ride || !$("keys").hidden) endPlay();
+        }
+        swingUpdate(dt);
+        tickNotes();
 
         people.forEach((e) => move(e, dt));
         let k = reduced ? 1 : 1 - Math.exp(-8 * dt);
-        cx += (P.x - cx) * k;
-        cy += (P.y - cy) * k;
+        let aim = ride
+          ? sites[ride.i]
+          : act && clock - act.time < 3 && !P.moving
+            ? sites[act.i]
+            : P;
+        cx += (aim.x - cx) * k;
+        cy += (aim.y - (ride ? 46 : 0) - cy) * k;
         xoff = round(clamp(cx - w / 2, 0, W - w));
         yoff = round(clamp(cy - h * 0.54, 0, H - h));
         ctx.drawImage(bg, -xoff, -yoff);
         groundDetails();
+        vista();
         if (target) {
           ctx.fillStyle = "#905197";
           for (let i = P.route.length - 5; i > 0; i -= 4) {
@@ -3127,6 +4094,7 @@
             showGate(e);
             continue;
           }
+          if (e === P && ride) continue;
           let x = round(e.x) - xoff,
             y = round(e.y) - yoff;
           if (x < -45 || x > w + 45 || y < -10 || y > h + 65) continue;
@@ -3150,7 +4118,7 @@
             const dir = e.facingUntil > clock ? e.dir : "front",
               phase = reduced || !e.moving ? 0 : Math.floor(e.dist / 4) % 8;
             ctx.drawImage(
-              pose(dir, phase, !reduced && clock % 4.1 < 0.12),
+              pose(dir, phase, !reduced && clock % 4.1 > 3.98),
               -20,
               -43 + (e.moving ? lift : 0),
               40,
@@ -3166,9 +4134,12 @@
           ctx.restore();
           if (!e.i) marker = { x, v: Math.max(3, y - 56 - lift) };
         }
+        companion();
         atmosphere(visible);
         dusk = reduced ? +night : clamp(dusk + (night ? 1 : -1) * dt * 1.35, 0, 1);
         evening(visible);
+        effects();
+        exposure();
         if (marker) {
           let { x, v } = marker;
           ctx.fillStyle = dk;
@@ -3223,12 +4194,17 @@
             : message > clock && !nearGate
               ? "Новое место · " + nearest.n
               : "";
+        nearby = d < 4.5 ? sites.indexOf(nearest) : -1;
         const action = $("action");
-        action.hidden = !!(m || gag || !nearGate || target);
+        action.hidden = !!(m || gag || nearby < 0 || target || !$("keys").hidden);
+        $("leave").hidden = !ride;
+        action.classList.toggle("push", !!ride);
         if (!action.hidden) {
-          let txt = jokes[sites.indexOf(nearGate) - 5];
+          let txt = ride ? "Качнуть" : actions[nearby];
           if (action.textContent !== txt) action.textContent = txt;
         }
+        $("souvenir").hidden = notice <= clock || !$("keys").hidden || !!m || !!target;
+        if (!$("hint").hidden && nearby === 0) $("hint").hidden = true;
         $("toast").disabled = !destName || debug;
         $("toast").hidden = !m;
         if (m && $("toast").textContent !== m) {
@@ -3456,7 +4432,17 @@
           .sort(
             (u, v) => hyp(u.x + u.w / 2 - a.x, u.z - a.y) - hyp(v.x + v.w / 2 - a.x, v.z - a.y),
           )[0];
-        if (kind === "duck") {
+        if (kind === "swings" && iso) {
+          pg.drawImage(iso.canvas, 4, 0, 72, 62);
+          const old = g;
+          g = pg;
+          pg.save();
+          pg.translate(38, 46);
+          pg.scale(0.5, 0.5);
+          drawBench(0, 0);
+          pg.restore();
+          g = old;
+        } else if (kind === "duck") {
           const old = g;
           g = pg;
           pg.scale(3, 3);
@@ -3612,6 +4598,7 @@
       }
       function atlas() {
         press = null;
+        stopSong();
         keys.clear();
         $("list").replaceChildren();
         pins = [];
@@ -3682,17 +4669,34 @@
         destName = "";
       };
       function walkTo(x, y) {
+        if (ride && hyp(x - sites[ride.i].x, y - sites[ride.i].y + 65) < 67) {
+          push();
+          return;
+        }
+        if (nearby === 8 && !$("keys").hidden && x >= 2076 && x < 2145 && y > 985 && y < 1060) {
+          playTone(clamp(Math.floor((x - 2080) / 10), 0, 4));
+          return;
+        }
+
         // The animated duck on the west pond answers a tap with a dive.
         const bird = pondBirds.find(([px, py]) => hyp(x - px, y - py) < 17);
         if (bird && hyp(P.x - bird[0], P.y - bird[1]) < 210) {
           splashDuck = bird;
           splashAt = clock;
+          beginMoment(nearby === 21 ? 21 : 3);
           return;
         }
 
         for (let i = objects.length - 1; i >= 0; i--) {
           let o = objects[i];
           if (x < o.x || x >= o.x + o.w || y < o.y || y >= o.y + o.h) continue;
+          let spot = { mail: 0, organ: 8, fountain: 2, swings: o.x < 2600 ? 4 : 23 }[o.kind];
+          if (spot !== undefined) {
+            let place = sites[spot];
+            if (nearby === spot) actionAt(spot);
+            else setRoute(place.x, place.y, place.n);
+            return;
+          }
           if (!["cabin", "stage", "arch", "soon"].includes(o.kind)) continue;
           if (
             !o.canvas.getContext("2d").getImageData(Math.floor(x - o.x), Math.floor(y - o.y), 1, 1)
@@ -3701,7 +4705,7 @@
             continue;
           let gate = sites.slice(5, 8).find((a) => hyp(o.x + o.w / 2 - a.x, o.z - a.y) < 80);
           if (gate) {
-            if (hyp(P.x - gate.x, P.y - gate.y) < 72) playGate(gate);
+            if (hyp(P.x - gate.x, P.y - gate.y) < 72) actionAt(sites.indexOf(gate));
             else setRoute(gate.x, gate.y, gate.n);
           } else setRoute(o.x + o.w / 2, o.z + 20);
           return;
@@ -3735,14 +4739,24 @@
       };
       let key = (e) => (e.code.startsWith("Key") ? e.code.slice(-1).toLowerCase() : e.key);
       window.onkeydown = (e) => {
-        if ($("atlas").open) return;
+        if ($("atlas").open || $("post").open) return;
         let v = key(e);
+        if (v === "Escape") endPlay();
+        if (!$("keys").hidden && /^[1-5]$/.test(v)) {
+          if (!e.repeat) playTone(+v - 1);
+          return;
+        }
+        if (v === " " && e.target.tagName !== "BUTTON" && !$("action").hidden) {
+          e.preventDefault();
+          if (!e.repeat) actionAt(nearby);
+          return;
+        }
         if (["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown", "w", "s", "d", "a"].includes(v)) {
           e.preventDefault();
           $("hint").hidden = true;
           keys.add(v);
         }
-        if (v === "m") atlas();
+        if (v === "m" && !e.repeat) atlas();
         if (v === "c") {
           debug = !debug;
           $("toggle").checked = debug;

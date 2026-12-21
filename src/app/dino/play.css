@@ -36,7 +36,7 @@
   font-size: clamp(15px, 2vw, 24px);
   transition: 0.24s;
 }
-.dn-welcome button:nth-child(2) {
+.dn-welcome > div > button:nth-child(2) {
   background: #fff3faeb;
 }
 .dn-welcome .dn-art {

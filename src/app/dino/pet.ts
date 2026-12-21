@@ -184,8 +184,20 @@ export const DAY = 86400000;
 export const stage = (age: number) => (age < 30 ? 0 : age < 120 ? 1 : 2);
 export const ageAt = (p: Pet, now: number) =>
   Math.min(120, Math.max(0, now - p.born) / DAY + p.cycles * 0.5);
+export const defaultName = "Дино";
+export const nameLimit = 12;
+export function petName(value: unknown) {
+  if (typeof value !== "string") return "";
+  const clean = value.normalize("NFC").trim().replace(/\s+/gu, " ");
+  return clean.length <= nameLimit &&
+    /^[\p{L}][\p{L}\p{M}0-9 ’'-]*$/u.test(clean) &&
+    /[\p{L}\p{M}0-9]$/u.test(clean)
+    ? clean
+    : "";
+}
 export function initial(now: number) {
   return {
+    name: defaultName,
     character: null as Character | null,
     sat: 58,
     excess: 0,
@@ -235,6 +247,7 @@ export function loadPet(key: string) {
   try {
     const p = JSON.parse(localStorage.getItem(key) ?? "null");
     if (p && typeof p === "object") {
+      p.name = petName(p.name) || defaultName;
       p.excess ??= 0;
       p.heavy ??= false;
       p.visits ??= 0;
@@ -267,13 +280,15 @@ export function loadPet(key: string) {
     if (
       !p ||
       !Object.entries(base).every(([k, v]) =>
-        k === "character"
-          ? [null, "boy", "girl"].includes(p[k])
-          : k === "heavy"
-            ? typeof p.heavy === "boolean"
-            : Array.isArray(v)
-              ? Array.isArray(p[k])
-              : Number.isSafeInteger(p[k]) && p[k] >= 0,
+        k === "name"
+          ? typeof p.name === "string"
+          : k === "character"
+            ? [null, "boy", "girl"].includes(p[k])
+            : k === "heavy"
+              ? typeof p.heavy === "boolean"
+              : Array.isArray(v)
+                ? Array.isArray(p[k])
+                : Number.isSafeInteger(p[k]) && p[k] >= 0,
       ) ||
       p.excess > 100 ||
       p.sat > 100 ||
@@ -399,16 +414,17 @@ export function remember(p: Pet, id: MemoryId, at: number): Pet {
       : p.owned;
   return { ...p, album, owned };
 }
-export function cost(p: Pet, look: number[]) {
+export function cost(p: Pet, look: number[], unlimited = false) {
+  if (unlimited) return 0;
   return look.reduce(
     (sum, v, j) => sum + (p.owned.includes(j + "-" + v) ? 0 : prices[j][v]),
     0,
   );
 }
-export function purchase(p: Pet, look: number[]) {
+export function purchase(p: Pet, look: number[], unlimited = false) {
   if (!validLook(look) || (look[5] === 12 && !p.owned.includes(prize)))
     return p;
-  const n = cost(p, look);
+  const n = cost(p, look, unlimited);
   if (n > p.coins) return p;
   return {
     ...p,

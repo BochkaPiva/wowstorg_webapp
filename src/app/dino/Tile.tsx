@@ -110,7 +110,7 @@ export function DinoTile({ user }: { user: string }) {
       data-hat={!!state?.outfit[1] || undefined}
       aria-label={
         state?.character
-          ? "Мой Дино. " + wish(state)
+          ? state.name + ". " + wish(state)
           : "Мой Дино. Начать дружбу"
       }
     >

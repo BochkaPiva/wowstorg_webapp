@@ -813,3 +813,145 @@
   font-size: 13px;
   margin: 8px 0 0;
 }
+
+.dn-room .dn-head .dn-profile strong {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.dn-room .dn-head .dn-profile {
+  max-width: 300px;
+  min-width: 0;
+}
+.dn-profile small {
+  flex-shrink: 0;
+}
+.dn-balance span {
+  font: 700 20px/1.15 var(--pr-font);
+}
+.dn-room .dn-welcome.dn-intro {
+  margin: auto;
+  width: min(410px, calc(100% - 32px));
+  height: fit-content;
+  max-height: calc(100% - var(--dock) - var(--top) - 80px);
+  padding: clamp(16px, 3dvh, 28px) clamp(16px, 5vw, 32px);
+  overflow: auto;
+  justify-content: flex-start;
+  gap: 6px;
+}
+.dn-intro > .dn-art {
+  height: clamp(100px, 28dvh, 230px);
+  flex: none;
+}
+.dn-naming {
+  width: 100%;
+  text-align: center;
+  color: var(--berry);
+}
+.dn-naming label {
+  display: block;
+  font-size: clamp(22px, 3.6dvh, 29px);
+  letter-spacing: -0.035em;
+  font-weight: 780;
+  margin-bottom: 14px;
+}
+.dn-field,
+.dn-naming footer,
+.dn-panel .dg-rename {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dn-naming .dn-field input {
+  width: 0;
+  min-width: 0;
+  flex: 1;
+  border: 2px solid var(--berry);
+  border-radius: 3px;
+  background: #fffcf5;
+  box-shadow: inset 0 3px #f7dfbe;
+  height: 48px;
+  font: 650 18px/1.25 var(--pr-font);
+  padding: 0 12px;
+  color: inherit;
+  user-select: text;
+}
+.dn-naming .dn-field input:focus {
+  outline: 3px solid #c3a1ef;
+  outline-offset: 1px;
+}
+.dn-room .dn-naming .dn-field button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  color: var(--berry);
+  background: #ffd75b;
+  box-shadow: inset 0 -4px #e59836;
+  border: 2px solid var(--berry);
+}
+.dn-naming small {
+  display: block;
+  margin: 7px 0 14px;
+  color: #76506a;
+  font-size: 13px;
+  text-align: left;
+  white-space: normal;
+}
+.dn-naming .dn-submit {
+  margin: 0;
+  min-height: 46px;
+  width: auto;
+  padding: 10px 6px;
+  flex: 1;
+}
+.dn-panel .dg-rename {
+  width: 100%;
+  min-height: 44px;
+  gap: 6px;
+  color: #6a33a3;
+  border-bottom: 2px solid #f2d7bc;
+  margin-bottom: 12px;
+  white-space: nowrap;
+}
+.dg-rename strong {
+  font-size: 17px;
+  color: var(--berry);
+  margin-right: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dg-body .dn-naming {
+  margin-bottom: 16px;
+}
+.dg-body .dn-naming label {
+  font-size: 16px;
+  text-align: left;
+}
+@media (max-width: 830px), (max-height: 670px) and (max-width: 1100px) {
+  .dn-room .dn-head {
+    max-width: calc(100% - 132px);
+  }
+  .dn-room .dn-head .dn-profile {
+    width: clamp(68px, 29vw, 180px);
+  }
+  .dn-head .dn-book,
+  .dn-head .dn-cash {
+    flex: none;
+  }
+  .dn-room .dn-profile i {
+    width: 100%;
+  }
+  .dn-room .dn-head .dn-profile strong {
+    font-size: clamp(15px, 4.3vw, 19px);
+  }
+}
+@media (max-height: 550px) {
+  .dn-intro > .dn-art {
+    display: none;
+  }
+  .dn-naming label {
+    margin-bottom: 6px;
+  }
+}

@@ -10,6 +10,7 @@ import { Glyph } from "./Glyph";
 export function Wallet({
   p,
   partner,
+  unlimited,
   loading,
   error,
   retry,
@@ -17,6 +18,7 @@ export function Wallet({
 }: {
   p: Pet;
   partner: boolean;
+  unlimited: boolean;
   loading: boolean;
   error: boolean;
   retry: () => void;
@@ -31,18 +33,32 @@ export function Wallet({
       <h2>Мои монеты</h2>
       <strong className="dn-balance">
         <Glyph name="coin" />
-        {p.coins}
+        {unlimited ? (
+          <>
+            <Glyph name="infinity" />
+            <span>Без лимита</span>
+          </>
+        ) : (
+          p.coins
+        )}
       </strong>
-      <dl>
-        <div>
-          <dt>Вход сегодня</dt>
-          <dd>+1</dd>
-        </div>
-        <div>
-          <dt>Первый уход за день</dt>
-          <dd>{cared ? "+1" : "Можно получить +1"}</dd>
-        </div>
-      </dl>
+      {unlimited ? (
+        <p>
+          Для команды ВАУСТОРГА магазин бесплатный. Свитер «Звездопад» — за 8
+          снимков в альбоме.
+        </p>
+      ) : (
+        <dl>
+          <div>
+            <dt>Вход сегодня</dt>
+            <dd>+1</dd>
+          </div>
+          <div>
+            <dt>Первый уход за день</dt>
+            <dd>{cared ? "+1" : "Можно получить +1"}</dd>
+          </div>
+        </dl>
+      )}
       {partner && (
         <>
           <details>
@@ -117,8 +133,8 @@ export function Wallet({
         </details>
       )}
       <p>
-        Покупки и баланс хранятся в этом браузере. Новый день начинается в
-        полночь по Омску.
+        Прогресс остаётся в этом браузере. Удаление данных сайта сбросит его.
+        {!unlimited && " Новый день начинается в полночь по Омску."}
       </p>
     </div>
   );

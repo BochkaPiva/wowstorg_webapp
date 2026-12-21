@@ -1,4 +1,12 @@
 const art = {
+  infinity: (
+    <path
+      fill="currentColor"
+      stroke="none"
+      fillRule="evenodd"
+      d="M0 7H2V5H7V6H9V8H11V6H13V5H18V7H20V13H18V15H13V14H11V12H9V14H7V15H2V13H0ZM2 8V12H3V13H6V12H7V11H8V9H7V8H6V7H3V8ZM18 8V12H17V13H14V12H13V11H12V9H13V8H14V7H17V8Z"
+    />
+  ),
   food: (
     <>
       <path

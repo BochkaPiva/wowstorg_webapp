@@ -8,6 +8,7 @@ import {
   type Rewards,
 } from "@/lib/dino-rewards";
 import { useJsonResource } from "@/lib/use-json-resource";
+import type { MeUser } from "../providers";
 import { Wallet } from "./Wallet";
 import { Album, AlbumIcon } from "./Album";
 import { reactTo, type Zone } from "./reactions";
@@ -105,13 +106,10 @@ function flyout(rect: DOMRect, previous: number, opposite = false) {
   return { style, direction: i };
 }
 
-export function Room({
-  user,
-  partner = false,
-}: {
-  user: string;
-  partner?: boolean;
-}) {
+export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
+  // Access comes from the active session and is never stored with the pet.
+  const partner = role === "GREENWICH";
+  const unlimited = role === "WOWSTORG";
   const rewardsFeed = useJsonResource<Rewards>(
     partner ? "/api/greenwich/dino-rewards" : null,
     "Не удалось проверить заявки",
@@ -360,7 +358,7 @@ export function Room({
               ? "Я выспалась!"
               : actions[a][5]) +
             (next.cycles > prev.cycles ? "  +12 ч роста" : "") +
-            (next.coins > prev.coins ? "  +1 монета" : ""),
+            (!unlimited && next.coins > prev.coins ? "  +1 монета" : ""),
       a === "bath"
         ? "bubble"
         : a === "nap"
@@ -371,7 +369,7 @@ export function Room({
     );
   }
   function finish() {
-    save(purchase(p, config));
+    save(purchase(p, config, unlimited));
     route("");
     flash("Как мне идёт!", "jump");
   }
@@ -381,9 +379,9 @@ export function Room({
         <Scenery key="welcome" />
         <div className="dn-room">
           <Welcome
-            choose={(character) => {
-              save({ ...p, character });
-              flash("Привет!");
+            choose={(character, name) => {
+              save({ ...p, character, name });
+              flash("Привет! Я " + name + "!");
             }}
           />
         </div>
@@ -423,10 +421,10 @@ export function Room({
           <button
             className="dn-profile"
             onClick={() => route("growth")}
-            aria-label="Возраст и рост Дино"
+            aria-label={p.name + ". Имя и рост"}
           >
             <span>
-              Дино <small>{stages(p)[actual]}</small>
+              <strong>{p.name}</strong> <small>{stages(p)[actual]}</small>
             </span>
             <i>
               <b
@@ -442,10 +440,14 @@ export function Room({
           <button
             className="dn-cash"
             onClick={() => route("wallet")}
-            aria-label={"Кошелёк, " + p.coins + " монет"}
+            aria-label={
+              unlimited
+                ? "Кошелёк, монеты без ограничений"
+                : "Кошелёк, " + p.coins + " монет"
+            }
           >
             <Glyph name="coin" />
-            {p.coins}
+            {unlimited ? <Glyph name="infinity" /> : p.coins}
           </button>
           <button
             className="dn-book"
@@ -661,17 +663,28 @@ export function Room({
                     );
                   }}
                   wear={(outfit) => {
-                    save(purchase(p, outfit));
+                    save(purchase(p, outfit, unlimited));
                     route("");
                     flash("Готово!", "jump");
                   }}
                 />
               )}
               {tab === "outfit" && (
-                <Store p={p} look={config} onTry={tryOn} buy={finish} />
+                <Store
+                  unlimited={unlimited}
+                  p={p}
+                  look={config}
+                  onTry={tryOn}
+                  buy={finish}
+                />
               )}
               {tab === "growth" && (
                 <Growth
+                  rename={(name) => {
+                    save({ ...p, name });
+                    route("");
+                    flash("Я " + name + "!", "wave");
+                  }}
                   p={p}
                   age={age}
                   shown={shown}
@@ -692,6 +705,7 @@ export function Room({
                 <Wallet
                   p={p}
                   partner={partner}
+                  unlimited={unlimited}
                   loading={rewardsFeed.loading}
                   error={!!rewardsFeed.error}
                   retry={refresh}

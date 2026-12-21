@@ -3,6 +3,7 @@ import {
   stages,
   groups,
   prices,
+  petName,
   remember,
   moments,
   prize,
@@ -25,6 +26,7 @@ describe("Дино", () => {
     const saved = {
       ...initial(Date.now()),
       character: undefined,
+      name: undefined,
       album: undefined,
       coins: 42,
       owned: ["1-2"],
@@ -34,6 +36,7 @@ describe("Дино", () => {
     try {
       const pet = loadPet("old");
       expect(pet.character).toBeNull();
+      expect(pet.name).toBe("Дино");
       expect(pet.coins).toBe(42);
       expect(pet.album).toEqual([]);
       expect(pet.outfit).toEqual([0, 2, 0, 0, 0, 0]);
@@ -41,6 +44,26 @@ describe("Дино", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+  it("проверяет имя и убирает случайные пробелы", () => {
+    expect(petName("  Луна  Ли ")).toBe("Луна Ли");
+    expect(petName("Рекс-2")).toBe("Рекс-2");
+    for (const invalid of [null, " ", "<b>Дино", "123", "🍏", "я".repeat(13)])
+      expect(petName(invalid)).toBe("");
+  });
+  it("безлимит не подменяет сохранённый баланс, свитер остаётся наградой", () => {
+    const p = initial(start),
+      look = [1, 17, 12, 4, 3, 17];
+    expect(cost(p, look)).toBeGreaterThan(0);
+    expect(purchase(p, look)).toBe(p);
+    expect(cost(p, look, true)).toBe(0);
+    const q = purchase(p, look, true);
+    expect(q.outfit).toEqual(look);
+    expect(q.owned).toContain("5-17");
+    expect(q.coins).toBe(0);
+    expect(purchase(q, [0, 0, 0, 0, 0, 12], true)).toBe(q);
+    expect(purchase(q, [0, 22, 0, 0, 0, 0], true)).toBe(q);
+    expect(cost(q, [0, 1, 0, 0, 0, 0])).toBe(60);
   });
   it("у каждой вещи есть цена, некорректный набор не списывает монеты", () => {
     const p = initial(start);

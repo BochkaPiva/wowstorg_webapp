@@ -2,6 +2,9 @@ import { useState } from "react";
 import { Dino, ItemArt } from "./Dino";
 import {
   type Pet,
+  defaultName,
+  nameLimit,
+  petName,
   prize,
   type Character,
   stage,
@@ -13,12 +16,142 @@ import {
 import { Icon } from "../_ui/Playroom";
 import { Glyph } from "./Glyph";
 
+const petNames = {
+  boy: [
+    "Бублик",
+    "Рекс",
+    "Марсик",
+    "Финик",
+    "Пломбир",
+    "Пиксель",
+    "Шустрик",
+    "Тоша",
+  ],
+  girl: [
+    "Плюша",
+    "Луна",
+    "Ириска",
+    "Дина",
+    "Кнопка",
+    "Зефирка",
+    "Тучка",
+    "Вишня",
+  ],
+};
+function NameForm({
+  character,
+  initialName,
+  onName,
+  back,
+}: {
+  character: Character;
+  initialName?: string;
+  onName: (name: string) => void;
+  back: () => void;
+}) {
+  const [value, setValue] = useState(initialName ?? "");
+  const name = petName(value);
+  const invalid = !!value.trim() && !name;
+  const suggest = () => {
+    const pool = petNames[character].filter((n) => n !== name);
+    setValue(pool[Math.floor(Math.random() * pool.length)]);
+  };
+  return (
+    <form
+      className="dn-naming"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!invalid && (name || !initialName)) onName(name || defaultName);
+      }}
+    >
+      <label htmlFor="pet-name">
+        {initialName
+          ? "Новое имя"
+          : character === "girl"
+            ? "Как её зовут?"
+            : "Как его зовут?"}
+      </label>
+      <div className="dn-field">
+        <input
+          id="pet-name"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          autoComplete="off"
+          autoCapitalize="words"
+          enterKeyHint="done"
+          placeholder={defaultName}
+          maxLength={nameLimit}
+          aria-invalid={invalid}
+          aria-describedby="pet-hint"
+        />
+        <button
+          type="button"
+          onClick={suggest}
+          title="Случайное имя"
+          aria-label="Случайное имя"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            width="26"
+            height="26"
+            shapeRendering="crispEdges"
+            fill="currentColor"
+          >
+            <path
+              fillRule="evenodd"
+              d="M2 4H4V2H20V4H22V20H20V22H4V20H2ZM4 4V20H20V4Z"
+            />
+            <path d="M6 6h3v3H6zM15 6h3v3h-3zM10 10h4v4h-4zM6 15h3v3H6zM15 15h3v3h-3z" />
+          </svg>
+        </button>
+      </div>
+      <small id="pet-hint" role="status">
+        {invalid
+          ? "Начни с буквы, без эмодзи и точек"
+          : value.trim() || initialName
+            ? "До " + nameLimit + " символов"
+            : "Можно оставить имя Дино"}
+      </small>
+      <footer>
+        <button type="button" className="ds-clear" onClick={back}>
+          {initialName ? "Отмена" : "Назад"}
+        </button>
+        <button
+          className="dn-submit"
+          disabled={invalid || (!!initialName && !name)}
+        >
+          {initialName ? "Сохранить" : "Начать дружбу"}
+        </button>
+      </footer>
+    </form>
+  );
+}
+
 export function Welcome({
   choose,
 }: {
-  choose: (character: Character) => void;
+  choose: (character: Character, name: string) => void;
 }) {
   const [selected, pick] = useState<Character | null>(null);
+  const [naming, setNaming] = useState(false);
+  if (selected && naming)
+    return (
+      <section className="dn-welcome dn-intro">
+        <Dino
+          sat={58}
+          mood={78}
+          character={selected}
+          age={0}
+          look={[0, 0, 0, 0, 0, 0]}
+        />
+        <NameForm
+          character={selected}
+          onName={(name) => choose(selected, name)}
+          back={() => setNaming(false)}
+        />
+      </section>
+    );
   return (
     <section className="dn-welcome">
       <h1>Кто поселится у тебя?</h1>
@@ -43,21 +176,23 @@ export function Welcome({
       <button
         className="dn-submit"
         disabled={!selected}
-        onClick={() => selected && choose(selected)}
+        onClick={() => setNaming(true)}
       >
-        Начать дружбу <Icon name="arrow" size={18} />
+        Дальше <Icon name="arrow" size={18} />
       </button>
     </section>
   );
 }
 
 export function Store({
+  unlimited,
   p,
   look,
   onTry,
   buy,
 }: {
   p: Pet;
+  unlimited: boolean;
   look: number[];
   onTry: (look: number[]) => void;
   buy: () => void;
@@ -65,7 +200,7 @@ export function Store({
   const [slot, select] = useState(5),
     [mine, filter] = useState(false);
   const locked = look[5] === 12 && !p.owned.includes(prize);
-  const total = cost(p, look),
+  const total = cost(p, look, unlimited),
     current = look[slot];
   const stock = groups[slot]
     .slice(1)
@@ -122,7 +257,9 @@ export function Store({
                 ? "Награда за альбом"
                 : owned
                   ? "В гардеробе"
-                  : amount + " монет")
+                  : unlimited
+                    ? "Бесплатно"
+                    : amount + " монет")
             }
           >
             <div>
@@ -143,6 +280,8 @@ export function Store({
                 ) : (
                   "В гардеробе"
                 )
+              ) : unlimited ? (
+                "Бесплатно"
               ) : (
                 <>
                   <Glyph name="coin" />
@@ -166,7 +305,12 @@ export function Store({
               "Звездопад"
             ) : basket.length ? (
               <>
-                <b>{total} мон.</b> · {basket.join(" · ")}
+                {!unlimited && (
+                  <>
+                    <b>{total} мон.</b> ·{" "}
+                  </>
+                )}
+                {basket.join(" · ")}
               </>
             ) : (
               "Коснись Дино в примерочной"
@@ -207,6 +351,7 @@ export function Store({
 }
 
 export function Growth({
+  rename,
   onTrust,
   p,
   age,
@@ -216,14 +361,30 @@ export function Growth({
   p: Pet;
   age: number;
   shown: number;
+  rename: (name: string) => void;
   onTrust: () => void;
   show: (i: number) => void;
 }) {
+  const [editing, setEditing] = useState(false);
   const actual = stage(age),
     goal = actual === 0 ? 30 : 120;
   return (
     <div className="dg-body">
       <h2>Как я расту</h2>
+      {editing && p.character ? (
+        <NameForm
+          character={p.character}
+          initialName={p.name}
+          onName={rename}
+          back={() => setEditing(false)}
+        />
+      ) : (
+        <button className="dg-rename" onClick={() => setEditing(true)}>
+          <strong>{p.name}</strong>
+          <Icon name="edit" size={16} />
+          Изменить имя
+        </button>
+      )}
       <div className="dg-line">
         <strong>
           {Math.floor(age)}
@@ -232,8 +393,8 @@ export function Growth({
         <span>
           {actual === 2
             ? p.character === "girl"
-              ? "Дино выросла"
-              : "Дино вырос"
+              ? "Я выросла"
+              : "Я вырос"
             : actual === 0
               ? "До второго этапа"
               : p.character === "girl"

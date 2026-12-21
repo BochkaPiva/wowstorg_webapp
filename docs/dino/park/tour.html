@@ -3,7 +3,7 @@
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
-  /><title>Дино-парк IV · Прогулка по карте</title
+  /><title>Дино-парк V · Фестиваль огней</title
   ><style>
     @font-face {
       font-family: Onest;
@@ -1031,6 +1031,433 @@
         min-height: 48px;
       }
     }
+
+    #pass {
+      position: fixed;
+      left: 22px;
+      top: calc(max(20px, env(safe-area-inset-top)) + 64px);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 15px;
+      color: #fff5da;
+      background: #322546;
+      border: 2px solid #ffe395;
+      box-shadow: 0 4px #24183288;
+      padding: 6px 13px 6px 7px;
+      min-height: 44px;
+    }
+    #pass:hover {
+      background: #523b72;
+    }
+    #pass canvas {
+      width: 28px;
+      height: 28px;
+    }
+    #festival {
+      width: min(548px, 95vw);
+      max-width: 96vw;
+      max-height: 94dvh;
+      background: #fff6df;
+      padding: 0;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+    }
+    #festival::backdrop {
+      background: #100d30a6;
+    }
+    #festival canvas,
+    #pass canvas {
+      image-rendering: pixelated;
+      display: block;
+    }
+    #cap,
+    #tools,
+    .leg {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    #cap {
+      background: #29203f;
+      color: #fff6df;
+      padding: 6px 10px 6px 17px;
+    }
+    #cap h2 {
+      margin: 0;
+      font-size: clamp(18px, 4.7vw, 23px);
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+    }
+    #cap button,
+    #tools .link {
+      background: none;
+      border: 0;
+      box-shadow: none;
+      color: inherit;
+      min-height: 40px;
+      padding: 0 8px;
+    }
+    #cap button {
+      font-size: 26px;
+      min-width: 40px;
+    }
+    #closeFest {
+      margin-left: auto;
+    }
+    #scene {
+      width: 100%;
+      height: auto;
+      background: #37274e;
+    }
+    #copy,
+    #persist {
+      font-size: 16px;
+      line-height: 1.35;
+      margin: 16px 20px 12px;
+      text-wrap: pretty;
+    }
+    #copy strong {
+      display: block;
+      font-size: 19px;
+      line-height: 1.2;
+      margin-bottom: 4px;
+    }
+    #persist {
+      font-size: 13px;
+      color: #923631;
+    }
+    #board {
+      margin: 0 20px;
+    }
+    #board .leg {
+      width: 100%;
+      text-align: left;
+      min-height: 60px;
+      padding: 5px 0;
+      border: 0;
+      border-top: 1px solid #e3caa9;
+      box-shadow: none;
+      background: transparent;
+    }
+    #board .leg:hover {
+      background: #ffebbb;
+    }
+    .leg span {
+      flex: 1;
+      min-width: 0;
+    }
+    .leg b,
+    .leg small {
+      display: block;
+    }
+    .leg small {
+      font-size: 13px;
+      font-weight: 500;
+      color: #705465;
+    }
+    .leg em {
+      font-style: normal;
+      color: #674280;
+      font-size: 14px;
+    }
+    .leg canvas {
+      width: 48px;
+      height: 42px;
+    }
+    #tools {
+      margin: 14px 20px 18px;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    #tools:empty {
+      display: none;
+    }
+    #tools button {
+      font-size: 15px;
+      min-height: 44px;
+    }
+    #tools .link {
+      color: #664478;
+      padding: 0;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    #festival .prime {
+      background: #ffda70;
+    }
+    #board.pad {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+    #board.pad button {
+      flex: 1;
+      min-height: 58px;
+      font-size: 21px;
+      touch-action: manipulation;
+    }
+    #board button.lit,
+    #festival .prime:hover {
+      background: #ffbc54;
+    }
+    #board.wires {
+      display: grid;
+      margin: auto;
+      grid-template-columns: repeat(4, 1fr);
+      width: min(320px, 80vw, 54dvh);
+      border: 4px solid #392c52;
+      background: #392c52;
+      gap: 2px;
+    }
+    #board.wires button {
+      position: relative;
+      padding: 0;
+      box-shadow: none;
+      border: none;
+      aspect-ratio: 1;
+      min-width: 0;
+      touch-action: manipulation;
+    }
+    .wires canvas {
+      width: 100%;
+      height: auto;
+    }
+    .wires button:hover canvas,
+    .wires button:focus-visible canvas {
+      filter: brightness(1.19);
+    }
+    #festival button:focus-visible {
+      outline: 3px solid #4286ee;
+      outline-offset: -3px;
+      z-index: 2;
+    }
+    #festival .note {
+      display: block;
+      margin: 10px 0 5px;
+      color: #6a4e63;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    #festival .trial {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-top: 1px solid #e5c8a8;
+      cursor: pointer;
+    }
+    #festival input {
+      width: 23px;
+      height: 23px;
+      accent-color: #65357c;
+      flex: none;
+    }
+    #festival[data-mode="2"] #scene {
+      display: none;
+    }
+    #list button.station:before {
+      content: "";
+      position: absolute;
+      right: -3px;
+      top: -4px;
+      width: 11px;
+      height: 11px;
+      background: #ffbf43;
+      border: 2px solid #3b2449;
+      transform: rotate(45deg);
+    }
+    @media (max-width: 720px) {
+      #pass {
+        left: 12px;
+        font-size: 14px;
+        top: calc(max(20px, env(safe-area-inset-top)) + 58px);
+      }
+      #tools button,
+      #board .leg,
+      #copy {
+        font-size: 14px;
+      }
+      #board,
+      #tools,
+      #copy {
+        margin-left: 13px;
+        margin-right: 13px;
+      }
+      #copy {
+        margin-top: 12px;
+      }
+      .leg {
+        gap: 7px;
+      }
+      .leg canvas {
+        width: 38px;
+        height: 34px;
+      }
+      .leg em {
+        font-size: 12px;
+      }
+      #tools button {
+        padding-inline: 8px;
+      }
+    }
+    @media (max-height: 540px) and (orientation: landscape) {
+      #festival {
+        width: 94vw;
+      }
+      #scene {
+        width: 46%;
+        float: left;
+        margin: 0 12px 0 0;
+      }
+      #board,
+      #tools,
+      #copy {
+        margin: 6px 10px;
+      }
+      #board .leg {
+        width: auto;
+        min-height: 46px;
+      }
+      #festival[data-mode="2"] #board {
+        float: left;
+        margin: 8px 14px;
+        width: 40dvh;
+      }
+      #festival[data-mode="2"] #copy {
+        margin: 10px;
+      }
+      #copy {
+        font-size: 14px;
+      }
+      #board.pad button {
+        min-height: 46px;
+      }
+      #tools button {
+        font-size: 13px;
+      }
+      #cap {
+        padding-block: 0;
+      }
+    }
+
+    #dash {
+      position: fixed;
+      left: 50%;
+      translate: -50% 0;
+      bottom: 94px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: #332747;
+      color: #fff6e1;
+      border: 2px solid #ffd777;
+      box-shadow: 0 3px #271c3e;
+      font-size: 14px;
+      white-space: nowrap;
+      min-height: 46px;
+      padding: 6px 12px;
+      touch-action: manipulation;
+    }
+    #beat {
+      image-rendering: pixelated;
+    }
+    @media (max-height: 540px) {
+      #dash {
+        left: 14px;
+        bottom: 20px;
+        translate: 0;
+        display: grid;
+        gap: 0;
+      }
+      #toast {
+        bottom: 15px;
+        max-width: 45vw;
+      }
+    }
+
+    @media (max-height: 540px) and (orientation: landscape) {
+      #festival:not([data-mode="2"])[open] {
+        display: grid;
+        grid-template-columns: 44% 56%;
+        grid-template-rows: auto auto min-content 1fr;
+        align-items: start;
+      }
+      #festival:not([data-mode="2"]) #scene {
+        grid-column: 1;
+        grid-row: 2;
+        width: 100%;
+        margin: 0;
+      }
+      #festival:not([data-mode="2"]) #copy {
+        grid-column: 2;
+        grid-row: 2;
+        font-size: 15px;
+      }
+      #festival:not([data-mode="2"]) #board {
+        grid-column: 2;
+        grid-row: 3;
+      }
+      #festival:not([data-mode="2"]) #tools {
+        grid-column: 1;
+        grid-row: 3;
+      }
+      #festival #cap,
+      #persist {
+        grid-column: 1/-1;
+      }
+      #festival:not([data-mode="2"]):is([data-mode="poster"], [data-mode="sample"]) #board {
+        grid-row: 2/5;
+        margin-top: 8px;
+      }
+      #festival:not([data-mode="2"]):is([data-mode="poster"], [data-mode="sample"]) #copy {
+        grid-column: 1;
+        grid-row: 3;
+      }
+      #festival:not([data-mode="2"]):is([data-mode="poster"], [data-mode="sample"]) #tools {
+        grid-row: 4;
+      }
+      #festival #board .leg {
+        width: 100%;
+        min-height: 48px;
+        font-size: 14px;
+      }
+      #board .leg canvas {
+        width: 35px;
+        height: 31px;
+      }
+      #festival[data-mode="2"] #board {
+        width: min(65dvh, 45vw);
+      }
+      #festival[data-mode="2"] #tools {
+        margin: 20px 10px;
+      }
+      #festival[data-mode="2"] #copy {
+        margin-left: min(calc(65dvh + 24px), calc(45vw + 24px));
+      }
+      #festival[data-mode="2"] #board {
+        margin-top: -30px;
+      }
+    }
+    @media (max-width: 360px) and (max-height: 630px) {
+      #board .leg {
+        min-height: 49px;
+      }
+      #copy,
+      #tools {
+        margin-block: 7px;
+      }
+      #cap {
+        padding-block: 0;
+      }
+      #copy strong {
+        font-size: 16px;
+      }
+      #festival #tools button {
+        min-height: 36px;
+      }
+    }
   </style>
   <body>
     <canvas id="walk"></canvas>
@@ -1066,6 +1493,24 @@
       <div>Нажми на тропинку, чтобы пойти<span class="desktop"> · Стрелки или WASD</span></div>
     </footer>
     <button type="button" id="toast" hidden></button><button id="action" hidden></button>
+    <button id="pass" hidden>
+      <canvas width="19" height="19" id="lamp"></canvas><span id="quest"></span>
+    </button>
+    <dialog id="festival" aria-labelledby="festTitle">
+      <div id="cap">
+        <button id="backFest" aria-label="К афише">←</button>
+        <h2 id="festTitle"></h2>
+        <button id="closeFest" aria-label="В парк">×</button>
+      </div>
+      <canvas id="scene" width="288" height="109" aria-hidden="true"></canvas>
+      <div id="copy" aria-live="polite"></div>
+      <div id="board"></div>
+      <div id="tools"></div>
+      <div id="persist" hidden>Хранилище недоступно. Прогресс останется до закрытия страницы.</div>
+    </dialog>
+    <button id="dash" hidden>
+      <canvas width="120" height="22" id="beat"></canvas><span id="dashText"></span>
+    </button>
     <dialog id="post" aria-labelledby="postTitle">
       <div class="postHead">
         <h2 id="postTitle">Открытки из парка</h2>
@@ -1077,6 +1522,7 @@
         <div id="postNumber" aria-live="polite"></div>
         <button id="next" aria-label="Следующая открытка">→</button>
       </div>
+      <small hidden id="albumError">Альбом доступен до перезагрузки. Сохрани снимки в PNG.</small>
       <div id="postTrips"></div>
       <div id="postBase">
         <button id="saveCard">Сохранить PNG</button><button id="suggest"></button>
@@ -1263,7 +1709,7 @@
         [133, 121],
         [78, 132],
         [116, 132],
-        [16, 124, "Утки на льду"],
+        [16, 124, "Утиная заводь"],
         [50, 24, "Лесной домик"],
         [180, 125, "Тихая беседка"],
         [121, 102, "Поляна фонарей"],
@@ -2226,6 +2672,91 @@
         }
         R(x - 18, y - 42, 36, 4, snow);
       }
+      // Snow-covered octagonal tea pavilion. The open bay frames the working lanterns.
+      function pavilion(x, y) {
+        O(x, y - 24, 78, 15, shade);
+        layer(
+          "pavilion",
+          x - 83,
+          y - 171,
+          168,
+          166,
+          [x - 63, y - 61, x + 63, y - 16],
+          () => {
+            const nightWood = "#68374a",
+              cedar = "#b95447",
+              trim = "#ffe19a";
+            for (let j = 0; j < 24; j++) {
+              let r = 76 - Math.max(0, Math.abs(j - 12) - 4) * 2;
+              R(x - r, y - 43 + j, 2 * r, 9, dk);
+              R(x - r, y - 43 + j, 2 * r, 3, j % 5 ? "#d78558" : bark);
+            }
+            for (let j = 0; j < 3; j++) {
+              let r = 27 + j * 4;
+              B(x - r, y - 26 + j * 6, r * 2, 6, wood, bark, 1);
+              R(x - r, y - 26 + j * 6, r * 2, 3, j === 2 ? ice : peach);
+            }
+            B(x - 37, y - 98, 74, 54, nightWood);
+            for (let j = -32; j < 37; j += 9) {
+              R(x + j, y - 96, 7, 50, "#985354");
+              R(x + j, y - 96, 1, 50, "#cb7463");
+            }
+            for (let d of [-1, 1]) {
+              B(x + d * 38 - 3, y - 101, 7, 61, nightWood);
+              B(x + (d < 0 ? -60 : 34), y - 61, 26, 17, wood);
+              for (let j = 0; j < 4; j++) R(x + (36 + j * 6) * d, y - 59, 2, 14, peach);
+              R(x + (d < 0 ? -59 : 34), y - 62, 26, 3, snow);
+              let u = x + d * 57;
+              B(u - 4, y - 100, 9, 74, cedar);
+              R(u - 3, y - 92, 3, 64, peach);
+              for (let v of [-92, -85, -35, -29])
+                B(u - 6, y + v, 13, 4, v === -85 || v === -35 ? gold : nightWood, dk, 1);
+              L(u, y - 68, u - 21 * d, y - 92, 5, bark);
+              for (let j = 0; j < 2; j++) {
+                let a = x + d * (19 + j * 22),
+                  v = y - 76 - j * 6;
+                R(a - 1, y - 100, 3, 32, bark);
+                O(a, v, 8, 10, dk);
+                O(a, v, 7, 9, berry);
+                O(a, v, 5, 8, gold);
+                R(a - 2, v - 7, 4, 14, "#fffacc");
+                R(a - 3, v + 8, 7, 2, bark);
+                R(a - 1, v + 10, 3, 6, pink);
+              }
+            }
+            B(x - 29, y - 46, 58, 7, wood);
+            B(x - 9, y - 53, 18, 7, peach, bark, 1);
+            R(x - 29, y - 46, 58, 2, trim);
+            for (let d of [-1, 1]) {
+              B(x + d * 21 - 4, y - 51, 8, 5, teal, dk, 1);
+              R(x + d * 21 - 4, y - 51, 8, 2, snow);
+            }
+            for (let j = 0; j < 45; j++) {
+              let r = round(9 + j * 1.02 + j * j * 0.012);
+              R(x - r - 2, y - 143 + j, 2 * r + 4, 6, dk);
+              R(x - r, y - 143 + j, r * 2, 4, j > 38 ? teal : shade);
+              R(x - r, y - 143 + j, round(r * 1.36), 3, ice);
+              R(x - r, y - 143 + j, r + round(r * 0.16), 2, snow);
+            }
+            for (let d of [-1, 1])
+              for (let j = 0; j < 3; j++) {
+                let v = x + d * (j * 23 + 15);
+                L(x + d * 4, y - 141, v, y - 98, 3, j === 1 ? shade : ice);
+                B(v - 10, y - 100, 20, 5, pine, dk, 1);
+                O(v, y - 99, 10, 3, snow);
+                R(v - 1, y - 94, 3, 4, trim);
+              }
+            B(x - 8, y - 147, 16, 6, teal);
+            O(x, y - 155, 7, 8, dk);
+            O(x, y - 155, 5, 6, gold);
+            R(x - 2, y - 159, 3, 4, snow);
+            star(x, y - 112, 7, "#ffb254");
+          },
+          y - 16,
+        );
+        for (let d of [-1, 1]) tree(x + d * 99, y - 59, 119, true);
+      }
+
       function duck(x, y) {
         O(x, y, 9, 5, dk);
         O(x, y - 1, 8, 4, gold);
@@ -2328,8 +2859,6 @@
         if (i === 1) {
           lamp(x - 51, y - 78);
           lamp(x + 51, y - 78);
-          duck(x + 98, y);
-          duck(x + 123, y + 12);
         }
         if (i === 2) {
           y -= 86;
@@ -2388,7 +2917,8 @@
           fence(x - 123, y - 41, 4);
           bench(x + 84, y - 20);
         }
-        if (i === 4 || i === 23) {
+        if (i === 23) pavilion(x, y);
+        if (i === 4) {
           layer(
             "swings",
             x - 65,
@@ -2402,7 +2932,7 @@
               }
               B(x - 59, y - 113, 124, 9, berry);
               R(x - 61, y - 116, 128, 7, snow);
-              arbor(x, y, i === 23);
+              arbor(x, y, false);
               drawString(x - 52, y - 105, 108);
             },
             y - 17,
@@ -2739,7 +3269,57 @@
       }
       resize();
       window.addEventListener("resize", resize);
+
+      // A travelling pulse meets the brass notch. A hit changes walking speed,
+      // never the path or collision step. Dismissal and pauses stop the clock.
+      let waveStart = 0,
+        rushEnd = -1,
+        combo = 0,
+        lastPulse = -1;
+      function boostFrame() {
+        let e = $("dash");
+        e.hidden = !target || !destName || debug || (P.route.length < 22 && rushEnd < clock);
+        if (e.hidden) return;
+        let age = clock - waveStart,
+          phase = reduced ? 0.5 : (age / 2.5) % 1,
+          hit = rushEnd > clock;
+        let x = round(5 + phase * 110);
+        withInk($("beat"), () => {
+          R(5, 10, 110, 3, "#736282");
+          R(46, 6, 29, 11, hit ? teal : "#b77243");
+          R(48, 8, 25, 7, hit ? "#afffde" : gold);
+          if (!hit) {
+            O(x, 11, 6, 6, dk);
+            star(x, 11, 5, snow);
+          } else for (let j = 0; j < 3; j++) star(35 + 25 * j, 11, 5, gold);
+        });
+        $("dashText").textContent = hit
+          ? "Разгон ×" + (1 + combo / 2).toLocaleString("ru-RU")
+          : reduced
+            ? "Ускориться"
+            : "Поймай звезду";
+      }
+      function dash() {
+        if (!target || rushEnd > clock || $("dash").hidden) return;
+        let phase = (clock - waveStart) / 2.5;
+        if (lastPulse === Math.floor(phase)) return;
+        if (reduced || Math.abs((phase % 1) - 0.5) <= 0.13) {
+          combo = lastPulse === Math.floor(phase) - 1 ? Math.min(3, combo + 1) : 1;
+          lastPulse = Math.floor(phase);
+          rushEnd = clock + 1.65;
+        } else {
+          combo = 0;
+          waveStart = clock;
+          lastPulse = -1;
+        }
+      }
+      $("dash").onclick = dash;
+
       function setRoute(x, y, name) {
+        waveStart = clock;
+        rushEnd = clock;
+        combo = 0;
+        lastPulse = -1;
         endPlay();
         P.tries = 0;
         P.route = path(P, x, y);
@@ -2781,7 +3361,7 @@
       function move(e, dt) {
         let dx = 0,
           dy = 0,
-          s = e.i === 0 ? 96 : 42 + e.i * 1.7;
+          s = e.i === 0 ? (target && rushEnd > clock ? 96 + 48 * combo : 96) : 42 + e.i * 1.7;
         if (e === P) {
           dx =
             +(keys.has("ArrowRight") || keys.has("d")) - +(keys.has("ArrowLeft") || keys.has("a"));
@@ -2843,7 +3423,7 @@
             target = null;
             destName = "";
           }
-        } else if (e.i && !reduced && (e.wait -= dt) < 0) {
+        } else if (e.i && e !== pal && !reduced && (e.wait -= dt) < 0) {
           let opts = sites.filter(
             (t) => hyp(t.x - e.x, t.y - e.y) < 720 && hyp(t.x - e.x, t.y - e.y) > 120,
           );
@@ -2968,24 +3548,53 @@
       }
       let splashAt = -20,
         splashDuck = null;
-      const pondBirds = [
-        [555, 1672],
-        [534, 1685],
-        [674, 1650],
-        [182, 1798],
-        [161, 1811],
-        [301, 1776],
+      // Keep each path inside the water ellipse, clear of the pier. Reuse these
+      // same positions for painting, pointer picking, light and dive ripples.
+      const swims = [
+        [485, 1644, 554, 1681],
+        [532, 1621, 573, 1649],
+        [654, 1620, 637, 1641],
+        [193, 1904, 198, 1887],
+        [244, 1869, 242, 1869],
+        [310, 1908, 307, 1887],
       ];
+      const pondBirds = swims.map(([x, y]) => [x, y]);
+      function swim() {
+        for (let j = 0; j < swims.length; j++) {
+          let [x, y, a, b] = swims[j],
+            bird = pondBirds[j],
+            site = j < 3 ? 3 : 21;
+          let t = act?.i === site ? clock - act.time : -1;
+          let response = t >= 0 ? clamp(Math.min(t / 1.7, (7 - t) / 2.6), 0, 1) : 0;
+          if (reduced) response = t >= 0 ? 1 : 0;
+          let f = response * response * (3 - 2 * response);
+          let drift = reduced ? 0 : Math.sin(clock * 0.65 + j * 2);
+          bird[0] = round(x + (a - x) * f + drift * 3);
+          bird[1] = round(y + (b - y) * f + (reduced ? 0 : Math.cos(clock * 0.85 + j) * 2));
+        }
+      }
+      function ripple(x, y, r) {
+        for (let j = 0; j < 60; j++)
+          R(x + r * Math.sin(j * 0.105), y + 4 + r * 0.26 * Math.cos(j * 0.105), 2, 1, light);
+      }
       function groundDetails() {
+        swim();
         let past = clock - splashAt;
         for (let bird of pondBirds) {
           if (bird !== splashDuck || past >= 2.6) {
             let old = g;
             g = ctx;
-            duck(
-              bird[0] - xoff,
-              bird[1] - yoff + (reduced ? 0 : round(Math.sin(clock * 2 + bird[0]))),
-            );
+            let X = bird[0] - xoff,
+              Y = bird[1] - yoff;
+            let f = reduced ? 0.3 : (clock * 0.64 + bird[0] * 0.001) % 1;
+            ctx.globalAlpha = 1 - f;
+            ripple(X, Y, 8 + 7 * f);
+            ctx.globalAlpha = 1;
+            ctx.save();
+            ctx.translate(X, Y);
+            if (X + xoff > (bird[0] < 380 ? 251 : 591)) ctx.scale(-1, 1);
+            duck(0, 0);
+            ctx.restore();
             g = old;
             continue;
           }
@@ -2995,10 +3604,8 @@
             Y = bird[1] - yoff,
             t = reduced ? 2 : past;
 
-          let a = round(9 + t * 13);
           ctx.globalAlpha = 1 - t / 2.6;
-          for (let j = 0; j < 70; j++)
-            R(X + a * Math.sin(j * 0.09), Y + a * 0.34 * Math.cos(j * 0.09), 2, 1, snow);
+          ripple(X, Y, 6 + 4 * t);
           ctx.globalAlpha = 1;
           if (t > 1.2) {
             duck(X, Y);
@@ -3063,7 +3670,7 @@
         }
         for (let [x, y] of [
           [555, 1640],
-          [254, 1900],
+          [198, 1921],
           [1699, 1424],
           [2850, 642],
         ]) {
@@ -3124,7 +3731,7 @@
         0: "Открыть почту",
         1: "Спустить кораблик",
         2: "Зажечь созвездие",
-        3: "Позвать утёнка",
+        3: "Позвать утят",
         4: "Сесть на качели",
         5: "Вытянуть снимки",
         6: "Включить софит",
@@ -3132,7 +3739,7 @@
         8: "Сыграть мелодию",
         21: "Собрать утят",
         22: "Постучать в окно",
-        23: "Отдохнуть в беседке",
+        23: "Заварить чай",
         24: "Зажечь фонарики",
         25: "Поймать звезду",
         26: "Встряхнуть ёлку",
@@ -3154,17 +3761,16 @@
           $("keys").hidden = false;
           return;
         }
-        if ([4, 23].includes(i)) {
+        if (i === 4) {
           if (ride) {
             push();
             return;
           }
-          ride = { i, angle: 0, speed: i === 4 ? 0.93 : 0.32, born: clock, shed: -10, strokes: 0 };
+          ride = { i, angle: 0, speed: 0.93, born: clock, shed: -10, strokes: 0 };
           keys.clear();
         }
-        if (i === 3) {
-          splashDuck = pondBirds[0];
-          splashAt = clock;
+        if (i === 3 || i === 21) {
+          splashDuck = null;
         }
         if ([5, 6, 7].includes(i)) playGate(sites[i]);
         beginMoment(i);
@@ -3197,7 +3803,7 @@
         ride.angle = clamp(ride.angle + dt * ride.speed, -0.85, 0.85);
       }
       function swingArt(o) {
-        const i = o.x < 2600 ? 4 : 23;
+        const i = 4;
         const seated = ride && ride.i === i,
           ang = seated && !reduced ? ride.angle : 0;
         let x = o.x + 65 - xoff,
@@ -3288,6 +3894,9 @@
         noteDots.push({ i, time: clock });
         if (noteDots.length > 24) noteDots.shift();
         if (!photos.has(8) && !pendingPhoto) queuePhoto(8, 0.42);
+        chime(i);
+      }
+      function chime(i) {
         if (!audible || !sound) return;
         let now = sound.currentTime;
         for (let harmonic of [1, 2, 3]) {
@@ -3437,8 +4046,8 @@
           // Folded sailboats drift downstream and pass under the deck.
           for (let j = 0; j < 3; j++) {
             let u = x + round(62 + t * 25 - j * 36),
-              v = y - 25 + round(21 * j + Math.sin(t * 4) * 2);
-            if (u < x + 70) continue;
+              v = y - 17 + round(14 * Math.sin((u + xoff) / 133) + 17 * j + Math.sin(t * 4) * 2);
+            if (u < x + 79) continue;
             for (let q = 0; q < 6; q++) R(u - 11 + q, v + q, 23 - 2 * q, 1, j % 2 ? pink : gold);
             for (let q = 0; q < 15; q++)
               R(u - 3, v - 15 + q, round(q * 0.8) + 1, 1, q < 4 ? pink : snow);
@@ -3447,16 +4056,22 @@
             R(u - 21, v + 8, 9, 1, light);
           }
         }
-        if (i === 21)
-          for (let j = 0; j < 4; j++) {
-            let px = x - 37 - round(13 * Math.cos(j + t * 2)),
-              py = y - 58 + round(15 * Math.sin(t * 2 + j));
-            if (j < 2) {
-              px = x + 38 + round(6 * Math.sin(j + t));
-              py = y - 70 + j * 16;
+        if (i === 23) {
+          for (let j = 0; j < 2; j++)
+            for (let k = 0; k < 9; k++) {
+              let u = x + (j ? 21 : -21) + round(2 * Math.sin(k * 0.7 + t * 3)),
+                v = y - 54 - round((k * 2 + t * 10) % 18);
+              R(u, v, 2, 2, "#fff4cf");
             }
-            duck(px, py);
-          }
+          for (let d of [-1, 1])
+            for (let j of [0, 1])
+              gleam(
+                x + d * (19 + j * 22),
+                y - 76 - j * 6,
+                round(3 + 2 * Math.sin(t * 3 + j)),
+                gold,
+              );
+        }
         if (i === 22) {
           let u = x + 31,
             v = y - 68;
@@ -3515,29 +4130,58 @@
         g = old;
         ctx.globalAlpha = 1;
       }
-      function companion() {
-        if (!act || act.i !== 3 || clock - act.time < 1.9) return;
-        let t = clock - act.time,
-          old = g;
-        g = ctx;
-        let b = sites[3],
-          k = clamp((t - 1.9) / 1.6, 0, 1);
-        let dx = b.x - 69 + (P.x - b.x + 40) * k,
-          dy = b.y - 104 + (P.y - b.y + 104) * k;
-        if (t < 6.9) {
-          let u = round(dx) - xoff,
-            v =
-              round(dy) -
-              yoff -
-              (reduced ? 0 : round(Math.abs(Math.sin(t * 5)) * 4 + Math.sin(k * Math.PI) * 27));
-          duck(u, v);
-          R(u + 11, v - 7, 7, 3, pine);
-        }
-        g = old;
-      }
-
       const photos = new Map();
       const guide = [0, 1, 2, 8, 4, 3, 5, 6, 7, 21, 22, 23, 24, 25, 26];
+
+      // Postcards are sizeable. Keep one lossless frame per place outside localStorage.
+      function albumOffline() {
+        $("albumError").hidden = false;
+      }
+      let album;
+      try {
+        let req = indexedDB.open("wowstorg-park-cards-v1", 1);
+        req.onupgradeneeded = () => req.result.createObjectStore("cards");
+        req.onerror = albumOffline;
+        req.onsuccess = () => {
+          album = req.result;
+          album.onversionchange = () => album.close();
+          let all = album.transaction("cards").objectStore("cards").getAll();
+          all.onerror = albumOffline;
+          all.onsuccess = async () => {
+            for (const { i, blob, night } of all.result) {
+              if (!guide.includes(i) || photos.has(i)) continue;
+              try {
+                let cut = await createImageBitmap(blob);
+                if (!photos.has(i)) photos.set(i, { cut, night });
+                else cut.close();
+              } catch {
+                albumOffline();
+              }
+            }
+            if ($("post").open) printPost();
+          };
+          for (let [i, p] of photos) writeCard(i, p);
+        };
+      } catch {
+        albumOffline();
+      }
+      function writeCard(i, p) {
+        if (!album) return;
+        p.cut.toBlob((blob) => {
+          if (p !== photos.get(i)) return;
+          try {
+            if (!blob) return albumOffline();
+            let put = album
+              .transaction("cards", "readwrite")
+              .objectStore("cards")
+              .put({ i, night: p.night, blob }, i);
+            put.onerror = albumOffline;
+          } catch {
+            albumOffline();
+          }
+        });
+      }
+
       let pendingPhoto = null,
         page = 0,
         notice = 0;
@@ -3571,7 +4215,9 @@
           cut.height,
         );
         let fresh = !photos.has(i);
+        photos.get(i)?.cut.close?.();
         photos.set(i, { cut, night });
+        writeCard(i, photos.get(i));
         if (i && fresh) {
           notice = clock + 3.6;
           $("souvenir").textContent = "Открытка · " + a.n;
@@ -3789,18 +4435,28 @@
           O(px + 25, y - 92, 20, 20, dk);
           R(px + 38, y - 93, 24, 9, dk);
           ctx.restore();
-          if (t > 1.48) duck(x + 49 - round(17 * clamp((t - 1.48) * 4, 0, 1)), y - 46);
+          if (t > 1.48) {
+            let u = x + 49 - round(17 * clamp((t - 1.48) * 4, 0, 1));
+            ctx.drawImage(sprites[2], u - 14, y - 75, 28, 34);
+          }
         } else {
           B(x - 34, y - 81, 68, 20, dk);
           for (let j = 0; j < 3; j++) {
             let px = x - 21 + j * 21;
-            O(px, y - 71, 7, 7, j < 2 && t > 0.24 + j * 0.6 ? gold : "#766680");
+            O(px, y - 71, 7, 7, t > 0.24 + j * 0.6 ? (j === 2 ? "#61f2a2" : gold) : "#766680");
             R(px - 3, y - 75, 4, 2, snow);
           }
-          if (t > 1.43) {
-            let drop = clamp((t - 1.43) * 2, 0, 1);
-            duck(x + 21 + round(24 * (1 - drop)), y - 76 - round(51 * (1 - drop)));
-          }
+          if (t > 1.44)
+            for (let j = 0; j < 20; j++) {
+              let f = (t - 1.44) * 0.75;
+              R(
+                x - 47 + j * 5,
+                y - 82 + round(f * f * 45 - 34 * f + (j % 4) * 5),
+                2,
+                4,
+                colors[j % 5],
+              );
+            }
         }
         g = old;
       }
@@ -3877,6 +4533,8 @@
           } else if (o.kind === "fountain") {
             glow(x + 85, y + 27, 60, 60, warm);
             glow(x + 85, y + 94, 115, 49, "#88ffff", 0.98);
+          } else if (o.kind === "pavilion") {
+            glow(x + 84, y + 100, 98, 82, warm, 0.96);
           } else if (o.kind === "swings") {
             glow(x + 68, y + 50, 96, 86, warm, 0.82);
           } else if (o.kind === "gifts") {
@@ -4033,10 +4691,1151 @@
         g = old;
       }
 
+      // Festival. Cosmetic local saves only. Never touch the pet wallet or order data.
+      const fest = $("festival"),
+        board = $("board"),
+        scene = $("scene"),
+        pen = scene.getContext("2d");
+      pen.imageSmoothingEnabled = false;
+      const stations = [1, 3, 23],
+        titles = ["Огни на реке", "Утиный хор", "Свет в беседке"],
+        labels = ["Поймай пять огней", "Повтори перекличку", "Почини гирлянду"];
+      const patterns = [
+        [
+          "Лисёнок",
+          [
+            "100000001",
+            "110000011",
+            "111111111",
+            "101111101",
+            "011010110",
+            "001101100",
+            "000111000",
+          ],
+        ],
+        ["Комета", ["000000011", "001000110", "011101100", "111111000", "011101110", "001000001"]],
+        [
+          "Сердце",
+          [
+            "011000110",
+            "111101111",
+            "111111111",
+            "011111110",
+            "001111100",
+            "000111000",
+            "000010000",
+          ],
+        ],
+        [
+          "Ёлочка",
+          [
+            "000010000",
+            "000111000",
+            "001111100",
+            "000111000",
+            "001111100",
+            "011111110",
+            "111111111",
+            "000010000",
+          ],
+        ],
+        [
+          "Снежинка",
+          [
+            "010010010",
+            "101010101",
+            "011111110",
+            "001010100",
+            "111111111",
+            "001010100",
+            "011111110",
+            "101010101",
+            "010010010",
+          ],
+        ],
+        ["Кит", ["001010000", "000100000", "011110101", "110111010", "111111110", "011111100"]],
+        ["Корона", ["100010001", "110111011", "111111111", "011101110", "011111110"]],
+      ];
+      const inks = ["#ff996d", "#89eced", "#ff8199", "#78edbe", "#a9ceff", "#b8a5ff", "#ffda72"];
+
+      // The day picks a neighbour independently from the landmark.
+      const clues = [
+        [8, "Тут даже у сосулек есть голос.", "Послушай трубы к востоку от площади."],
+        [
+          4,
+          "Здесь с крыши слетает снег, если посильнее раскачаться.",
+          "Ищи сад за восточным мостом.",
+        ],
+        [2, "Стою у воды. Здесь даже зимой не замерзает звезда.", "Перейди Большой мост на север."],
+        [5, "Вместо окна тут огромный объектив. Улыбнись!", "Ищи домик на западе за рекой."],
+        [6, "Я за кулисами. Слышишь, как проверяют микрофон?", "Ищи занавес на севере парка."],
+        [
+          7,
+          "Я уже у клетчатой полосы. Ты на старт или на финиш?",
+          "Посмотри на арку на северо-востоке.",
+        ],
+        [3, "Тут три жёлтых певца и деревянный причал.", "Ищи большой пруд к западу от двора."],
+      ];
+      const names = [
+        "",
+        "Лютик",
+        "Лёд",
+        "Персик",
+        "Мята",
+        "Какао",
+        "Луна",
+        "Ирис",
+        "Слива",
+        "Пломбир",
+      ];
+      let pal = null,
+        found = false,
+        met = new Set(),
+        clue;
+      function hideFriend() {
+        clue = clues[(today + 3) % clues.length];
+        pal = people[1 + (today % 9)];
+        if (!pal) return;
+        const a = sites[clue[0]];
+        Object.assign(pal, xy(nearestFree(a.x + 42, a.y + 22)), {
+          route: [],
+          moving: false,
+          last: -1,
+        });
+      }
+      function findFriend() {
+        pageFest("hunt", found ? "Снимок на память" : "Прятки · " + names[pal.i]);
+        if (found) {
+          words(
+            "На фото — " + names[pal.i] + " и твой Дино",
+            "Встреч в коллекции — " + met.size + " из 9. Завтра будет прятаться другой сосед.",
+          );
+          tool("Сохранить фото", () => {
+            const c = document.createElement("canvas");
+            c.width = 1152;
+            c.height = 436;
+            const q = c.getContext("2d");
+            q.imageSmoothingEnabled = false;
+            q.drawImage(scene, 0, 0, 1152, 436);
+            const a = document.createElement("a");
+            a.download = "Дино и " + names[pal.i] + ".png";
+            a.href = c.toDataURL();
+            a.click();
+          });
+          tool("К афише", poster, "link");
+          return;
+        }
+        words(
+          "«" + clue[1] + "»",
+          "Найди этого Дино в парке и нажми на него рядом. Другие соседи подскажут направление.",
+        );
+        tool(
+          "Ещё подсказка",
+          () => words("«" + clue[2] + "»", "Загляни за ближайший поворот."),
+          "link",
+        );
+        tool("Открыть карту", () => {
+          fest.close();
+          atlas();
+        });
+      }
+      function greet(e) {
+        if (hyp(P.x - e.x, P.y - e.y) > 96) {
+          setRoute(e.x - 32, e.y + 12, "К соседу");
+          return;
+        }
+        e.wait = 2;
+        e.route = [];
+        e.last = P.x < e.x ? -1 : 1;
+        if (e === pal) {
+          found = true;
+          met.add(e.i);
+          saveFest();
+          celebrate = clock;
+          findFriend();
+          return;
+        }
+        const dx = pal.x - P.x,
+          dy = pal.y - P.y;
+        let direction =
+          hyp(dx, dy) < 120
+            ? "Совсем рядом!"
+            : Math.abs(dx) > Math.abs(dy)
+              ? dx > 0
+                ? "На восток →"
+                : "На запад ←"
+              : dy > 0
+                ? "На юг ↓"
+                : "На север ↑";
+        notice = clock + 3.4;
+        $("souvenir").textContent = names[e.i] + " · " + (found ? "До встречи!" : direction);
+        $("souvenir").onclick = findFriend;
+      }
+      function portrait(t) {
+        skyArt(t, today % 7, found);
+        let x = found ? 175 : 144;
+        O(x, 101, 26, 5, shade);
+        g.drawImage(sprites[pal.i], x - 31, 36, 62, 74);
+        if (found) {
+          O(110, 101, 27, 5, shade);
+          g.drawImage(pose("front"), 79, 36, 62, 74);
+          star(144, 58, 5, gold);
+        }
+      }
+
+      let dayIndex = () => Math.floor((Date.now() + 21600000) / 86400000);
+      const storageKey = "wowstorg.winter.festival.v1";
+      let today = dayIndex(),
+        wins = 0,
+        shelf = [],
+        best = 0,
+        mode = "poster",
+        game = null,
+        celebrate = -20,
+        chosenLamp = 0,
+        trial = [false, false, false];
+      function readFest() {
+        try {
+          const s = JSON.parse(localStorage.getItem(storageKey) || "{}");
+          if (Array.isArray(s.shelf))
+            shelf = [...new Set(s.shelf.filter((i) => Number.isInteger(i) && patterns[i]))];
+          if (s.day === today) {
+            wins = s.wins & 7;
+            found = !!s.found;
+          }
+          if (Array.isArray(s.met))
+            met = new Set(s.met.filter((i) => Number.isInteger(i) && i > 0 && i <= 9));
+          best = Number.isInteger(s.best) ? clamp(s.best, 0, 12) : 0;
+          chosenLamp = shelf.includes(s.chosen) ? s.chosen : (shelf.at(-1) ?? 0);
+          if (Array.isArray(s.places))
+            for (let i of s.places) if (named.includes(sites[i])) seen.add(sites[i]);
+        } catch {
+          $("persist").hidden = false;
+        }
+      }
+      function saveFest() {
+        try {
+          localStorage.setItem(
+            storageKey,
+            JSON.stringify({
+              day: today,
+              wins,
+              found,
+              met: [...met],
+              shelf,
+              best,
+              chosen: chosenLamp,
+              places: [...seen].map((a) => sites.indexOf(a)),
+            }),
+          );
+        } catch {
+          $("persist").hidden = false;
+        }
+      }
+      function renew() {
+        let d = dayIndex();
+        if (today !== d) {
+          today = d;
+          wins = 0;
+          found = false;
+          hideFriend();
+          refreshPass();
+          saveFest();
+        }
+      }
+      function badge(x, y, id, size) {
+        let rows = patterns[id][1];
+        for (let j = 0; j < rows.length; j++)
+          for (let k = 0; k < 9; k++)
+            if (rows[j][k] === "1") {
+              let u = x + size * (k - 4),
+                v = y + size * (j - Math.floor(rows.length / 2));
+              R(u, v, size, size, inks[id]);
+              if (size >= 3) R(u, v, size - 1, size - 1, "#fff6bb");
+            }
+      }
+      function lantern(x, y, c) {
+        R(x - 1, y - 11, 2, 6, dk);
+        B(x - 4, y - 7, 9, 13, c, dk, 1);
+        B(x - 5, y - 5, 11, 9, c, dk, 1);
+        R(x - 3, y - 5, 6, 9, c === "#897792" ? "#b6a2a6" : "#fff4a2");
+        R(x - 4, y + 6, 9, 2, bark);
+        R(x, y + 8, 1, 3, pink);
+      }
+      function withInk(canvas, draw) {
+        const prev = g;
+        g = canvas.getContext("2d");
+        g.save();
+        g.imageSmoothingEnabled = false;
+        g.clearRect(0, 0, canvas.width, canvas.height);
+        draw();
+        g.restore();
+        g = prev;
+      }
+      function qty() {
+        return stations.filter((_, i) => wins & (1 << i)).length;
+      }
+      let homecoming = false,
+        checkDay = 0;
+      function refreshPass() {
+        withInk($("lamp"), () => lantern(9, 9, inks[today % 7]));
+        $("pass").hidden = false;
+        passText();
+      }
+      function passText() {
+        if (clock > checkDay) {
+          renew();
+          checkDay = clock + 15;
+        }
+        const n = stations.indexOf(nearby);
+        const label =
+          n >= 0 && !(wins & (1 << n))
+            ? "Играть · " + titles[n]
+            : wins === 7
+              ? "Коллекция · " + shelf.length + " / 7"
+              : "Фестиваль огней · " + qty() + " / 3";
+        if ($("quest").textContent !== label) $("quest").textContent = label;
+        $("pass").hidden = debug || !!ride || !$("keys").hidden;
+      }
+      function festivalWorld() {
+        if (homecoming && !target) {
+          homecoming = false;
+          if (hyp(P.x - sites[0].x, P.y - sites[0].y) < 72) {
+            celebrate = clock;
+            queuePhoto(0, 1);
+          }
+        }
+        let old = g;
+        g = ctx;
+        for (let i = 0; i < 3; i++) {
+          let a = sites[stations[i]],
+            x = a.x - xoff,
+            y = a.y - yoff;
+          if (x < -75 || x > w + 75 || y < -30 || y > h + 180) continue;
+          let u = x + [50, 33, 0][i],
+            v = y + [-35, -123, -129][i];
+          if (wins & (1 << i)) {
+            lantern(u, v, inks[today % 7]);
+            gleam(u, v, 3, gold);
+          } else {
+            let bob = reduced ? 0 : round(2 * Math.sin(clock * 3));
+            O(u, v + bob, 9, 9, dk);
+            star(u, v + bob, 6, gold);
+          }
+        }
+        if (pal && !found && hyp(pal.x - P.x, pal.y - P.y) < 95) {
+          let a = round(pal.x) - xoff,
+            b = round(pal.y) - yoff - 54;
+          O(a, b, 7, 7, dk);
+          star(a, b, 4, pink);
+        }
+        let x = sites[0].x - xoff,
+          y = sites[0].y - yoff;
+        if (x > -180 && x < w + 180 && y > -30 && y < h + 235) {
+          for (let j = 0; j < 3; j++) {
+            let a = x - 40 + 60 * j,
+              v = y - 98 + (j === 1 ? 6 : 0);
+            R(a, v - 18, 1, 16, dk);
+            lantern(a, v, wins & (1 << j) ? inks[today % 7] : "#897792");
+          }
+          if (shelf.length) {
+            let u = x + 14,
+              v = y - 141;
+            R(u - 1, v + 19, 3, 22, bark);
+            O(u, v, 21, 21, dk);
+            O(u, v, 19, 19, "#473065");
+            badge(u - 1, v - 1, chosenLamp, 3);
+            for (let j = 0; j < 9; j++) {
+              let a = (j * Math.PI * 2) / 9;
+              O(
+                u + round(19 * Math.sin(a)),
+                v + round(19 * Math.cos(a)),
+                1,
+                1,
+                j % 2 ? gold : snow,
+              );
+            }
+          }
+        }
+        if (!reduced && clock - celebrate < 4)
+          for (let j = 0; j < 36; j++) {
+            let f = (clock - celebrate - (j % 4) * 0.25) * 0.47;
+            if (f < 0 || f > 1) continue;
+            let a = j * 2.4;
+            ctx.globalAlpha = 1 - f * f;
+            gleam(
+              round(P.x - xoff + Math.sin(a) * 70 * f),
+              round(P.y - yoff - 25 - Math.cos(a) * 50 * f - 100 * f + 80 * f * f),
+              2,
+              inks[j % 7],
+            );
+          }
+        ctx.globalAlpha = 1;
+        g = old;
+      }
+      function skyArt(t, emblem, full, lights = wins) {
+        for (let j = 0; j < 19; j++)
+          R(
+            0,
+            j * 6,
+            288,
+            6,
+            "rgb(" + (38 + j * 4) + "," + (26 + j * 5) + "," + (83 + j * 7) + ")",
+          );
+        for (let j = 0; j < 288; j += 2) {
+          let v = round(
+            24 + 13 * Math.sin(j * 0.034 + t * 0.31) + 9 * Math.sin(j * 0.063 - t * 0.33),
+          );
+          for (let k = 0; k < 10; k++) {
+            g.globalAlpha = (0.28 - k * 0.027) * (1 + 0.39 * Math.cos(j * 0.53));
+            R(j, v - 3 * k, 2, 3, "#6effdb");
+          }
+        }
+        g.globalAlpha = 1;
+        for (let j = 0; j < 80; j++) R((j * 47) % 288, (j * 53) % 70, j % 5 ? 1 : 2, 1, snow);
+        for (let d = 0; d < 2; d++)
+          for (let j = 0; j < 288; j += 2) {
+            let a = round(
+              51 + d * 17 + 9 * Math.sin(j / 25 + d) + 4 * Math.sin(j / 7) + Math.sin(j * 0.85),
+            );
+            R(j, a, 2, 50, d ? "#42376f" : "#7664a2");
+            R(j, a, 2, 3, d ? "#6b659c" : "#afa1cd");
+          }
+        for (let j = 0; j < 15; j++) {
+          let x = j * 22,
+            y = 82 - ((j * 29) % 12);
+          R(x - 10, y, 21, 17, "#362753");
+          for (let k = 0; k < 11; k++) {
+            R(x - k, y - 10 + k, 2 * k + 1, 2, bark);
+            R(x - k, y - 10 + k, 3, 2, ice);
+          }
+          for (let k = -1; k <= 1; k++) R(x + 6 * k - 1, y + 3, 3, 5, (k + j) % 4 ? gold : wood);
+        }
+        for (let j = 0; j < 288; j++) R(j, 87 + round(4 * Math.cos(j / 28)), 1, 30, "#a9c3ed");
+        for (let d of [0, 288])
+          for (let j = 0; j < 4; j++) {
+            let x = d + (d ? -1 : 1) * j * 15,
+              y = 91 + j * 3;
+            for (let k = 0; k < 4; k++) {
+              let a = round(54 - j * 9 - k * 8);
+              for (let m = 0; m <= k * 4 + 6; m++) {
+                R(x - m, y - a + m, 2 * m + 1, 2, "#253053");
+                R(x - m, y - a + m, round(m * 0.7) + 1, 2, "#6d96c0");
+              }
+            }
+          }
+        for (let j = 0; j < 288; j++) {
+          let y = round(5 + 16 * Math.abs(Math.sin((j * Math.PI) / 144)));
+          R(j, y, 1, 1, dk);
+          if (j % 18 === 0) {
+            R(j, y, 1, 5, dk);
+            O(j, y + 5, 2, 3, j % 36 ? gold : pink);
+          }
+        }
+        for (let j = 0; j < 3; j++) {
+          let x = 73 + 71 * j,
+            v = j === 1 ? 14 : 34;
+          R(x, v - 15, 1, 13, dk);
+          lantern(x, v, full || lights & (1 << j) ? inks[emblem] : "#897792");
+        }
+        O(144, 54, 27, 27, "#2e234f");
+        O(144, 54, 25, 25, inks[emblem]);
+        O(144, 54, 23, 23, "#42335b");
+        badge(142, 52, emblem, 4);
+        if (mode !== "hunt")
+          for (let j = 0; j < 3; j++) {
+            let x = [85, 144, 203][j],
+              y = j === 1 ? 106 : 100;
+            O(x, y, 17, 3, "#6986bf");
+            g.drawImage(
+              j === 1 ? pose("front", 0, t % 4 > 3.85) : sprites[j + 2],
+              x - 18,
+              y - 39,
+              36,
+              43,
+            );
+          }
+        for (let j = 0; j < 4; j++)
+          star([51, 105, 181, 243][j], 48 + (j % 2) * 9, 4 + round(Math.sin(t * 3 + j)), snow);
+      }
+      function elem(tag, txt, cls) {
+        let a = document.createElement(tag);
+        a.textContent = txt;
+        if (cls) a.className = cls;
+        return a;
+      }
+      function button(parent, txt, run, cls) {
+        const btn = elem("button", txt, cls);
+        btn.onclick = run;
+        parent.append(btn);
+        return btn;
+      }
+      function tool(txt, run, cls = "prime") {
+        return button($("tools"), txt, run, cls);
+      }
+      function words(title, desc) {
+        $("copy").replaceChildren(elem("strong", title), desc);
+      }
+      function pageFest(type, title) {
+        mode = type;
+        game = null;
+        board.replaceChildren();
+        board.className = "";
+        $("tools").replaceChildren();
+        $("copy").replaceChildren();
+        $("festTitle").textContent = title;
+        $("backFest").hidden = type === "poster";
+        fest.dataset.mode = type;
+        if (!fest.open) {
+          press = null;
+          keys.clear();
+          endPlay();
+          fest.showModal();
+        }
+        fest.scrollTop = 0;
+        $("closeFest").focus({ preventScroll: true });
+      }
+      function poster() {
+        renew();
+        pageFest("poster", "Фестиваль огней");
+        const id = today % 7,
+          done = wins === 7;
+        words(
+          done ? "Праздник во дворе" : qty() ? "Горит " + qty() + " из трёх" : "Зажги три фонаря",
+          done
+            ? "Сегодня на гирлянде «" + patterns[id][0] + "». Завтра будет другой узор."
+            : "Выиграй в трёх местах и укрась двор. Сегодняшний узор — «" + patterns[id][0] + "».",
+        );
+        stations.forEach((n, i) => {
+          const won = wins & (1 << i);
+          let b = button(board, "", () => travel(i), "leg");
+          let c = document.createElement("canvas");
+          c.width = 48;
+          c.height = 42;
+          withInk(c, () => {
+            if (i === 0) {
+              O(24, 32, 21, 4, teal);
+              boat(23, 28);
+            }
+            if (i === 1) {
+              g.scale(1.5, 1.5);
+              duck(13, 18);
+            }
+            if (i === 2) {
+              let a = objects.find((o) => o.kind === "pavilion");
+              g.drawImage(a.canvas, 3, 0, 42, 42);
+            }
+          });
+          let title = elem("span", "");
+          title.append(
+            elem("b", sites[n].n),
+            elem("small", won ? "Готово · " + titles[i] : labels[i]),
+          );
+          b.append(c, title, elem("em", nearby === n ? (won ? "Ещё раз" : "Играть") : "Идти →"));
+        });
+        let invite = button(board, "", findFriend, "leg"),
+          face = document.createElement("canvas");
+        face.width = 48;
+        face.height = 42;
+        withInk(face, () => g.drawImage(sprites[pal.i], 0, 0, 80, 70, 3, 1, 42, 38));
+        let caption = elem("span", "");
+        caption.append(
+          elem("b", found ? "Снимок с другом" : "Прятки дня"),
+          elem("small", found ? "Встречи · " + met.size + " из 9" : "Кто сегодня прячется?"),
+        );
+        invite.append(face, caption, elem("em", found ? "Смотреть" : "Подсказка"));
+        tool("Заявки · пример", trialPage, "link");
+        if (done) tool("Во двор", goHome);
+        if (shelf.length) tool("Узоры · " + shelf.length + "/7", collection, "link");
+      }
+      function goHome() {
+        fest.close();
+        if (nearby !== 0) {
+          setRoute(sites[0].x, sites[0].y, sites[0].n);
+          homecoming = true;
+        } else celebrate = clock;
+      }
+      function travel(i) {
+        let n = stations[i],
+          a = sites[n];
+        if (nearby === n && !target) {
+          launch(i);
+          return;
+        }
+        fest.close();
+        setRoute(a.x, a.y, a.n);
+      }
+      function collection() {
+        pageFest("shelf", "Гирлянда во дворе");
+        let pos = shelf.indexOf(chosenLamp);
+        function choose() {
+          chosenLamp = shelf[pos];
+          saveFest();
+          words(
+            patterns[chosenLamp][0] + " · " + (pos + 1) + " из " + shelf.length,
+            "Этот узор теперь висит над двором. Следующий фестиваль начнётся в полночь по Омску.",
+          );
+        }
+        choose();
+        if (shelf.length > 1)
+          tool("←", () => {
+            pos = (pos + shelf.length - 1) % shelf.length;
+            choose();
+          });
+        tool("Во двор", goHome);
+        if (shelf.length > 1)
+          tool("→", () => {
+            pos = (pos + 1) % shelf.length;
+            choose();
+          });
+      }
+      function trialPage() {
+        pageFest("sample", "Вклад в праздник");
+        words(
+          "Пример · заявка на 12 000 ₽",
+          "Отметь события и посмотри на фонари. Это пример без доступа к заявкам и кошельку.",
+        );
+        let checks = [
+          "Закрытая заявка Grinvich",
+          "Идеальный возврат без просрочки",
+          "Оценка сервиса от 1 до 5",
+        ].map((s, i) => {
+          let l = elem("label", "", "trial"),
+            a = document.createElement("input");
+          a.type = "checkbox";
+          a.checked = trial[i];
+          a.onchange = () => {
+            trial[i] = a.checked;
+            if (!trial[0]) trial.fill(false);
+            sync();
+          };
+          l.append(a, s);
+          board.append(l);
+          return a;
+        });
+        let output = elem("span", "", "note");
+        board.append(output);
+        function sync() {
+          checks.forEach((a, i) => {
+            a.checked = trial[i];
+            a.disabled = !!i && !trial[0];
+          });
+          let total = (trial[0] ? 5 : 0) + (trial[1] ? 2 : 0) + (trial[2] ? 1 : 0);
+          output.textContent =
+            "По тарифу Дино — " +
+            total +
+            " монет. За выдачу на 12 000 ₽ начисляется 5, за идеальный возврат ещё 2, за любую оценку ещё 1. Игра не влияет на рабочий рейтинг.";
+        }
+        sync();
+        tool("К афише", poster);
+      }
+      function win(i, desc) {
+        let first = !(wins & (1 << i));
+        wins |= 1 << i;
+        let full = wins === 7;
+        if (full && !shelf.includes(today % 7)) shelf.push(today % 7);
+        if (full && first) chosenLamp = today % 7;
+        saveFest();
+        refreshPass();
+        celebrate = clock;
+        pageFest("reward", titles[i]);
+        words(
+          full
+            ? "Все фонари горят!"
+            : first
+              ? "Зажжено фонарей · " + qty() + " из 3"
+              : "Фонарь уже горит",
+          desc + (full ? " Узор «" + patterns[today % 7][0] + "» в коллекции." : ""),
+        );
+        tool("Ещё раз", () => launch(i), "link");
+        if (full) tool("Во двор", goHome);
+        else {
+          let next = stations.findIndex((n, j) => !(wins & (1 << j)));
+          tool("Идти · " + sites[stations[next]].n, () => travel(next));
+        }
+      }
+      $("pass").onclick = () => {
+        renew();
+        let i = stations.indexOf(nearby);
+        if (i >= 0 && !(wins & (1 << i)) && !target) launch(i);
+        else poster();
+      };
+      $("closeFest").onclick = () => fest.close();
+      $("backFest").onclick = poster;
+      fest.onclose = () => {
+        game = null;
+        mode = "poster";
+        keys.clear();
+        prevTime = performance.now();
+      };
+      readFest();
+      hideFriend();
+      refreshPass();
+
+      // Build one repeatable challenge per station and Omsk date.
+      function daily(i) {
+        let state = today * 97 + i * 27011;
+        return (n) => {
+          state = (state * 48271) % 2147483647;
+          return Math.floor((state * n) / 2147483647);
+        };
+      }
+      function launch(i) {
+        renew();
+        pageFest(i, titles[i]);
+        game = { rng: daily(i), t: 0 };
+        if (i === 0) river();
+        if (i === 1) choir();
+        if (i === 2) wire();
+      }
+      function boat(x, y) {
+        R(x - 1, y - 25, 2, 26, dk);
+        R(x, y - 25, 10, 5, berry);
+        for (let j = 0; j < 16; j++) {
+          R(x + 2, y - 19 + j, 1 + Math.floor(j * 0.72), 1, snow);
+          R(x - 3 - Math.floor(j * 0.52), y - 19 + j, 2 + Math.floor(j * 0.52), 1, "#ffda69");
+        }
+        for (let j = 0; j < 8; j++) {
+          R(x - 16 + j, y - 4 + j, 32 - 2 * j, 2, dk);
+          if (j < 6) R(x - 14 + j, y - 3 + j, 28 - 2 * j, 1, j < 2 ? pink : wood);
+        }
+      }
+      function river() {
+        Object.assign(game, {
+          lane: 1,
+          score: 0,
+          pos: 0,
+          active: false,
+          rows: [],
+          wave: 0,
+          streak: 0,
+          high: 0,
+        });
+        let last = 1;
+        for (let i = 0; i < 12; i++) {
+          let a = game.rng(3);
+          if (a === last) a = (a + 1 + game.rng(2)) % 3;
+          game.rows.push([a, (a + 1 + game.rng(2)) % 3]);
+          last = a;
+        }
+        board.className = "pad";
+        for (let j = 0; j < 3; j++) {
+          let btn = button(board, ["←", "●", "→"][j], () => steer(j));
+          btn.setAttribute("aria-label", ["Левый рукав", "Центр", "Правый рукав"][j]);
+        }
+        words(
+          "Проведи кораблик между льдинами",
+          "Собери 5 звёзд из 12. Выбирай ряд кнопками или клавишами 1–3. Лёд прерывает серию." +
+            (best ? " Рекорд — " + best + " из 12." : ""),
+        );
+        game.step = reduced;
+        tool(
+          game.step ? "По ходам" : "В реальном времени",
+          (e) => {
+            game.step = !game.step;
+            e.currentTarget.textContent = game.step ? "По ходам" : "В реальном времени";
+          },
+          "link",
+        );
+        tool("Отчалить", () => {
+          game.active = true;
+          $("tools").replaceChildren();
+          riverInfo();
+          if (!game.step)
+            tool("Пауза", (e) => {
+              game.pause = !game.pause;
+              e.currentTarget.textContent = game.pause ? "Продолжить" : "Пауза";
+              riverInfo();
+            });
+        });
+      }
+      function riverInfo() {
+        words(
+          (game.pause ? "Пауза · " : "") +
+            "Звёзды " +
+            game.score +
+            " / 12   ·   Серия " +
+            game.streak,
+          game.step
+            ? "Выбери ряд для следующего хода."
+            : "Цель — пять звёзд. Направляй кораблик к звёздам.",
+        );
+      }
+      function steer(j) {
+        if (game.pause) return;
+        game.lane = j;
+        if (game.active && game.step) passRow();
+      }
+      function passRow() {
+        let t = game,
+          [a, b] = t.rows[t.wave];
+        t.pos = 0;
+        t.flash = 0.35;
+        if (t.lane === a) {
+          t.score++;
+          t.streak++;
+          t.hit = "star";
+          t.high = Math.max(t.high, t.streak);
+        } else {
+          t.streak = 0;
+          t.hit = t.lane === b ? "ice" : "none";
+        }
+        if (++t.wave < 12) {
+          riverInfo();
+          return;
+        }
+        best = Math.max(best, t.score);
+        saveFest();
+        if (t.score >= 5) {
+          win(0, "Звёзд — " + t.score + " из 12. Лучшая серия — " + t.high + ".");
+          return;
+        }
+        let score = t.score;
+        pageFest("retry", "Огни на реке");
+        words(
+          "Поймано " + score + " из 12",
+          "Для фонаря нужно 5 звёзд. Попробуй режим «По ходам», если хочется плыть в своём темпе.",
+        );
+        tool("Ещё раз", () => launch(0));
+      }
+      function riverFrame(t) {
+        const a = game,
+          xx = [78, 144, 210];
+        R(0, 0, 288, 109, "#3778ae");
+        for (let j = 0; j < 58; j++) {
+          let x = (j * 49) % 288,
+            y = round((j * 19 + (a.step ? 0 : t * 39)) % 113) - 4;
+          R(x, y, 9, 2, j % 3 ? "#5296c0" : "#79cbd7");
+        }
+        for (let x of [111, 177]) for (let k = 0; k < 12; k++) R(x, k * 10, 1, 6, "#94cddb");
+        for (let d of [-1, 1]) {
+          for (let j = 0; j < 110; j++) {
+            let w = round(31 + 5 * Math.sin(j * 0.11) + 4 * Math.sin(j * 0.27));
+            let x = d < 0 ? 0 : 288 - w;
+            R(x, j, w, 1, ice);
+            R(d < 0 ? 0 : x + 4, j, w - 4, 1, snow);
+            R(d < 0 ? 0 : x + 9, j, w - 9, 1, shade);
+          }
+          for (let k = 0; k < 4; k++) {
+            let x = d < 0 ? 14 : 274,
+              y = 14 + k * 30;
+            O(x, y, 11, 7, dk);
+            O(x, y - 2, 11, 6, ice);
+            O(x, y - 4, 9, 5, snow);
+            if (k % 3 === 1) lantern(x, y - 9, gold);
+          }
+        }
+        const [mark, rock] = a.rows[a.wave],
+          v = a.step || !a.active ? 30 : round(-8 + a.pos * 86);
+        O(xx[rock], v + 2, 21, 9, dk);
+        O(xx[rock], v, 21, 9, shade);
+        O(xx[rock], v - 4, 19, 8, ice);
+        O(xx[rock] - 2, v - 6, 15, 6, snow);
+        let u = xx[mark];
+        O(u, v, 13, 13, "#508db9");
+        star(u, v, 12, dk);
+        star(u, v, 10, gold);
+        star(u, v, 5, "#fff3b5");
+        let x = xx[a.lane];
+        O(x, 94, 21, 6, light);
+        O(x, 92, 18, 6, teal);
+        boat(x, 91);
+        if (a.flash > 0 && a.hit !== "none")
+          for (let j = 0; j < 6; j++) {
+            let r = 16 + (1 - a.flash / 0.35) * 15;
+            star(
+              x + round(r * Math.sin(j)),
+              80 + round(r * Math.cos(j)),
+              3,
+              a.hit === "star" ? gold : snow,
+            );
+          }
+        for (let j = 0; j < 3; j++) board.children[j].classList.toggle("lit", j === a.lane);
+      }
+      function choir() {
+        let seq = [];
+        for (let j = 0; j < 4; j++) {
+          let n = game.rng(3);
+          if (n === seq.at(-1)) n = (n + 1) % 3;
+          seq.push(n);
+        }
+        Object.assign(game, { seq, round: 3, answer: [], playing: false, last: -1, glint: 0 });
+        words(
+          "Кто пел первым?",
+          "Запомни, как загораются утята, и повтори по порядку. Сначала три голоса, затем четыре.",
+        );
+        board.className = "pad";
+        for (let j = 0; j < 3; j++) {
+          let b = button(board, String(j + 1), () => answer(j));
+          b.disabled = true;
+        }
+        let soundBtn = tool(
+          audible ? "Выключить звук" : "Включить звук",
+          async () => {
+            try {
+              if (!sound) sound = new AudioContext();
+              if (audible) await sound.suspend();
+              else await sound.resume();
+              audible = !audible;
+              $("audio").setAttribute("aria-pressed", String(audible));
+              soundBtn.textContent = $("audio").textContent = audible
+                ? "Выключить звук"
+                : "Включить звук";
+            } catch {
+              soundBtn.textContent = "Без звука";
+              soundBtn.disabled = true;
+            }
+          },
+          "link",
+        );
+        game.listen = tool("Слушать", sing);
+      }
+      function sing() {
+        let a = game;
+        a.answer = [];
+        a.playing = true;
+        a.start = a.t;
+        a.last = -1;
+        a.listen.disabled = true;
+        a.live = -1;
+        for (let b of board.children) b.disabled = true;
+        words(
+          a.round === 3 ? "Первый куплет" : "Финальный куплет",
+          "Запомни порядок. Утята поют по одному.",
+        );
+      }
+      function answer(j) {
+        let a = game;
+        if (a.playing || a.start === undefined) return;
+        a.live = j;
+        a.glint = 0.32;
+        chime(j * 2);
+        if (a.seq[a.answer.length] !== j) {
+          a.answer = [];
+          words("Другой порядок", "Начни куплет заново или послушай ещё раз.");
+          return;
+        }
+        a.answer.push(j);
+        if (a.answer.length === a.round) {
+          if (a.round === 4) {
+            win(1, "Хор запомнил оба куплета.");
+            return;
+          }
+          a.round = 4;
+          sing();
+          return;
+        }
+        words("Твоя очередь", a.answer.map((n) => n + 1).join("   ·   ") + "   ·   …");
+      }
+      function choirFrame(t) {
+        const a = game;
+        R(0, 0, 288, 109, "#58b5c7");
+        for (let j = 0; j < 41; j++)
+          R((j * 43) % 288, (j * 13) % 109, 15, 2, j % 2 ? "#92d6db" : "#46a1bc");
+        for (let j = 0; j < 11; j++) {
+          O(j * 30, -3, 21, 14, shade);
+          O(j * 30, -6, 20, 13, snow);
+        }
+        for (let x of [2, 276])
+          for (let j = 0; j < 4; j++) {
+            let v = x + j * 3;
+            R(v, 63 + j * 6, 2, 47, pine);
+            B(v, 59 + j * 6, 3, 11, bark, dk, 1);
+          }
+        if (a.playing) {
+          let n = (a.t - a.start - 0.42) / 0.85,
+            k = Math.floor(n);
+          if (k >= a.round) {
+            a.playing = false;
+            a.listen.disabled = false;
+            a.listen.textContent = "Повторить";
+            for (let b of board.children) b.disabled = false;
+            words("Твоя очередь", "Нажми на утят или выбери цифры от 1 до 3.");
+          } else if (k >= 0 && a.last !== k) {
+            a.last = k;
+            a.live = a.seq[k];
+            a.glint = 0.63;
+            chime(a.live * 2);
+          }
+        }
+        for (let j = 0; j < 3; j++) {
+          let x = 52 + j * 92,
+            y = 66 + (j === 1 ? 10 : 0) + round(2 * Math.sin(t * 3 + j)),
+            on = a.live === j && a.glint > 0;
+          O(x, y, 36, 13, on ? "#fff5a7" : "#a9e8ed");
+          O(x, y, 32, 10, on ? "#ffbf5d" : "#3b91ac");
+          g.save();
+          g.translate(x, y - 4);
+          g.scale(j === 2 ? -2 : 2, 2);
+          duck(0, 0);
+          B(1, -13, 11, 3, [berry, pine, "#8555c4"][j], dk, 1);
+          R(3, -16, 6, 3, [pink, teal, "#b68ded"][j]);
+          O(6, -17, 2, 2, snow);
+          g.restore();
+          if (on) {
+            star(x - 22, y - 29, 6, gold);
+            R(x + 20, y - 51, 3, 16, dk);
+            R(x + 20, y - 51, 9, 4, dk);
+            O(x + 17, y - 36, 5, 4, dk);
+          }
+          board.children[j].classList.toggle("lit", on);
+        }
+      }
+      // A spanning tree of sockets is always solvable, then every tile rotates independently.
+      const rotateMask = (m) => ((m << 1) & 15) | (m >> 3);
+      function neighbor(i, k) {
+        return [i - 4, i % 4 === 3 ? -1 : i + 1, i + 4, i % 4 === 0 ? -1 : i - 1][k];
+      }
+      function wire() {
+        const a = game;
+        let grid = Array(12).fill(0),
+          joined = new Set([4]);
+        while (joined.size < 12) {
+          let fringe = [];
+          for (let i of joined)
+            for (let k = 0; k < 4; k++) {
+              let j = neighbor(i, k);
+              if (j >= 0 && j < 12 && !joined.has(j)) fringe.push([i, k, j]);
+            }
+          let [i, k, j] = fringe[a.rng(fringe.length)];
+          joined.add(j);
+          grid[i] |= 1 << k;
+          grid[j] |= 1 << ((k + 2) % 4);
+        }
+        a.solution = grid;
+        a.moves = 0;
+        a.cells = grid.map((mask) => {
+          let n = a.rng(4);
+          while (n--) mask = rotateMask(mask);
+          return mask;
+        });
+        if (a.cells.every((m, i) => m === grid[i])) a.cells[0] = rotateMask(a.cells[0]);
+        board.className = "wires";
+        for (let i = 0; i < 12; i++) {
+          let b = button(board, "", () => twist(i));
+          let c = document.createElement("canvas");
+          c.width = c.height = 36;
+          b.append(c);
+        }
+        tool(
+          "Подсказка",
+          () => {
+            let i = a.cells.findIndex((v, i) => v !== grid[i]);
+            if (i < 0) return;
+            while (a.cells[i] !== grid[i]) {
+              a.cells[i] = rotateMask(a.cells[i]);
+              a.moves++;
+            }
+            power();
+          },
+          "link",
+        );
+        tool("Сначала", () => launch(2));
+        power();
+      }
+      function twist(i) {
+        game.cells[i] = rotateMask(game.cells[i]);
+        game.moves++;
+        power();
+      }
+      function power() {
+        let a = game,
+          live = new Set([4]);
+        for (let i of live)
+          for (let k = 0; k < 4; k++) {
+            let j = neighbor(i, k);
+            if (a.cells[i] & (1 << k) && a.cells[j] & (1 << ((k + 2) % 4))) live.add(j);
+          }
+        if (live.size === 12) {
+          win(2, "Все двенадцать ламп горят. Поворотов — " + a.moves + ".");
+          return;
+        }
+        words(
+          "Горит " + live.size + " из 12",
+          "Поворачивай секции, чтобы провести свет от звезды ко всем лампам.",
+        );
+        a.cells.forEach((mask, i) => {
+          let b = board.children[i],
+            on = live.has(i),
+            c = on ? gold : "#b4aaca";
+          b.setAttribute(
+            "aria-label",
+            (i === 4 ? "Источник" : on ? "Горит" : "Погашена") +
+              " " +
+              (i + 1) +
+              ". " +
+              ["вверх", "вправо", "вниз", "влево"].filter((_, k) => mask & (1 << k)).join(", "),
+          );
+          withInk(b.firstChild, () => {
+            R(0, 0, 36, 36, on ? "#5e4258" : "#373151");
+            R(1, 1, 34, 1, "#ffffff25");
+            for (let k = 0; k < 4; k++)
+              if (mask & (1 << k)) {
+                g.save();
+                g.translate(18, 18);
+                g.rotate((k * Math.PI) / 2);
+                R(-4, -18, 8, 18, "#261b39");
+                R(-2, -18, 4, 18, c);
+                R(-1, -18, 2, 18, on ? "#fff6af" : "#e3ddec");
+                g.restore();
+              }
+            O(18, 18, 8, 8, "#291c3e");
+            O(18, 18, 6, 6, c);
+            O(18, 18, 4, 4, on ? "#fff8bd" : "#71698a");
+            if (i === 4) {
+              O(18, 18, 8, 8, berry);
+              star(18, 18, 7, gold);
+            } else R(15, 14, 3, 2, snow);
+          });
+        });
+      }
+      function festivalTick(dt, t) {
+        if (document.hidden) return;
+        if (today !== dayIndex()) {
+          poster();
+          return;
+        }
+        let a = game;
+        if (a) {
+          a.t += dt;
+          a.glint = Math.max(0, (a.glint || 0) - dt);
+        }
+        if (mode === 2) return;
+        if (mode === 0 && a.active && !a.pause && !a.step) {
+          a.pos += dt / (1.52 - a.wave * 0.052);
+          a.flash = Math.max(0, (a.flash || 0) - dt);
+          if (a.pos >= 1) passRow();
+        }
+        withInk(scene, () => {
+          let time = reduced ? 0 : t * 0.001;
+          if (mode === 0) riverFrame(game.pause ? 0 : time);
+          else if (mode === 1) choirFrame(time);
+          else if (mode === "hunt") portrait(time);
+          else if (mode === "sample")
+            skyArt(
+              time,
+              today % 7,
+              false,
+              trial.reduce((v, ok, i) => v + (+ok << i), 0),
+            );
+          else skyArt(time, mode === "shelf" ? chosenLamp : today % 7, mode === "shelf");
+        });
+      }
+      scene.onclick = (e) => {
+        if (mode !== 0 && mode !== 1) return;
+        let box = scene.getBoundingClientRect(),
+          x = ((e.clientX - box.left) / box.width) * 288;
+        board.children[clamp(round((x - 144) / (mode === 0 ? 66 : 92)) + 1, 0, 2)].click();
+      };
+
       function render(t) {
         let dt = Math.min(0.05, Math.max(0, (t - prevTime) * 0.001));
         prevTime = t;
         requestAnimationFrame(render);
+        if (fest.open) {
+          festivalTick(dt, t);
+          return;
+        }
         if ($("atlas").open || $("post").open) return;
         clock += dt;
         if (keys.size || (press && clock - press.t > 0.21)) {
@@ -4046,6 +5845,7 @@
         tickNotes();
 
         people.forEach((e) => move(e, dt));
+        boostFrame();
         let k = reduced ? 1 : 1 - Math.exp(-8 * dt);
         let aim = ride
           ? sites[ride.i]
@@ -4053,7 +5853,8 @@
             ? sites[act.i]
             : P;
         cx += (aim.x - cx) * k;
-        cy += (aim.y - (ride ? 46 : 0) - cy) * k;
+        cy +=
+          (aim.y - (ride ? 46 : act && [3, 21, 23].includes(act.i) && !P.moving ? 30 : 0) - cy) * k;
         xoff = round(clamp(cx - w / 2, 0, W - w));
         yoff = round(clamp(cy - h * 0.54, 0, H - h));
         ctx.drawImage(bg, -xoff, -yoff);
@@ -4134,11 +5935,11 @@
           ctx.restore();
           if (!e.i) marker = { x, v: Math.max(3, y - 56 - lift) };
         }
-        companion();
         atmosphere(visible);
         dusk = reduced ? +night : clamp(dusk + (night ? 1 : -1) * dt * 1.35, 0, 1);
         evening(visible);
         effects();
+        festivalWorld();
         exposure();
         if (marker) {
           let { x, v } = marker;
@@ -4169,6 +5970,7 @@
         let d = hyp(nearest.x - P.x, nearest.y - P.y) / 16;
         if (d < 4.5 && !seen.has(nearest)) {
           seen.add(nearest);
+          saveFest();
           message = clock + 2;
           if (nearest === sites[0]) message = 0;
         }
@@ -4195,6 +5997,7 @@
               ? "Новое место · " + nearest.n
               : "";
         nearby = d < 4.5 ? sites.indexOf(nearest) : -1;
+        passText();
         const action = $("action");
         action.hidden = !!(m || gag || nearby < 0 || target || !$("keys").hidden);
         $("leave").hidden = !ride;
@@ -4426,7 +6229,7 @@
         pg.imageSmoothingQuality = "high";
         let kind =
           ["cabin", "bridge", "fountain", "duck", "swings", "cabin", "stage", "arch", "organ"][i] ||
-          { 21: "duck", 22: "cabin", 23: "swings", 24: "lamp", 25: "bench", 26: "tree" }[i];
+          { 21: "duck", 22: "cabin", 23: "pavilion", 24: "lamp", 25: "bench", 26: "tree" }[i];
         let iso = objects
           .filter((o) => o.kind === kind)
           .sort(
@@ -4464,7 +6267,9 @@
         let title = document.createElement("span");
         title.textContent =
           short[i] ||
-          { 21: "Лёд", 22: "Домик", 23: "Беседка", 24: "Фонари", 25: "Смотровая", 26: "Ёлка" }[i] ||
+          { 21: "Заводь", 22: "Домик", 23: "Беседка", 24: "Фонари", 25: "Смотровая", 26: "Ёлка" }[
+            i
+          ] ||
           a.n;
         btn.append(title);
         if (i >= 5 && i <= 7) {
@@ -4605,10 +6410,12 @@
         $("count").textContent = seen.size + " из " + named.length;
         for (let a of named) {
           let i = sites.indexOf(a);
-          if (i > 8 && !seen.has(a)) continue;
+          if (i > 8 && !seen.has(a) && i !== 23) continue;
           let btn = document.createElement("button");
           btn.setAttribute("aria-label", a.n + ([5, 6, 7].includes(i) ? ". Скоро" : ""));
           btn.title = a.n;
+          if (stations.includes(i) && !(wins & (1 << stations.indexOf(i))))
+            btn.className = "station";
           landmark(a, i, btn);
           btn.onclick = () => select(a);
           $("list").append(btn);
@@ -4669,6 +6476,13 @@
         destName = "";
       };
       function walkTo(x, y) {
+        const who = people.find(
+          (e) => e.i && Math.abs(e.x - x) < 16 && y < e.y + 2 && y > e.y - 40,
+        );
+        if (who) {
+          greet(who);
+          return;
+        }
         if (ride && hyp(x - sites[ride.i].x, y - sites[ride.i].y + 65) < 67) {
           push();
           return;
@@ -4683,14 +6497,14 @@
         if (bird && hyp(P.x - bird[0], P.y - bird[1]) < 210) {
           splashDuck = bird;
           splashAt = clock;
-          beginMoment(nearby === 21 ? 21 : 3);
+          queuePhoto(bird[0] < 380 ? 21 : 3, 1.5);
           return;
         }
 
         for (let i = objects.length - 1; i >= 0; i--) {
           let o = objects[i];
           if (x < o.x || x >= o.x + o.w || y < o.y || y >= o.y + o.h) continue;
-          let spot = { mail: 0, organ: 8, fountain: 2, swings: o.x < 2600 ? 4 : 23 }[o.kind];
+          let spot = { mail: 0, organ: 8, fountain: 2, swings: 4, pavilion: 23 }[o.kind];
           if (spot !== undefined) {
             let place = sites[spot];
             if (nearby === spot) actionAt(spot);
@@ -4739,9 +6553,19 @@
       };
       let key = (e) => (e.code.startsWith("Key") ? e.code.slice(-1).toLowerCase() : e.key);
       window.onkeydown = (e) => {
+        if (fest.open) {
+          if ((mode === 0 || mode === 1) && /^[123]$/.test(e.key) && !e.repeat)
+            board.children[+e.key - 1].click();
+          return;
+        }
         if ($("atlas").open || $("post").open) return;
         let v = key(e);
         if (v === "Escape") endPlay();
+        if (v === " " && !$("dash").hidden) {
+          e.preventDefault();
+          if (!e.repeat) dash();
+          return;
+        }
         if (!$("keys").hidden && /^[1-5]$/.test(v)) {
           if (!e.repeat) playTone(+v - 1);
           return;

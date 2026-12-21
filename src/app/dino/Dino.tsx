@@ -453,7 +453,7 @@ export function Dino({
       "</g>" +
       '<path fill="' +
       D +
-      '" d="M358 300Q391 436 201 415Q168 410 204 394Q280 385 301 324Z"/><path d="M350 304Q361 393 205 405Q282 384 295 334Z" stroke="none"/><path fill="#ffdb8c" d="M258 383Q289 359 297 311Q354 311 317 353Q294 378 258 383Z" stroke-width="6"/>' +
+      '" d="M358 300Q391 436 201 415Q168 410 204 394Q280 385 301 324Z"/><path d="M350 304Q361 393 205 405Q282 384 295 334Z" stroke="none"/>' +
       '<path d="M88 408Q101 376 138 392Q160 418 123 418H91Z"/>';
     return (
       <span className="dn-art">

@@ -429,8 +429,8 @@ export function Dino({
   );
   const mirror = (shape: string) =>
     shape + '<g transform="translate(400 0) scale(-1 1)">' + shape + "</g>";
-  const top =
-    (neck === 7 ? headband : "") + hats[hat] + (neck === 7 ? earcups : "");
+  const headphones = !asleep && neck === 7;
+  const top = headphones ? headband + hats[hat] + earcups : hats[hat];
   const face = (closed = 0) =>
     portrait(
       C,
@@ -438,7 +438,7 @@ export function Dino({
       character,
       closed,
       H ? "sad" : asleep ? "sleep" : mid ? "calm" : "grin",
-      !hat && neck !== 7,
+      !hat && !headphones,
     ) +
     (asleep ? "" : glasses[specs]) +
     top;
@@ -448,10 +448,6 @@ export function Dino({
       D +
       '" d="M99 389Q101 210 246 210Q386 227 362 369Q342 421 252 418L108 415Z"/><path stroke="none" d="M188 240Q314 162 358 304L314 342Z"/>' +
       '<path stroke="#fff3ff" opacity=".36" fill="none" d="M253 221Q301 221 329 254"/>' +
-      '<g transform="translate(305 296) rotate(65) scale(.76) translate(-200 -322)">' +
-      garment(shirt, w) +
-      (neck === 7 ? "" : necks[neck]) +
-      "</g>" +
       '<g transform="translate(165 372) rotate(-11) scale(.89) translate(-200 -247)">' +
       face(2) +
       "</g>" +

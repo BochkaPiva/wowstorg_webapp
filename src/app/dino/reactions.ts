@@ -31,12 +31,17 @@ export function reactTo(
   if (zone === "head") {
     if (neck === 7 && last !== "dance") return ["dance", "Это мой трек!"];
     if (hat === 6 && last !== "bounce") return ["bounce", "Ква-ква!"];
-    if (hat === 2 && last !== "bow") return ["bow", "Ваше Величество!"];
+    if (hat === 17 && last !== "sneeze") return ["sneeze", "Апчхи! Розы!"];
+    if (hat === 20 && last !== "wink") return ["wink", "Бабочки на месте?"];
+    if ((hat === 2 || hat === 19) && last !== "bow")
+      return ["bow", "Ваше Величество!"];
     if (hat === 13 && last !== "magic") return ["magic", "Загадай желание!"];
   }
   if (zone === "belly") {
     if (neck === 9 && last !== "pose") return ["pose", "Снимаю!"];
-    if (shirt === 12 && last !== "magic") return ["magic", "Звёзды падают!"];
+    if (shirt === 15 && last !== "dance") return ["dance", "Раз, два, три!"];
+    if ((shirt === 12 || shirt === 17) && last !== "magic")
+      return ["magic", "Звёзды падают!"];
   }
   if (zone === "belly" && p.heavy && last !== "nod")
     return ["nod", "Нужно немного отдохнуть"];

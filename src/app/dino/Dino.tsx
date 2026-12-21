@@ -1,3 +1,4 @@
+import { hair, pendants, dresses } from "./collection";
 import { portrait } from "./portrait";
 import { Pixel } from "./Pixel";
 import { paints, shadows, type Character } from "./pet";
@@ -62,6 +63,7 @@ const hats = [
       )
       .join(""),
   '<path d="M118 108Q31 41 200 38Q369 41 282 108Z" fill="#fff"/><path d="M119 95Q200 72 281 95L278 117Q200 100 122 117Z" fill="#2659a1"/><path d="M200 56v40m-19 -15q19 27 38 0M190 67h20" fill="none" stroke="#efb136"/>',
+  ...hair,
 ];
 const headband =
   '<g fill="none"><path stroke-width="24" d="M79 168C66 5 334 5 321 168"/><path stroke="#8570ea" stroke-width="12" d="M79 168C66 5 334 5 321 168"/></g>';
@@ -96,6 +98,7 @@ const necks = [
   '<path d="M129 245L177 330H223L271 245" fill="none" stroke-width="12"/><rect x="146" y="298" width="108" height="67" rx="12" fill="#574968"/><path d="M155 301H245" stroke="#ddddee" stroke-width="10"/><circle cx="200" cy="331" r="27" fill="#b6f1ff"/><circle cx="200" cy="331" r="15" fill="#3e4273"/><path d="M213 319l-11 11" stroke="white"/>',
   '<path d="M145 250Q200 386 255 250" fill="none" stroke="#ffb02f" stroke-width="10"/><path d="M176 319L200 303L224 319L200 352Z" fill="#40dad3"/><path d="M185 319h30" stroke="#aefffa"/>',
   '<path d="M113 247L209 329L286 243Q207 281 113 247Z" fill="#ed585b"/><path d="M154 271l53 40 46 -40" fill="none" stroke="white"/><circle cx="273" cy="263" r="15" fill="#ffba32"/>',
+  ...pendants,
 ];
 const mittens = [
   "",
@@ -268,6 +271,14 @@ const prints = [
 ];
 function garment(i: number, w: number) {
   if (!i) return "";
+  if (i >= fabric.length)
+    return (
+      '<g transform="translate(200 0) scale(' +
+      w / 76 +
+      ' 1) translate(-200 0)">' +
+      dresses[i - fabric.length] +
+      "</g>"
+    );
   const shape =
     "M155 242Q111 281 127 365Q200 408 273 365Q289 281 245 242Q200 275 155 242Z";
   return (
@@ -282,7 +293,7 @@ function garment(i: number, w: number) {
     '</g><path fill="none" d="M127 365Q200 408 273 365"/></g>'
   );
 }
-const shirts = fabric.map((_, i) => garment(i, 76));
+const shirts = [...fabric.map((_, i) => garment(i, 76)), ...dresses];
 const sets = [[], hats, necks, mittens, glasses, shirts];
 const crops = [
   "",
@@ -308,7 +319,13 @@ export function ItemArt({ slot, index }: { slot: number; index: number }) {
       className="dn-item"
       width={56}
       height={44}
-      viewBox={slot === 2 && index === 7 ? "37 2 326 223" : crops[slot]}
+      viewBox={
+        slot === 2 && index === 7
+          ? "37 2 326 223"
+          : slot === 5 && index >= fabric.length
+            ? "62 225 276 198"
+            : crops[slot]
+      }
       ink={
         '<g fill="#2e1033" stroke="#2e1033" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">' +
         sets[slot][index] +

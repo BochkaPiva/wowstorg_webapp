@@ -1,5 +1,14 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import {
+  visitEvent,
+  visitsKey,
+  visits,
+  recordVisit,
+  type Rewards,
+} from "@/lib/dino-rewards";
+import { useJsonResource } from "@/lib/use-json-resource";
+import { Wallet } from "./Wallet";
 import { Album, AlbumIcon } from "./Album";
 import { reactTo, type Zone } from "./reactions";
 import { Dino } from "./Dino";
@@ -9,6 +18,7 @@ import {
   type Pet,
   type Act,
   remember,
+  collect,
   moments,
   actions,
   advance,
@@ -95,7 +105,30 @@ function flyout(rect: DOMRect, previous: number, opposite = false) {
   return { style, direction: i };
 }
 
-export function Room({ user }: { user: string }) {
+export function Room({
+  user,
+  partner = false,
+}: {
+  user: string;
+  partner?: boolean;
+}) {
+  const rewardsFeed = useJsonResource<Rewards>(
+    partner ? "/api/greenwich/dino-rewards" : null,
+    "Не удалось проверить заявки",
+  );
+  const { data: credits, refresh } = rewardsFeed;
+  useEffect(() => {
+    if (!partner) return;
+    const retry = () => {
+      if (!document.hidden) void refresh();
+    };
+    window.addEventListener("online", retry);
+    document.addEventListener("visibilitychange", retry);
+    return () => {
+      window.removeEventListener("online", retry);
+      document.removeEventListener("visibilitychange", retry);
+    };
+  }, [partner, refresh]);
   const key = "wow:pet:v1:" + user;
   const [data, update] = useState<Pet | null>(null);
   const [now, clock] = useState(0);
@@ -129,14 +162,35 @@ export function Room({ user }: { user: string }) {
     function reload() {
       clock(Date.now());
       const saved = loadPet(key);
-      update(saved);
       try {
-        if (localStorage.getItem(key) === null)
-          localStorage.setItem(key, JSON.stringify(saved));
+        const earned = collect(
+          saved,
+          visits(user).total,
+          credits?.userId === user && Array.isArray(credits.orders)
+            ? credits.orders
+            : [],
+        );
+        if (earned !== saved || localStorage.getItem(key) === null)
+          localStorage.setItem(key, JSON.stringify(earned));
+        update(earned);
       } catch {
+        update(saved);
         fail(true);
       }
     }
+    function storage(e: StorageEvent) {
+      if (e.key === key || e.key === visitsKey(user)) reload();
+    }
+    recordVisit(user);
+    reload();
+    window.addEventListener("storage", storage);
+    window.addEventListener(visitEvent, reload);
+    return () => {
+      window.removeEventListener("storage", storage);
+      window.removeEventListener(visitEvent, reload);
+    };
+  }, [key, user, credits]);
+  useEffect(() => {
     function sync() {
       if (location.hash !== "#room") {
         say("");
@@ -153,20 +207,14 @@ export function Room({ user }: { user: string }) {
       if (e.key === "Escape" && sections.includes(location.hash.slice(1)))
         location.hash = "room";
     }
-    function storage(e: StorageEvent) {
-      if (e.key === key) reload();
-    }
     const id = setInterval(() => clock(Date.now()), 30000);
     document.addEventListener("keydown", escape);
     window.addEventListener("hashchange", sync);
-    window.addEventListener("storage", storage);
-    reload();
     sync();
     return () => {
       clearInterval(id);
       document.removeEventListener("keydown", escape);
       window.removeEventListener("hashchange", sync);
-      window.removeEventListener("storage", storage);
 
       if (timer.current) clearTimeout(timer.current);
     };
@@ -303,12 +351,16 @@ export function Room({ user }: { user: string }) {
     }
     flash(
       prev.sat === 100 && actions[a][1] > 0 && !next.heavy
-        ? "Я уже сыт"
+        ? prev.character === "girl"
+          ? "Я уже сыта"
+          : "Я уже сыт"
         : next.heavy && actions[a][1] > 0
-          ? "Ох, я объелся…"
-          : actions[a][5] +
+          ? wish(next)
+          : (a === "nap" && next.character === "girl"
+              ? "Я выспалась!"
+              : actions[a][5]) +
             (next.cycles > prev.cycles ? "  +12 ч роста" : "") +
-            (next.coins > prev.coins ? "  +2 монеты" : ""),
+            (next.coins > prev.coins ? "  +1 монета" : ""),
       a === "bath"
         ? "bubble"
         : a === "nap"
@@ -374,7 +426,7 @@ export function Room({ user }: { user: string }) {
             aria-label="Возраст и рост Дино"
           >
             <span>
-              Дино <small>{stages[actual]}</small>
+              Дино <small>{stages(p)[actual]}</small>
             </span>
             <i>
               <b
@@ -555,7 +607,7 @@ export function Room({ user }: { user: string }) {
           >
             {failed
               ? "Без сохранения на устройстве"
-              : message || (preview !== null ? stages[shown] : wish(p))}
+              : message || (preview !== null ? stages(p)[shown] : wish(p))}
           </div>
         </div>
         <nav className="dn-bar" aria-label="Уход за Дино">
@@ -637,20 +689,14 @@ export function Room({ user }: { user: string }) {
                 />
               )}
               {tab === "wallet" && (
-                <>
-                  <h2>Мои монеты</h2>
-                  <p>
-                    В кошельке {p.coins} мон. Первый уход за день приносит 2
-                    монеты. Купленные вещи можно надевать сколько угодно.
-                  </p>
-                  <p>
-                    Питомец и покупки хранятся в этом браузере. Рабочий рейтинг
-                    и скидки не меняются.
-                  </p>
-                  <button className="dn-submit" onClick={() => route("outfit")}>
-                    Выбрать наряд
-                  </button>
-                </>
+                <Wallet
+                  p={p}
+                  partner={partner}
+                  loading={rewardsFeed.loading}
+                  error={!!rewardsFeed.error}
+                  retry={refresh}
+                  shop={() => route("outfit")}
+                />
               )}
             </section>
           )

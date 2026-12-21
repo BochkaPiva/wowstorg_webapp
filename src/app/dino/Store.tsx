@@ -76,6 +76,10 @@ export function Store({
       owned: !i || p.owned.includes(slot + "-" + i),
     }))
     .filter((item) => (!mine || item.owned) && (slot === 0 || item.i));
+  // Сортируем витрину после присвоения постоянных индексов сохранения.
+  const featured = [0, 17, 12, 0, 0, 13][slot];
+  if (p.character === "girl" && featured)
+    stock.sort((a, b) => Number(b.i >= featured) - Number(a.i >= featured));
   function apply(i: number) {
     onTry(look.map((v, k) => (k === slot ? i : v)));
   }
@@ -227,17 +231,21 @@ export function Growth({
         </strong>
         <span>
           {actual === 2
-            ? "Дино вырос"
+            ? p.character === "girl"
+              ? "Дино выросла"
+              : "Дино вырос"
             : actual === 0
               ? "До второго этапа"
-              : "До взрослого"}
+              : p.character === "girl"
+                ? "До взрослой"
+                : "До взрослого"}
         </span>
       </div>
       <div className="dg-track">
         <div style={{ width: (age / goal) * 100 + "%" }} />
       </div>
       <div className="dg-ages">
-        {stages.map((s, i) => (
+        {stages(p).map((s, i) => (
           <button key={s} onClick={() => show(i)} aria-pressed={i === shown}>
             <Dino
               look={p.outfit}
@@ -307,9 +315,13 @@ export function Trust({ p, go }: { p: Pet; go: (to: string) => void }) {
         const done = p.daily.includes(id);
         const unavailable =
           id === "bath" && p.clean === 100
-            ? "Уже чист"
+            ? p.character === "girl"
+              ? "Уже чиста"
+              : "Уже чист"
             : id === "meal" && p.heavy
-              ? "Переел"
+              ? p.character === "girl"
+                ? "Переела"
+                : "Переел"
               : id === "walk" && p.energy < 14
                 ? "Нужен сон"
                 : null;

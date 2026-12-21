@@ -19,7 +19,7 @@ export function portrait(
     f: "#ff86b2",
     p: "#eb3d79",
     r: "#9c245c",
-    v: "#704085",
+    v: character === "girl" ? "#cc5492" : "#704085",
     d: "#4c1f64",
     l: "#fff1ff",
     g: "#e8d7ff",
@@ -173,7 +173,14 @@ export function portrait(
       ],
       right,
     );
-    draw(17, 41, [".fffff", "ffffff", "..fff"], right);
+    if (character === "girl")
+      draw(
+        17,
+        39,
+        [".ff..ff", "fhffffff", "fffffff", ".fffff", "..fff", "...p"],
+        right,
+      );
+    else draw(17, 41, [".fffff", "ffffff", "..fff"], right);
     if (character === "boy") draw(18, 39, [".k..k", "...k"], right);
     strip("d", right ? 43 : 35, 39, 2, 2);
   }

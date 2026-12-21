@@ -1,3 +1,10 @@
+import {
+  day,
+  perfectBonus,
+  reviewBonus,
+  type OrderReward,
+} from "@/lib/dino-rewards";
+export { day };
 export const paints = [
   "#9c40d6",
   "#ffc629",
@@ -67,6 +74,10 @@ export const groups = [
     "Ромашки",
     "Лётчик",
     "Моряк",
+    "Венок из роз",
+    "Алый бант",
+    "Диадема",
+    "Бабочки",
   ],
   [
     "Детали",
@@ -82,6 +93,8 @@ export const groups = [
     "Камера",
     "Кулон",
     "Косынка",
+    "Сердечко",
+    "Воротничок",
   ],
   [
     "Лапы",
@@ -125,15 +138,23 @@ export const groups = [
     "Кимоно",
     "Пилот",
     "Звездопад",
+    "В горошек",
+    "Ромашковое",
+    "Пачка",
+    "Морское",
+    "Звёздный бал",
   ],
 ];
 export const prices = [
   [0, 90, 90, 90, 90, 90, 90, 90, 90, 90, 90, 90, 90, 90],
-  [0, 60, 180, 90, 40, 65, 125, 115, 70, 100, 95, 95, 110, 145, 65, 120, 80],
-  [0, 45, 45, 35, 110, 55, 80, 120, 45, 110, 75, 50],
+  [
+    0, 60, 180, 90, 40, 65, 125, 115, 70, 100, 95, 95, 110, 145, 65, 120, 80,
+    55, 30, 125, 45,
+  ],
+  [0, 45, 45, 35, 110, 55, 80, 120, 45, 110, 75, 50, 25, 35],
   [0, 45, 30, 85, 90, 25, 60, 70, 85, 75, 40],
   [0, 65, 55, 120, 105, 70, 80, 70, 60, 90],
-  [0, 35, 65, 55, 45, 160, 80, 65, 130, 90, 100, 110, 150],
+  [0, 35, 65, 55, 45, 160, 80, 65, 130, 90, 100, 110, 150, 40, 60, 75, 55, 125],
 ];
 export const moments = [
   ["head", "Привет!", "Коснись макушки"],
@@ -155,12 +176,14 @@ export const validLook = (look: unknown): look is number[] =>
     (list, i) => Number.isInteger(look[i]) && list[look[i]] !== undefined,
   );
 export type Character = "boy" | "girl";
-export const stages = ["Малыш", "Подросток", "Взрослый"];
+export const stages = (p: Pet) =>
+  p.character === "girl"
+    ? ["Малышка", "Подросток", "Взрослая"]
+    : ["Малыш", "Подросток", "Взрослый"];
 export const DAY = 86400000;
 export const stage = (age: number) => (age < 30 ? 0 : age < 120 ? 1 : 2);
 export const ageAt = (p: Pet, now: number) =>
   Math.min(120, Math.max(0, now - p.born) / DAY + p.cycles * 0.5);
-export const day = (now: number) => Math.floor((now + 21600000) / 86400000);
 export function initial(now: number) {
   return {
     character: null as Character | null,
@@ -174,7 +197,9 @@ export function initial(now: number) {
     born: now,
     cycles: 0,
     lastMeal: 0,
-    coins: 60,
+    coins: 0,
+    visits: 0,
+    receipts: [] as OrderReward[],
     owned: [] as string[],
     outfit: prices.map(() => 0),
     album: [] as Snap[],
@@ -212,6 +237,10 @@ export function loadPet(key: string) {
     if (p && typeof p === "object") {
       p.excess ??= 0;
       p.heavy ??= false;
+      p.visits ??= 0;
+      p.receipts = Array.isArray(p.receipts)
+        ? p.receipts.filter(validReward)
+        : [];
       const seen = new Set();
       p.album = Array.isArray(p.album)
         ? p.album.filter((s: Snap) => {
@@ -296,7 +325,7 @@ export function care(p: Pet, a: Act, now: number, step?: number) {
   const heavy = excess === 100 || (p.heavy && excess > 60);
   const extraMeal = food > 0 && p.sat >= 100;
   const first = !p.daily.includes(kind);
-  const bonus = p.daily.length ? 0 : 2;
+  const bonus = p.daily.length ? 0 : 1;
   const growth =
     food > 0 &&
     p.sat <= 60 &&
@@ -319,6 +348,45 @@ export function care(p: Pet, a: Act, now: number, step?: number) {
     coins: p.coins + bonus,
   };
 }
+function validReward(x: OrderReward) {
+  return (
+    x &&
+    typeof x.id === "string" &&
+    Number.isInteger(x.base) &&
+    x.base >= 3 &&
+    x.base <= 7 &&
+    typeof x.perfect === "boolean" &&
+    typeof x.review === "boolean"
+  );
+}
+
+// Preserve the first award for each order. A later review can add only its own bonus.
+export function collect(p: Pet, visits: number, orders: OrderReward[]): Pet {
+  const count = Math.max(visits, p.visits);
+  let extra = count - p.visits;
+  const byOrder = new Map(p.receipts.map((r) => [r.id, r]));
+  for (const r of orders) {
+    if (!validReward(r)) continue;
+    const old = byOrder.get(r.id);
+    if (!old) {
+      extra +=
+        r.base + (r.perfect ? perfectBonus : 0) + (r.review ? reviewBonus : 0);
+      byOrder.set(r.id, r);
+    } else if (!old.review && r.review) {
+      extra += reviewBonus;
+      byOrder.set(r.id, { ...old, review: true });
+    }
+  }
+  return extra
+    ? {
+        ...p,
+        coins: p.coins + extra,
+        visits: count,
+        receipts: [...byOrder.values()],
+      }
+    : p;
+}
+
 export function remember(p: Pet, id: MemoryId, at: number): Pet {
   if (p.album.some((s) => s.id === id)) return p;
   const album = [
@@ -352,7 +420,8 @@ export function purchase(p: Pet, look: number[]) {
   };
 }
 export function wish(p: Pet) {
-  if (p.heavy) return "Ох, я объелся…";
+  if (p.heavy)
+    return p.character === "girl" ? "Ох, я объелась…" : "Ох, я объелся…";
   if (p.sat < 25) return "Хочется перекусить";
   if (p.energy < 30) return "Хочу вздремнуть";
   if (p.clean < 45) return "Пора в ванну";

@@ -1,7 +1,7 @@
 # Реестр HTTP API (сгенерировано из кода)
 
-> **Сгенерировано:** 2026-10-27T13:09:40.279Z  
-> **Файлов route.ts:** 171  
+> **Сгенерировано:** 2026-12-21T03:45:58.020Z  
+> **Файлов route.ts:** 172  
 > Команда: `npm run brain:inventory`  
 > См. также: `brain/reference/README.md` (ручные реестры: prisma-transactions, schedule-after-response).  
 > Расхождение других доков с этой таблицей — **ошибка документации**.
@@ -58,6 +58,7 @@
 | GET | `/api/dashboard/wowstorg` | `src/app/api/dashboard/wowstorg/route.ts` |
 | GET | `/api/greenwich/achievements` | `src/app/api/greenwich/achievements/route.ts` |
 | GET | `/api/greenwich/bonuses` | `src/app/api/greenwich/bonuses/route.ts` |
+| GET | `/api/greenwich/dino-rewards` | `src/app/api/greenwich/dino-rewards/route.ts` |
 | GET, POST | `/api/greenwich/feedback` | `src/app/api/greenwich/feedback/route.ts` |
 | GET | `/api/greenwich/rating` | `src/app/api/greenwich/rating/route.ts` |
 | POST | `/api/greenwich/tower-score` | `src/app/api/greenwich/tower-score/route.ts` |

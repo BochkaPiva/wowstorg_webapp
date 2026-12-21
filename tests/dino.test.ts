@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import {
+  stages,
   groups,
   prices,
   remember,
@@ -55,7 +56,7 @@ describe("Дино", () => {
     expect(purchase(p, [1])).toBe(p);
   });
   it("в альбоме сохраняется первый наряд, награда выдаётся один раз", () => {
-    const first = remember(initial(start), "head", start);
+    const first = remember({ ...initial(start), coins: 60 }, "head", start);
     let p = purchase(first, [0, 1, 0, 0, 0, 0]);
     for (const [id] of moments) p = remember(p, id, start + DAY);
     expect(p.album).toHaveLength(8);
@@ -69,6 +70,21 @@ describe("Дино", () => {
     const rich = { ...initial(start), coins: 5000 };
     expect(purchase(rich, [0, 0, 0, 0, 0, 12])).toBe(rich);
     expect(purchase(rich, [0, 0, 0, 0, 0, 11]).coins).toBe(4890);
+  });
+  it("сохраняет новый наряд и выбирает реакции по вещам, старые номера не меняются", () => {
+    const p = { ...initial(start), coins: 200, character: "girl" as const };
+    const look = [0, 17, 12, 0, 0, 15];
+    expect(stages(p)[0]).toBe("Малышка");
+    expect(p.outfit).toEqual([0, 0, 0, 0, 0, 0]);
+    const q = purchase(p, look);
+    expect(q.coins).toBe(45);
+    expect(q.outfit).toEqual(look);
+    expect(cost(q, look)).toBe(0);
+    expect(groups[5][13]).toBe("Звездопад");
+    expect(groups[1][17]).toBe("Моряк");
+    expect(reactTo("head", "", q)[0]).toBe("sneeze");
+    expect(reactTo("belly", "", q)[0]).toBe("dance");
+    expect(remember(q, "head", start).album[0].look).toEqual(look);
   });
   it("отличает касания и меняет жест при повторе", () => {
     const p = initial(start);
@@ -113,16 +129,16 @@ describe("Дино", () => {
   });
   it("не платит за повтор ухода, не забирает монеты и рост за перерыв", () => {
     let p = initial(start);
-    expect(p.coins).toBe(60);
+    expect(p.coins).toBe(0);
     p = care(care(p, "soup", start), "pet", start);
-    expect(p.coins).toBe(62);
+    expect(p.coins).toBe(1);
     p = care(p, "soup", start);
     expect(p.sat).toBe(100);
     expect(p.cycles).toBe(1);
     expect(care(p, "soup", start).sat).toBe(100);
     expect(p.heavy).toBe(false);
     const q = advance(p, start + 60 * DAY);
-    expect(q.coins).toBe(62);
+    expect(q.coins).toBe(1);
     expect(q.cycles).toBe(1);
     expect(q.sat).toBe(10);
     expect(stage(ageAt(q, start + 60 * DAY))).toBe(1);
@@ -143,7 +159,7 @@ describe("Дино", () => {
       expect(care(p, "pet", now)).toMatchObject({
         daily: ["pet"],
         trust: 24,
-        coins: 83,
+        coins: 82,
       });
     } finally {
       vi.unstubAllGlobals();
@@ -216,7 +232,7 @@ describe("Дино", () => {
       for (let i = 1; i <= (a === "walk" ? 4 : 5); i++)
         pet = care(pet, a, start, i);
       expect(pet).toEqual(care(p, a, start));
-      expect(pet.coins).toBe(62);
+      expect(pet.coins).toBe(1);
       expect(pet.trust).toBe(13);
     }
     const p = { ...initial(start), excess: 100, sat: 100, heavy: true };
@@ -227,7 +243,7 @@ describe("Дино", () => {
     expect(care({ ...p, clean: 99 }, "bath", start, 1).clean).toBe(100);
   });
   it("покупка набора целиком, повторное надевание бесплатно", () => {
-    const p = initial(start),
+    const p = { ...initial(start), coins: 60 },
       hat = [0, 1, 0, 0, 0, 0];
     expect(purchase(p, [1, 1, 1, 1, 1, 1])).toBe(p);
     const q = purchase(p, hat);

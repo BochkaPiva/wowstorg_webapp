@@ -8,6 +8,7 @@ import { Dock, openDialog, useBasket, useDragDismiss, useExit } from "./Mobile";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import React from "react";
+import { recordVisit } from "@/lib/dino-rewards";
 
 import { InAppNotifications } from "@/app/_ui/InAppNotifications";
 import { AppWorkspaceSkeleton } from "@/app/_ui/Skeleton";
@@ -86,6 +87,18 @@ export function AppShell({
   const router = useRouter();
   const pathname = usePathname();
   const { state, refresh } = useAuth();
+  const visitorId = state.status === "authenticated" ? state.user.id : null;
+  React.useEffect(() => {
+    if (!visitorId) return;
+    const visit = () => { if (!document.hidden) recordVisit(visitorId); };
+    visit();
+    window.addEventListener("focus", visit);
+    document.addEventListener("visibilitychange", visit);
+    return () => {
+      window.removeEventListener("focus", visit);
+      document.removeEventListener("visibilitychange", visit);
+    };
+  }, [visitorId, pathname]);
   const [yearOpen, setYearOpen] = React.useState(false);
   const [navOpen, setNavOpen] = React.useState(false);
   const [navPathname, setNavPathname] = React.useState(pathname);

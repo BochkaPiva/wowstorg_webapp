@@ -34,7 +34,13 @@ function NextCare({
             : ["Домой", ""];
   return (
     <div className="da-caption da-done" role="status">
-      <strong>{walk ? "Я нагулялся!" : "Чистые лапки!"}</strong>
+      <strong>
+        {walk
+          ? p.character === "girl"
+            ? "Я нагулялась!"
+            : "Я нагулялся!"
+          : "Чистые лапки!"}
+      </strong>
       <button onClick={() => route(to)}>
         {label}
         <Icon name="arrow" size={16} />
@@ -773,11 +779,17 @@ export function Feed({
       <div className="da-table">
         <strong>
           {p.heavy
-            ? "Переел… Пойдём гулять?"
+            ? p.character === "girl"
+              ? "Переела… Пойдём гулять?"
+              : "Переел… Пойдём гулять?"
             : near
               ? "Отпускай!"
               : message ||
-                (p.sat === 100 ? "Я уже сыт" : "Перетащи угощение ко рту")}
+                (p.sat === 100
+                  ? p.character === "girl"
+                    ? "Я уже сыта"
+                    : "Я уже сыт"
+                  : "Перетащи угощение ко рту")}
         </strong>
         <span>
           Сытость {p.sat} / 100 {ready ? " · Рост +12 ч" : ""}

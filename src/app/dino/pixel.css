@@ -735,3 +735,73 @@
     height: min(40vw, calc(96dvh - var(--boards) - 144px));
   }
 }
+
+.dn-wallet .dn-balance {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font:
+    700 29px/1 Dino,
+    var(--pr-font);
+  margin-bottom: 10px;
+}
+.dn-wallet dl {
+  margin: 0;
+}
+.dn-wallet dl > div,
+.dn-wallet summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.dn-wallet dd,
+.dn-wallet summary b {
+  font-weight: 700;
+  color: #713293;
+  text-align: right;
+  margin: 0;
+}
+.dn-wallet details {
+  border-top: 1px solid #ecd3bc;
+}
+.dn-wallet details:last-of-type {
+  margin-top: 14px;
+}
+.dn-wallet summary {
+  cursor: pointer;
+  min-height: 44px;
+  justify-content: flex-start;
+  font-weight: 650;
+}
+.dn-wallet summary b {
+  margin-left: auto;
+}
+.dn-wallet summary::-webkit-details-marker {
+  display: none;
+}
+.dn-wallet summary::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+  margin-right: 4px;
+}
+.dn-wallet details[open] summary::before {
+  transform: rotate(135deg);
+}
+.dn-wallet details dl {
+  padding: 0 0 10px 20px;
+}
+.dn-wallet .dn-submit {
+  margin-top: 10px;
+}
+.dn-wallet p:last-child {
+  font-size: 13px;
+  margin: 8px 0 0;
+}

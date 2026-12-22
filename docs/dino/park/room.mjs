@@ -1,3 +1,4 @@
+import { Fair } from "./fair.mjs";
 // One authoritative simulation for the whole process. Coordinates are park pixels.
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -49,6 +50,7 @@ function fighter(id, skin, play) {
   };
 }
 export class Park {
+  fair = new Fair();
   players = new Map();
   round = 0;
   game = null;
@@ -77,6 +79,7 @@ export class Park {
     return p;
   }
   remove(id) {
+    this.fair.leave(id);
     this.leave(id);
     this.players.delete(id);
   }
@@ -164,6 +167,7 @@ export class Park {
   input(p, m) {
     if (!m || typeof m !== "object" || !this.players.has(p.id)) return;
     if (m.op === "join") {
+      this.fair.leave(p.id);
       this.start(p);
       return;
     }
@@ -183,13 +187,17 @@ export class Park {
       if (m.fire === true) this.shoot(f, axis(m.ax), axis(m.ay));
       return;
     }
+    if (["sit", "stand", "again", "turn"].includes(m.op)) {
+      this.fair.input(p, m);
+      return;
+    }
     if (m.op === "walk" && Number.isFinite(m.x) && Number.isFinite(m.y) && free(m.x, m.y)) {
       p.x = round(m.x);
       p.y = round(m.y);
       p.face = m.face < 0 ? -1 : 1;
       if (m.wave === true) p.emote = this.age + 1.8;
-      if (m.call === 3 && hypot(p.x - 624, p.y - 1776) < 125) this.ducks[0] = this.age + 4.7;
-      if (m.call === 21 && hypot(p.x - 256, p.y - 1984) < 125) this.ducks[1] = this.age + 4.7;
+      if (m.call === 3 && hypot(p.x - 624, p.y - 1776) < 163) this.ducks[0] = this.age + 4.7;
+      if (m.call === 21 && hypot(p.x - 256, p.y - 1984) < 163) this.ducks[1] = this.age + 4.7;
     }
   }
   dash(f) {
@@ -302,6 +310,7 @@ export class Park {
   }
   step() {
     this.age += dt;
+    this.fair.step(this.age);
     let a = this.game;
     if (!a) return;
     a.t += dt;
@@ -385,6 +394,7 @@ export class Park {
     const a = this.game,
       t = a?.t ?? 0;
     return {
+      fair: this.fair.state(),
       players: [...this.players.values()].map((p) => [
         p.id,
         p.skin,
@@ -502,7 +512,7 @@ export function serve() {
       park.step();
       pending -= dt;
       tick++;
-      if (tick % (park.game ? 2 : 3) === 0) publish = true;
+      if (tick % (park.game || park.fair.tables.size ? 2 : 3) === 0) publish = true;
     }
     if (!publish) return;
     const event = "data: " + JSON.stringify(park.state()) + "\n\n";

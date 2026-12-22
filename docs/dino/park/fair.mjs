@@ -1,0 +1,369 @@
+// A single physical table per activity in the shared park. Public state contains no session keys.
+const { abs, hypot, round, min, max } = Math;
+const clamp = (v, a, b) => max(a, min(b, v));
+const games = ["bags", "four", "stack", "pucks", "rings", "bolas"];
+const coordinates = [
+  [1260, 304],
+  [1812, 304],
+  [1260, 472],
+  [1812, 472],
+  [1260, 640],
+  [1812, 640],
+];
+function line(cells, at) {
+  const x = at % 7,
+    y = Math.floor(at / 7);
+  for (const [dx, dy] of [
+    [1, 0],
+    [0, 1],
+    [1, 1],
+    [1, -1],
+  ]) {
+    const row = [at];
+    for (const sign of [-1, 1])
+      for (let k = 1; k <= 3; k++) {
+        let i = x + sign * dx * k,
+          j = y + sign * dy * k;
+        if (i < 0 || i > 6 || j < 0 || j > 5 || cells[j * 7 + i] !== cells[at]) break;
+        row.push(j * 7 + i);
+      }
+    if (row.length >= 4) return row;
+  }
+}
+function slot(cells, x) {
+  for (let j = x + 35; j >= 0; j -= 7) if (!cells[j]) return j;
+  return -1;
+}
+function choose(cells) {
+  // Prefer a winning drop, a mandatory block and then safe central lanes.
+  const order = [3, 2, 4, 1, 5, 0, 6].filter((x) => slot(cells, x) >= 0);
+  const win = (color, col) => {
+    let k = slot(cells, col);
+    if (k < 0) return false;
+    cells[k] = color;
+    let yes = line(cells, k);
+    cells[k] = 0;
+    return !!yes;
+  };
+  for (let c of [2, 1]) for (let i of order) if (win(c, i)) return i;
+  let choice = order[0],
+    best = -Infinity;
+  for (let i of order) {
+    const n = slot(cells, i);
+    cells[n] = 2;
+    const score =
+      order.filter((x) => win(2, x)).length * 4 -
+      (order.some((x) => win(1, x)) ? 50 : 0) -
+      abs(i - 3) +
+      Math.random() * 2;
+    cells[n] = 0;
+    if (score > best) {
+      choice = i;
+      best = score;
+    }
+  }
+  return choice;
+}
+function reset(table, now) {
+  const players = table.players;
+  Object.assign(table, {
+    players,
+    begin: now,
+    activity: now,
+    lock: now + 0.35,
+    round: table.round + 1,
+    step: 0,
+    turn: 0,
+    done: false,
+    winner: 0,
+    message: "",
+    points: [0, 0],
+  });
+  if (table.kind === "four") Object.assign(table, { cells: Array(42).fill(0), line: [], at: -1 });
+  if (["bags", "rings", "bolas"].includes(table.kind))
+    Object.assign(table, { bags: [], wind: 0.08, frame: [0, 0], over: 0, throws: 0 });
+  if (table.kind === "stack") Object.assign(table, { blocks: [[0, 68]], drop: null });
+  if (table.kind === "pucks") {
+    table.pucks = [];
+    for (const d of [-1, 1])
+      for (let k = 0; k < 5; k++)
+        table.pucks.push({ x: 64 + k * 40, y: 110 + d * (55 + (k % 2) * 18), dx: 0, dy: 0 });
+    table.cool = [0, 0];
+  }
+}
+function settle(t, winner, message) {
+  t.done = true;
+  t.winner = winner;
+  t.message = message;
+}
+function play(t, m, now, side) {
+  if (t.kind === "four") {
+    if (!Number.isInteger(m.col) || m.col < 0 || m.col > 6) return;
+    const k = slot(t.cells, m.col);
+    if (k < 0) return;
+    t.at = k;
+    t.cells[k] = 1 + side;
+    t.line = line(t.cells, k) || [];
+    if (t.line.length) settle(t, t.players[side], "Четыре фишки в ряд!");
+    else if (t.step === 41) settle(t, 0, "Ничья");
+    t.lock = now + 0.45;
+  } else if (["bags", "rings", "bolas"].includes(t.kind)) {
+    if (t.over || !Number.isFinite(m.angle) || !Number.isFinite(m.power)) return;
+    let x = 144 + clamp(m.angle, -1, 1) * 85 + t.wind * 85,
+      y = 183 - clamp(m.power, 0, 1) * 169;
+    let v =
+      hypot((x - 144) / 14, (y - 57) / 9) <= 1
+        ? 3
+        : y >= 29 && y <= 130 && abs(x - 144) <= 43 + (y - 29) * 0.19
+          ? 1
+          : 0;
+    if (t.kind === "rings") {
+      const peg = [
+        [144, 81, 5],
+        [92, 50, 3],
+        [196, 50, 3],
+        [92, 116, 1],
+        [196, 116, 1],
+      ].find(([u, w]) => hypot(x - u, (y - w) * 1.3) < 17);
+      v = peg?.[2] || 0;
+      if (v) [x, y] = peg;
+    }
+    if (t.kind === "bolas") {
+      const rung = [44, 83, 122].findIndex((u) => abs(u - y) <= 12);
+      v = rung < 0 || abs(x - 144) > 61 ? 0 : 3 - rung;
+      if (v) y = 44 + rung * 39;
+    }
+    t.frame[side] += v;
+    t.bags.push({ x: round(x), y: round(y), v, side, time: now });
+    t.wind = (Math.random() - 0.5) * 0.42;
+    t.lock = now + 1.12;
+    t.throws++;
+    if (t.throws === (t.kind === "bags" ? 8 : 6)) t.over = now + 1.95;
+  } else if (t.kind === "stack") {
+    // Compensate for one snapshot interval. The server computes the position.
+    const at = Number.isFinite(m.seen) ? clamp(m.seen, max(t.lock, now - 0.18), now) : now;
+    const x = blockX(t, at);
+    const centre = t.blocks.at(-1)[0];
+    const perfect = abs(x - centre) <= 3;
+    const landing = perfect ? centre : x;
+    const candidate = [...t.blocks, [landing, 36]];
+    const slip = unstableJoint(candidate);
+    t.drop = { x, landing, perfect, at: now, slip };
+    if (slip) settle(t, 0, slip.index === t.blocks.length ? "Кубик не удержался" : "Башня перевесила");
+    else {
+      t.blocks = candidate;
+      if (t.blocks.length === 13) settle(t, 1, "Все 12 кубиков на месте!");
+    }
+    t.lock = now + 0.61;
+  } else {
+    if (!Number.isInteger(m.index)) return;
+    const p = t.pucks[m.index],
+      sign = side === 0 ? 1 : -1;
+    if (
+      !p ||
+      sign * (p.y - 110) < 1 ||
+      !Number.isFinite(m.angle) ||
+      !Number.isFinite(m.power) ||
+      now < t.cool[side]
+    )
+      return;
+    let speed = 235 + clamp(m.power, 0, 1) * 205;
+    p.dx = clamp(m.angle, -1, 1) * speed;
+    p.dy = -speed * sign;
+    t.cool[side] = now + 0.22;
+  }
+  t.activity = now;
+  t.step++;
+  t.turn = (t.turn + 1) % t.players.length;
+}
+export function blockX(t, time) {
+  const phase = max(0, time - t.lock) * (1.32 + 0.075 * t.blocks.length);
+  return ((t.blocks.length % 2 ? -1 : 1) * round(Math.cos(phase) * 680)) / 10;
+}
+// Equal masses. Each contact must support the centre of mass of all cubes above it.
+export function unstableJoint(blocks) {
+  let sum = 0;
+  for (let index = blocks.length - 1; index > 0; index--) {
+    const [x, size] = blocks[index];
+    const [below, width] = blocks[index - 1];
+    sum += x;
+    const centre = sum / (blocks.length - index);
+    const left = max(x - size / 2, below - width / 2);
+    const right = min(x + size / 2, below + width / 2);
+    if (centre <= left || centre >= right)
+      return { index, dir: centre < below ? -1 : 1, pivot: centre < below ? left : right };
+  }
+  return null;
+}
+function slide(t) {
+  const ps = t.pucks;
+  for (let n = 0; n < 4; n++) {
+    for (let p of ps) {
+      let old = p.y;
+      p.x += p.dx / 120;
+      p.y += p.dy / 120;
+      p.dx *= 0.982;
+      p.dy *= 0.982;
+      if (p.x < 16 || p.x > 272) {
+        p.dx *= -0.78;
+        p.x = clamp(p.x, 16, 272);
+      }
+      if (p.y < 16 || p.y > 204) {
+        p.dy *= -0.78;
+        p.y = clamp(p.y, 16, 204);
+      }
+      if (abs(p.y - 110) < 11 && abs(p.x - 144) > 13) {
+        p.y = old < 110 ? 99 : 121;
+        p.dy *= -0.75;
+      }
+    }
+    for (let i = 0; i < ps.length; i++)
+      for (let j = i + 1; j < ps.length; j++) {
+        const p = ps[i],
+          q = ps[j],
+          d = hypot(q.x - p.x, q.y - p.y);
+        if (!d || d >= 15) continue;
+        const x = (q.x - p.x) / d,
+          y = (q.y - p.y) / d,
+          f = max(0, (p.dx - q.dx) * x + (p.dy - q.dy) * y) * 0.88;
+        p.dx -= x * f;
+        p.dy -= y * f;
+        q.dx += x * f;
+        q.dy += y * f;
+        p.x -= (x * (15 - d)) / 2;
+        p.y -= (y * (15 - d)) / 2;
+        q.x += (x * (15 - d)) / 2;
+        q.y += (y * (15 - d)) / 2;
+      }
+  }
+  if (ps.every((p) => p.y < 110)) settle(t, t.players[0], "На нижнем поле пусто!");
+  if (ps.every((p) => p.y > 110)) settle(t, t.players[1], "На верхнем поле пусто!");
+}
+export class Fair {
+  tables = new Map();
+  age = 0;
+  version = 0;
+  leave(id) {
+    for (const [kind, t] of this.tables) {
+      let i = t.players.indexOf(id);
+      if (i < 0) continue;
+      if (t.players.length === 1 || t.players.includes(-1)) {
+        this.tables.delete(kind);
+        continue;
+      }
+      if (kind === "stack") {
+        const turnId = t.players[t.turn];
+        t.players.splice(i, 1);
+        t.turn = turnId === id ? i % t.players.length : t.players.indexOf(turnId);
+        t.activity = this.age;
+      } else {
+        t.players.splice(i, 1);
+        reset(t, this.age);
+        t.message = "Соперник вышел";
+      }
+    }
+  }
+  input(p, m) {
+    const kind = m.kind,
+      i = games.indexOf(kind);
+    if (i < 0) return;
+    let t = this.tables.get(kind),
+      now = this.age;
+    if (m.op === "stand") {
+      if (t?.players.includes(p.id)) this.leave(p.id);
+      return;
+    }
+    if (m.op === "sit") {
+      if (t?.players.includes(p.id) || hypot(p.x - coordinates[i][0], p.y - coordinates[i][1]) > 148)
+        return;
+      if (t && (t.done || t.players.length >= (kind === "stack" ? 4 : 2) || m.bot === true)) return;
+      this.leave(p.id);
+      if (!t) {
+        t = { kind, players: [], round: 0, id: ++this.version };
+        this.tables.set(kind, t);
+        reset(t, now);
+      }
+      t.players.push(p.id);
+      if (m.bot === true && kind !== "stack") t.players.push(-1);
+      if (kind !== "stack") reset(t, now);
+      t.activity = now;
+      return;
+    }
+    if (!t || m.id !== t.id || m.round !== t.round) return;
+    let side = t.players.indexOf(p.id);
+    if (side === -1) return;
+    if (m.op === "again" && t.done) {
+      reset(t, now);
+      return;
+    }
+    if (t.done || now < t.lock || m.op !== "turn" || (m.step !== t.step && kind !== "pucks")) return;
+    if (kind !== "stack" && t.players.length < 2) return;
+    if (kind !== "pucks" && side !== t.turn) return;
+    play(t, m, now, side);
+  }
+  step(age) {
+    this.age = age;
+    for (const [kind, t] of this.tables) {
+      if (age - t.activity > (t.done ? 40 : 100) || age - t.begin > 600) {
+        this.tables.delete(kind);
+        continue;
+      }
+      if (t.done || t.players.length < 2) continue;
+      if (kind === "pucks") slide(t);
+      if (t.over && age >= t.over) {
+        const diff = t.frame[0] - t.frame[1];
+        let win = diff >= 0 ? 0 : 1;
+        t.points[win] += abs(diff);
+        if (kind !== "bags" || t.points[win] >= 7)
+          settle(t, diff ? t.players[win] : 0, "Партия окончена");
+        else {
+          t.message = "Раунд " + t.frame.join("– ");
+          t.frame = [0, 0];
+          t.bags = [];
+          t.over = 0;
+          t.throws = 0;
+          t.turn = diff === 0 ? t.turn : win;
+          t.lock = age + 0.5;
+        }
+      }
+      if (t.done || !t.players.includes(-1) || age < t.lock + 0.58 || t.over) continue;
+      if (kind === "pucks") {
+        if (age < t.cool[1] + 1.25) continue;
+        let i = t.pucks.findIndex((p) => p.y < 109 && abs(p.dx) + abs(p.dy) < 50);
+        if (i >= 0) {
+          const p = t.pucks[i];
+          play(
+            t,
+            {
+              index: i,
+              angle: (144 - p.x) / (110 - p.y) + 0.19 * (Math.random() - 0.5),
+              power: 0.73,
+            },
+            age,
+            1,
+          );
+        }
+      } else if (t.turn === 1)
+        play(
+          t,
+          kind === "four"
+            ? { col: choose(t.cells) }
+            : {
+                angle: -t.wind + (Math.random() - 0.5) * 0.6,
+                power: (kind === "rings" ? 0.6 : 0.72) + (Math.random() - 0.5) * 0.42,
+              },
+          age,
+          1,
+        );
+    }
+  }
+  state() {
+    return [...this.tables.values()].map((t) => ({
+      ...t,
+      now: this.age,
+      x: t.kind === "stack" ? blockX(t, this.age) : undefined,
+      nextX: t.kind === "stack" ? blockX(t, this.age + 0.1) : undefined,
+      pucks: t.pucks?.map(({ x, y }) => ({ x: round(x), y: round(y) })),
+    }));
+  }
+}

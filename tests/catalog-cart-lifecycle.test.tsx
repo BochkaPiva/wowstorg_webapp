@@ -50,6 +50,13 @@ function pick(day:string){press('[aria-label="'+day+'"]');}
 function stored(key = "cart") { return JSON.parse(localStorage.getItem(key) ?? "[]"); }
 
 describe("catalog and cart scope ownership", () => {
+  it("opens a fairground link with the prop name in the first catalog search", () => {
+    ctx.query = new URLSearchParams({ query: "  4 в ряд  " }).toString();
+    render();
+    expect(params().query).toBe("4 в ряд");
+    expect(container.querySelector<HTMLInputElement>('input[placeholder="Найти реквизит"]')?.value).toBe("4 в ряд");
+    expect(stored()).toEqual([]);
+  });
   it.each([CatalogPage, CartPage])("hydrates the empty SSR snapshot before restoring a scoped draft", async Page => {
     localStorage.setItem("cart:quick:parent", JSON.stringify([{ itemId: "quick", qty: 2 }])); ctx.query = "quickParentId=parent";
     const errors: unknown[] = [];

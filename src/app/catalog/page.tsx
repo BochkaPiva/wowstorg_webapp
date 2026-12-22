@@ -148,6 +148,7 @@ function CatalogEntry() {
   const ready = useClientReady();
   const { state } = useAuth();
   const context = {
+    initialQuery: (params.get("query") ?? "").trim().slice(0, 200),
     initialItemId: params.get("item"),
     quickParentId: params.get("quickParentId"), projectId: params.get("projectId"),
     projectMode: params.get("projectMode") === "demo" ? "demo" as const : "dated" as const,
@@ -157,7 +158,8 @@ function CatalogEntry() {
   return <CatalogContent key={JSON.stringify([state.user.id, state.user.role, context])} {...context} />;
 }
 
-function CatalogContent({ quickParentId, projectId, projectMode, estimateVersionId, returnTo, initialItemId }: {
+function CatalogContent({ quickParentId, projectId, projectMode, estimateVersionId, returnTo, initialItemId, initialQuery }: {
+  initialQuery: string;
   initialItemId: string | null;
   quickParentId: string | null; projectId: string | null; projectMode: "dated" | "demo";
   estimateVersionId: string | null; returnTo: string | null;
@@ -181,8 +183,8 @@ function CatalogContent({ quickParentId, projectId, projectMode, estimateVersion
 
   const [categories, setCategories] = React.useState<Category[]>([]);
   const [kits, setKits] = React.useState<Kit[]>([]);
-  const [query, setQuery] = React.useState("");
-  const [debouncedQuery, setDebouncedQuery] = React.useState("");
+  const [query, setQuery] = React.useState(initialQuery);
+  const [debouncedQuery, setDebouncedQuery] = React.useState(initialQuery);
   const [cart, setCartState] = React.useState<CartLine[]>(() => loadCart(cartScope));
   const cartDraft = React.useRef(cart);
   // Resolve event updates once, outside React's replayable state updater.

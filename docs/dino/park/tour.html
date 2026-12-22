@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>
-    Дино-парк VIII · Зимняя ярмарка</title
+    Дино-парк IX · Кубок ярмарки</title
   ><style>
     @font-face {
       font-family: Onest;
@@ -1828,6 +1828,77 @@
       }
       #festival[data-mode="craft"] #copy strong {
         font-size: 19px;
+      }
+    }
+    #festival .difficulty {
+      display: flex;
+      gap: 3px;
+      background: #100f25;
+      padding: 4px;
+      border-radius: 14px;
+      margin: 0 0 16px;
+    }
+    #festival .difficulty button {
+      flex: 1;
+      min-height: 38px;
+      font-size: 15px;
+      padding: 6px;
+      background: transparent;
+      border-radius: 11px;
+      color: #cdc9ec;
+    }
+    #festival .difficulty button[aria-pressed="true"] {
+      background: #55457c;
+      color: #fff;
+    }
+    #festival .difficulty button:last-child[aria-pressed="true"] {
+      color: #ffda90;
+    }
+    #festival #board button.dailyGame small {
+      color: #ffda90;
+    }
+    #festival #board button.glowing b:before {
+      content: "✦ ";
+      color: #ffd366;
+    }
+    #festival[data-mode="craft"] #tools #doubleBag {
+      color: #ffda90;
+      font-size: 14px;
+      min-height: 42px;
+      padding: 7px;
+    }
+    #festival[data-mode="craft"] #tools #doubleBag[aria-pressed="true"] {
+      color: #291638;
+      background: #ffcd65;
+    }
+    #festival[data-mode="fair"][data-birds] #board {
+      grid-template-columns: 1fr;
+    }
+    #festival[data-mode="fair"][data-birds] #tools button {
+      background: #ffcf73;
+      color: #271934;
+      min-width: 180px;
+    }
+    #festival[data-mode="fair"][data-birds] #board button:disabled {
+      opacity: 0.75;
+    }
+    #festival[data-mode="craft"] #copy:has(.difficulty) {
+      min-height: 216px;
+    }
+    @media (max-width: 819px) and (orientation: portrait) {
+      #festival[data-mode="craft"] #copy:has(.difficulty) {
+        min-height: 150px;
+      }
+      #festival .difficulty {
+        margin-bottom: 10px;
+      }
+    }
+    @media (max-height: 540px) and (orientation: landscape) {
+      #festival[data-mode="craft"] #copy:has(.difficulty) {
+        min-height: 0;
+      }
+      #festival .difficulty {
+        margin-bottom: 6px;
       }
     }
   </style>
@@ -5798,6 +5869,7 @@
           "aria-label",
           type === "craft" || type === "concert" ? "На ярмарку" : "К афише",
         );
+        delete fest.dataset.birds;
         fest.dataset.mode = type;
         if (!fest.open) {
           press = null;
@@ -5984,7 +6056,8 @@
       };
       $("pass").onclick = poster;
       $("closeFest").onclick = () => fest.close();
-      $("backFest").onclick = () => (mode === "craft" || mode === "concert" ? fairGuide() : poster());
+      $("backFest").onclick = () =>
+        fest.dataset.birds || mode === "craft" || mode === "concert" ? fairGuide() : poster();
       fest.onclose = () => {
         if (mode === "craft") stand();
         game = null;
@@ -6605,6 +6678,214 @@
         chime(4);
         return true;
       }
+      const cupRules = [
+        "В лунку — 3, на доску — 1. В зачёт идёт разница. Один мешочек за раунд удваивает результат.",
+        "Лёд перекрыл две ячейки. Он не входит в линию. Бот рассчитывает варианты на пять ходов вперёд.",
+        "Соберите 12 кубиков. Ветер сносит их при падении. Каждый четвёртый кубик вдвое тяжелее.",
+        "Перебрось все шайбы через подвижные ворота. Целься туда, где проём окажется через мгновение.",
+        "Три броска в разные цели. Повторный штырь не даёт очков. Золотой приносит ещё два и меняется после пары бросков.",
+        "Зацепи все три перекладины за три броска и получи ещё пять очков. Каждый промах лишает бонуса.",
+      ];
+      const birds = ["Снегирь", "Полярная сова", "Жар-птица"];
+      const medalsKey = "wowstorg.park.cups.v1";
+      let trophies = 0,
+        days = 0,
+        lastDaily = -1,
+        buddy = -1,
+        cupMode = true;
+      let party = { lit: [], show: 0, elapsed: 100 };
+      const medalCount = () => trophies.toString(2).split("1").length - 1;
+      const openBird = (i) => medalCount() >= [1, 3, 6][i] || days >= [2, 6, 12][i];
+      function loadCup() {
+        try {
+          const s = JSON.parse(localStorage.getItem(medalsKey) || "{}");
+          trophies |= (s.trophies | 0) & 63;
+          days = Math.max(days, s.days | 0);
+          lastDaily = Math.max(lastDaily, s.lastDaily ?? -1);
+          buddy = Number.isInteger(s.buddy) && openBird(s.buddy) ? s.buddy : -1;
+          cupMode = s.cupMode !== false;
+        } catch {
+          $("persist").hidden = false;
+        }
+      }
+      function saveCup() {
+        emit({ op: "companion", bird: buddy });
+        try {
+          localStorage.setItem(medalsKey, JSON.stringify({ trophies, days, lastDaily, buddy, cupMode }));
+        } catch {
+          $("persist").hidden = false;
+        }
+      }
+      loadCup();
+      window.addEventListener("storage", (e) => {
+        if (e.key === medalsKey) {
+          loadCup();
+          emit({ op: "companion", bird: buddy });
+        }
+      });
+      function winPrizes(i, cup) {
+        let msg = [];
+        const before = birds.map((_, j) => openBird(j));
+        const fresh = earn(i);
+        if (cup && !(trophies & (1 << i))) {
+          trophies |= 1 << i;
+          msg.push("Кубки " + medalCount() + "/6");
+        } else if (fresh) msg.push("Печати " + stampCount() + "/7");
+        const day = dayIndex();
+        if (i === day % 6 && lastDaily !== day) {
+          lastDaily = day;
+          days++;
+          msg.push("Перо дня +1");
+        }
+        for (let j = 0; j < 3; j++)
+          if (!before[j] && openBird(j)) {
+            buddy = j;
+            msg.push("С тобой — " + birds[j]);
+          }
+        saveCup();
+        return msg.join("  ·  ");
+      }
+      function littleBird(i, x, y, time) {
+        const body = ["#f65856", "#fcf2dc", "#ff9a21"][i],
+          tip = ["#7e8ba8", "#bdb8d2", "#ff5144"][i],
+          outline = "#281837";
+        const flap = reduced ? 1 : round(Math.sin(time * 9) * 3);
+        O(x, y, 9, 8, outline);
+        O(x, y + 1, 7, 6, body);
+        O(x, y - 4, 8, 5, outline);
+        O(x, y - 4, 7, 4, i === 0 ? "#463658" : body);
+        for (const d of [-1, 1]) {
+          if (i === 1) {
+            R(x + 5 * d - 1, y - 10, 3, 4, outline);
+            O(x + 3 * d, y - 4, 3, 3, "#d9be99");
+          }
+          if (i === 2) {
+            R(x + 4 * d - 1, y - 11, 3, 4, "#ffc453");
+            R(x + 5 * d, y - 12, 2, 2, "#fff3ad");
+          }
+          O(x + d * 3, y - 4, 2, 2, outline);
+          R(x + d * 3 - 1, y - 5, 1, 1, "#ffffff");
+          L(x + d * 7, y + 1, x + d * 13, y - 2 + flap, 5, outline);
+          L(x + d * 7, y, x + d * 13, y - 3 + flap, 3, tip);
+          R(x + d * 3 - 1, y + 7, 3, 2, "#ffbe48");
+        }
+        R(x - 1, y - 2, 3, 2, "#ffee9a");
+        R(x, y, 1, 1, "#fc8438");
+        if (i === 2) star(x, y - 10, 3);
+      }
+      function companion(x, y, sprite = buddy, dir = P.last) {
+        if (!Number.isInteger(sprite) || sprite < 0 || sprite > 2) return;
+        const old = g;
+        g = ctx;
+        littleBird(
+          sprite,
+          x + (dir < 0 ? 28 : -28),
+          y - 32 + (reduced ? 0 : round(3 * Math.sin(clock * 3))),
+          clock,
+        );
+        g = old;
+      }
+      function fireworks(layer = ctx, width = w, height = h) {
+        if (reduced || !party.show || party.elapsed > 10 || viewMatch) return;
+        const old = g;
+        g = layer;
+        for (let j = 0; j < 12; j++) {
+          const u = party.elapsed + clamp((performance.now() - receive) / 1000, 0, 0.12) - j * 0.71;
+          if (u < 0 || u > 1.35) continue;
+          const x = round(width * (0.2 + ((j * 17) % 11) * 0.06)),
+            y = round(height * (0.15 + (j % 4) * 0.045));
+          const c = [gold, pink, "#85ffe3", "#e5bcff"][j % 4];
+          if (u < 0.35) {
+            L(x, y + (0.35 - u) * height, x, y + (0.35 - u) * height + 7, 2, c);
+            continue;
+          }
+          for (let k = 0; k < 18; k++) {
+            const t = u - 0.35,
+              r = (1 - (1 - t) ** 3) * (k % 2 ? 25 : 42),
+              a = (k * Math.PI) / 9;
+            R(
+              x + r * Math.cos(a),
+              y + r * Math.sin(a) + 24 * t * t,
+              t < 0.7 ? 3 : 1,
+              t < 0.7 ? 3 : 1,
+              c,
+            );
+          }
+        }
+        g = old;
+      }
+      function aviary() {
+        pageFest("fair", "Спутники");
+        fest.dataset.birds = "yes";
+        withInk(scene, () => {
+          g.drawImage(winterSet(2), 0, 80, 288, 114, 0, 0, 288, 62);
+          for (let i = 0; i < 3; i++) littleBird(i, 74 + i * 70, 29, 0);
+        });
+        words(
+          "Кубки " + medalCount() + "/6 · Перья " + days,
+          "За первую победу дня в игре «" +
+            market[dayIndex() % 6] +
+            "» — перо. За победу в режиме «Кубок» — один кубок на игру.",
+        );
+        for (let i = 0; i < 3; i++) {
+          const ok = openBird(i);
+          const b = button(
+            board,
+            "",
+            () => {
+              buddy = buddy === i ? -1 : i;
+              saveCup();
+              aviary();
+            },
+            "leg",
+          );
+          b.disabled = !ok;
+          const preview = document.createElement("canvas");
+          preview.width = 48;
+          preview.height = 35;
+          withInk(preview, () => littleBird(i, 24, 19, 0));
+          const txt = elem("span", "");
+          txt.append(
+            elem("b", birds[i]),
+            elem(
+              "small",
+              ok
+                ? buddy === i
+                  ? "Сейчас с тобой"
+                  : "Взять на прогулку"
+                : ["1 кубок или 2 пера", "3 кубка или 6 перьев", "6 кубков или 12 перьев"][i],
+            ),
+          );
+          b.append(preview, txt, elem("em", ok ? (buddy === i ? "✓" : "→") : ""));
+        }
+        const progress = elem(
+          "div",
+          "Печати " + stampCount() + "/7. Три зажгут звёзды во дворе, семь — гирлянду.",
+        );
+        progress.style.cssText = "padding:12px 22px 4px;font-size:14px;color:#dad5ef;text-align:center";
+        board.append(progress);
+        tool("На ярмарку", fairGuide);
+      }
+      function setDifficulty(a) {
+        const row = elem("div", "", "difficulty");
+        row.setAttribute("aria-label", "Сложность игры");
+        for (const v of [false, true]) {
+          const b = button(row, v ? "Кубок" : "Классика", () => {
+            cupMode = v;
+            saveCup();
+            a.menu = null;
+            updateTable();
+            $("copy").querySelectorAll(".difficulty button")[+v]?.focus({ preventScroll: true });
+          });
+          b.setAttribute("aria-pressed", String(cupMode === v));
+        }
+        $("copy").prepend(row);
+      }
+      function lightLabel() {
+        if (party.show && party.elapsed < 10) return "Салют! Зажгли три огня";
+        return "Огни парка · " + party.lit.length + " / 3";
+      }
+
       function fairGuide() {
         pageFest("fair", "Зимняя ярмарка");
         withInk(scene, () => {
@@ -6618,12 +6899,6 @@
           for (let k = 0; k < 2; k++) g.drawImage(sprites[k ? 4 : 1], k ? 175 : 78, 24, 30, 36);
           for (let i = 0; i < 65; i++) R((i * 31) % 287, (i * i * 17) % 53, 1, 1, "#fff9ea");
         });
-        words(
-          "Печати   " + stampCount() + " / 7",
-          stampCount() === 7
-            ? "Все печати на месте! Над двором горит твоя праздничная гирлянда."
-            : "За победу в каждой игре — печать. Три зажгут звёзды во дворе, семь — всю гирлянду.",
-        );
         for (const i of [0, 1, 2, 3, 4, 5, 6]) {
           const t = rounds.find((q) => q.kind === kinds[i]);
           const btn = button(
@@ -6667,9 +6942,33 @@
                     ][i],
             ),
           );
-          btn.append(icon, text, elem("em", stamps & (1 << i) ? "✓" : "→"));
+          if (i === dayIndex() % 6) {
+            btn.classList.add("dailyGame");
+            text.querySelector("small").textContent =
+              lastDaily === dayIndex() ? "Перо дня получено" : "Игра дня · +1 перо";
+          }
+          if (party.lit.includes(kinds[i])) btn.classList.add("glowing");
+          btn.append(icon, text, elem("em", trophies & (1 << i) ? "★" : stamps & (1 << i) ? "✓" : "→"));
           btn.dataset.table = String(i);
         }
+        const entry = button(board, "", aviary, "leg");
+        entry.dataset.table = "7";
+        const bird = document.createElement("canvas");
+        bird.width = 48;
+        bird.height = 35;
+        withInk(bird, () => littleBird(Math.max(0, buddy), 24, 18, 0));
+        const info = elem("span", "");
+        info.append(
+          elem("b", "Спутники"),
+          elem("small", "Кубки " + medalCount() + "/6 · Перья " + days),
+        );
+        entry.append(bird, info, elem("em", "→"));
+        const light = elem("strong", lightLabel());
+        light.id = "sharedLight";
+        $("copy").replaceChildren(
+          light,
+          "Для общего салюта выиграйте в режиме «Кубок» за тремя разными столами.",
+        );
         catalog("Шатры", "Шат");
         catalog("Пилоны", "Пилон");
         catalog("Детская мебель", "детск");
@@ -6677,13 +6976,14 @@
       }
       function tableLabel(t) {
         if (t.done) return "Итоги партии";
-        if (t.kind === "stack") return "Строят · " + t.players.length + " из 4";
+        if (t.kind === "stack")
+          return (t.cup ? "Кубок" : "Классика") + " · " + t.players.length + " из 4";
         return t.players.length === 1 ? "Ждёт соперника · " + actorName(t.players[0]) : "Идёт игра";
       }
       function syncTables(list) {
         rounds = list || [];
         receive = performance.now();
-        if (mode === "fair" && fest.open)
+        if (mode === "fair" && fest.open && !fest.dataset.birds)
           for (let b of board.children) {
             let i = +b.dataset.table;
             if (i > 5) continue;
@@ -6699,7 +6999,14 @@
                 "Пять целей",
                 "Связка шаров",
               ][i];
-            let label = q ? tableLabel(q) : small.dataset.rest;
+            b.classList.toggle("glowing", party.lit.includes(kinds[i]));
+            let label = q
+              ? tableLabel(q)
+              : i === dayIndex() % 6
+                ? lastDaily === dayIndex()
+                  ? "Перо дня получено"
+                  : "Игра дня · +1 перо"
+                : small.dataset.rest;
             if (small.textContent !== label) small.textContent = label;
           }
         if (mode === "craft" && fest.open) updateTable();
@@ -6736,6 +7043,7 @@
           kind: t.kind,
           step: t.step,
           seen: game.seen,
+          double: game.double === true,
           ...extra,
         });
       }
@@ -6821,23 +7129,28 @@
           t.drop &&
           t.now - t.drop.at < (t.drop.slip ? 1.08 : 0.36)
         ) {
+          if (idx >= 0 && t.winner === 1 && a.prizeRound !== t.id + "/" + t.round) {
+            a.prizeRound = t.id + "/" + t.round;
+            a.loot = winPrizes(i, t.cup);
+          }
           const pending = $("tools").querySelector(".prime");
           if (pending) pending.disabled = true;
           return;
         }
-        const id = [t?.id, t?.round, t?.players.join(), t?.done, idx].join("/");
+        const id = [t?.id, t?.round, t?.players.join(), t?.done, idx, cupMode].join("/");
         if (a.menu !== id) {
           a.menu = id;
           a.last = "";
           a.credited = false;
+          a.double = false;
           board.replaceChildren();
           $("tools").replaceChildren();
           if (idx === -1) {
             if (!t && i !== 2)
-              tool("Играть с ботом", () => emit({ op: "sit", kind: a.kind, bot: true }));
+              tool("Играть с ботом", () => emit({ op: "sit", kind: a.kind, cup: cupMode, bot: true }));
             if (!t || (!t.done && t.players.length < (i === 2 ? 4 : 2)))
               tool(t ? "Присоединиться" : i === 2 ? "Начать игру" : "Позвать соперника", () =>
-                emit({ op: "sit", kind: a.kind }),
+                emit({ op: "sit", kind: a.kind, cup: cupMode }),
               );
             else tool("К другим играм", fairGuide, "link");
           } else if (t.done) {
@@ -6847,6 +7160,17 @@
             tool("Встать из-за стола", () => emit({ op: "stand", kind: a.kind }), "link");
           } else if (toss(i)) {
             const hold = tool("Зажми для броска", () => {});
+            if (t.cup && i === 0) {
+              const flip = tool(
+                "Золотой мешочек ×2",
+                () => {
+                  a.double = !a.double;
+                  updateTable();
+                },
+                "doubleBag",
+              );
+              flip.id = "doubleBag";
+            }
             hold.style.touchAction = "none";
             hold.oncontextmenu = (e) => e.preventDefault();
             hold.onpointerdown = (e) => {
@@ -6860,7 +7184,18 @@
           } else if (i === 2) tool("Отпустить кубик", () => takeTurn());
           catalog("Открыть в каталоге ↗", market[i]);
         }
-        let headline = rules[i],
+        const cup = t ? t.cup : cupMode;
+        const copy = cup ? cupRules[i] : rules[i];
+        const bonus = $("doubleBag");
+        if (bonus) {
+          const used = t.bags.some((b) => b.side === idx && b.special);
+          const last = t.throws >= 6 && !used;
+          if (used) a.double = false;
+          bonus.disabled = !allowedTurn(t) || used || last;
+          bonus.textContent = used ? "×2 сыгран" : last || a.double ? "Золотой ×2 ✓" : "Золотой ×2";
+          bonus.setAttribute("aria-pressed", String(last || a.double));
+        }
+        let headline = copy,
           note = t ? tableLabel(t) : "";
         let score = "",
           detail = "";
@@ -6876,7 +7211,7 @@
           if (i === 2 && t.players[t.turn] !== me) active.textContent = "Ход напарника";
         }
         if (idx < 0) {
-          note = t ? tableLabel(t) + " · " + rules[i] : rules[i];
+          note = t ? (cup ? "Кубок" : "Классика") + " · " + tableLabel(t) + ". " + copy : copy;
           headline = [
             "Кто первым наберёт 7?",
             "Кто соберёт линию первым?",
@@ -6887,7 +7222,7 @@
           ][i];
         } else if (t.done) {
           if ((i === 2 ? t.winner === 1 : t.winner === me) && !a.credited) {
-            earn(i);
+            if (i !== 2 || a.prizeRound !== t.id + "/" + t.round) a.loot = winPrizes(i, cup);
             a.credited = true;
           }
           headline =
@@ -6906,7 +7241,8 @@
               : toss(i)
                 ? "Итог · " + (i === 0 ? t.points : t.frame).join(" — ")
                 : t.message;
-          if (a.credited) note += " · Печать в билете " + stampCount() + "/7";
+          if (a.credited) note += " · " + (a.loot || "Печати " + stampCount() + "/7");
+          if (cup && party.show && party.elapsed < 10) note += " · Общий салют в парке!";
         } else if (i !== 2 && t.players.length === 1) {
           headline = "Стол открыт";
           note = "На карте видно, что ты ждёшь соперника. Второму Дино нужно подойти к этому шатру.";
@@ -6952,9 +7288,29 @@
             note = rules[i];
           }
         }
+        if (idx >= 0 && cup && !t.done && t.players.length >= (i === 2 ? 1 : 2)) {
+          if (i === 0)
+            note = "Учти ветер. Целься пальцем или ← →. Отпусти пробел или кнопку в зелёной зоне.";
+          if (i === 1)
+            note =
+              (idx === 0 ? "Ты за жёлтых. " : "Ты за розовых. ") +
+              "Лёд разрывает линию. Выбери колонку от 1 до 7.";
+          if (i === 2) {
+            const drift = t.drift;
+            detail =
+              (t.blocks.length % 4 === 0 ? "Вес ×2 · " : "") +
+              (drift ? (drift > 0 ? "Вправо " : "Влево ") + Math.abs(drift) : "Штиль");
+            note =
+              "Тень показывает, куда упадёт кубик. Пробел или касание — отпустить. Кубик с полосами весит вдвое больше.";
+          }
+          if (i === 3) note = "Оттяни шайбу и отпусти. Ворота движутся, целься на опережение.";
+          if (i === 4) note = "По одному кольцу на штырь. Золотой +2. Отпусти бросок в зелёной зоне.";
+          if (i === 5) note = "Три разные перекладины дают ещё 5 очков. Отпусти бросок в зелёной зоне.";
+        }
         const summary = headline + note + score + detail;
         if (summary !== a.last) {
           words(headline, note);
+          if (!t) setDifficulty(a);
           if (score) {
             const row = elem("div", "", "scoreStrip");
             row.append(elem("span", score), elem("span", detail));
@@ -6976,6 +7332,10 @@
           return;
         }
         if (!allowedTurn(table())) return;
+        if (v === "g" && !e.repeat && game.i === 0) {
+          $("doubleBag")?.click();
+          return;
+        }
         if (game.i === 1 && /^[1-7]$/.test(v)) {
           if (!e.repeat) takeTurn({ col: +v - 1 });
           return;
@@ -7133,7 +7493,8 @@
           h = round(s * 0.18);
         x = round(x - s / 2 - w / 2);
         y = round(y - s);
-        const c = ["#e79a54", "#e59049", "#f1aa64", "#df8841"][n % 4],
+        const heavy = s === 36 && game?.kind === "stack" && table()?.cup && n % 4 === 0;
+        const c = heavy ? "#ba6436" : ["#e79a54", "#e59049", "#f1aa64", "#df8841"][n % 4],
           line = "#462334";
         for (let j = 0; j <= w; j++) {
           const dy = round((h * j) / w);
@@ -7163,6 +7524,13 @@
             1,
             j % 2 ? "#ffd183" : "#cc733b",
           );
+        }
+        if (heavy) {
+          for (const dx of [3, s - 8]) {
+            R(x + dx, y, 5, s, "#5d3234");
+            R(x + dx + 1, y, 2, s, "#a86d48");
+            R(x + dx + 1, y + 5, 2, 2, gold);
+          }
         }
         if (s > 22) {
           let u = x + round(s * (n % 2 ? 0.61 : 0.38)),
@@ -7252,12 +7620,13 @@
             O(144, base + 16 - j, 51, 8, j === 16 ? "#ffce82" : j % 6 ? "#8c452d" : "#652d33");
           O(144, base, 48, 7, "#eaa05d");
           O(144, base, 36, 6, "#94482f");
-          O(144, base, 34, 5, "#f2b76d");
+          O(144, base, t?.cup ? 22 : 34, 5, "#f2b76d");
           for (let j = -3; j <= 3; j++) R(143 + 12 * j, base + 10, 2, 5, "#bf7548");
         }
         for (let j = 1; j <= count; j++) {
           if ((!reveal && base - (j - 1) * 36 > 270) || j >= slip?.index) continue;
-          const x = 144 + blocks[j][0];
+          const x =
+            144 + blocks[j][0] + (j === count && land > 0 ? ((drop.x - drop.landing) * land) / 45 : 0);
           if (j === count && land > 0) O(x, base - (j - 1) * 36, 15, 3, "#66243866");
           timberCube(x, base - (j - 1) * 36 - (j === count ? land : 0), 36, j);
         }
@@ -7291,7 +7660,7 @@
           if (entering < 1) {
             const y = round(base - count * 36 - 45 - 100 * entering * entering);
             const u = base - count * 36;
-            O(x, u, 14, 2, "#34244e52");
+            O(x + (t?.drift || 0), u, 14, 2, t?.cup ? "#3d1d40af" : "#34244e52");
             for (const d of [-1, 1]) {
               R(x + d * 12 - 1, 0, 3, y - 36, "#402439");
               R(x + d * 12, 0, 1, y - 36, "#ffb860");
@@ -7379,9 +7748,9 @@
           let x = round(144 + (b.x - 144) * k),
             y = round(182 + (b.y - 182) * k);
           const arc = round(47 * sinArc(k)),
-            sink = k === 1 && b.v === 3 ? clamp((age - 0.65) * 6, 0, 1) : 0;
+            sink = k === 1 && (b.v === 3 || b.v === 6) ? clamp((age - 0.65) * 6, 0, 1) : 0;
           if (k === 1 && b.v === 0) y += round(22 * clamp((age - 0.65) * 5, 0, 1));
-          if (k === 1 && b.v === 3) {
+          if (k === 1 && (b.v === 3 || b.v === 6)) {
             x = round(x + (144 - x) * sink);
             y = round(y + (57 - y) * sink);
           }
@@ -7391,6 +7760,7 @@
             g.translate(x, y - arc);
             g.rotate(k < 1 ? k * 3.35 : ((b.time % 1) - 0.5) * 0.52);
             clothBag(0, 0, (23 - 7 * k) * (1 - 0.97 * sink), b.side);
+            if (b.special) star(0, 0, 3, gold);
             g.restore();
           }
           if (k === 1 && age < 1.1) {
@@ -7421,6 +7791,12 @@
               R(u - 5, 57 + 6 * d, 11, 2, "#fffcd9");
             }
             clothBag(144, 180, 25, t.turn);
+            if (
+              t.cup &&
+              (a.double || t.throws >= 6) &&
+              !t.bags.some((b) => b.side === seat(t) && b.special)
+            )
+              star(144, 180, 5, gold);
             B(76, 201, 136, 7, "#44334f", "#1c152e", 2);
             R(171, 201, 13, 7, "#60e7ca");
             if (power !== null) {
@@ -7488,7 +7864,9 @@
                 O(x, y - 2, 15, 9, "#efb775");
                 B(x - 2, y - 15, 4, 15, gold);
                 R(x - 2, y - 15, 2, 15, "#fff3b8");
-                O(x, y - 16, 4, 4, berry);
+                const lit = t?.bonus?.[0] === x && t.bonus[1] === y;
+                O(x, y - 16, 4, 4, lit ? gold : berry);
+                if (lit) star(x, y - 16, 5, gold);
                 g.fillStyle = dk;
                 g.font = "bold 11px Onest";
                 g.fillText(n, x + 19, y);
@@ -7590,7 +7968,12 @@
               O(x, y, 12, 12, t?.line.includes(k) ? snow : "#1d1941");
               O(x, y + 1, 10, 10, "#2a295b");
               let c = t?.cells[k];
-              if (c) {
+              if (c === 3) {
+                O(x, y, 10, 10, "#80bdef");
+                R(x - 6, y - 5, 13, 11, "#c8f4ff");
+                for (let d of [-1, 1]) L(x - 6, y - 5 * d, x + 6, y + 5 * d, 2, "#ffffff");
+                R(x - 7, y - 1, 15, 2, "#ffffff");
+              } else if (c) {
                 let v =
                   t.at === k && !reduced
                     ? round(y * Math.min(1, Math.max(0, 1 - (t.lock - now) / 0.45) ** 2))
@@ -7627,10 +8010,14 @@
             for (let n = 0; n < 155; n++)
               R(12 + ((n * 83) % 250), 12 + ((n * 37) % 192), 2 + (n % 10), 1, "#b068392f");
             for (const y of [27, 193]) L(12, y, 275, y, 2, "#a73b44");
-            for (const x of [8, 165]) {
-              B(x, 106, 115, 8, "#a44e30");
-              R(x, 106, 115, 3, "#e6924d");
-              for (const p of [6, 108]) O(x + p, 110, 2, 2, "#613234");
+            const gate = t?.gate ?? 144;
+            for (const [x, width] of [
+              [8, gate - 29],
+              [gate + 21, 259 - gate],
+            ]) {
+              B(x, 106, width, 8, "#a44e30");
+              R(x, 106, width, 3, "#e6924d");
+              for (const p of [6, width - 7]) O(x + p, 110, 2, 2, "#613234");
             }
             for (const x of [10, 278])
               for (const y of [27, 193]) {
@@ -7779,6 +8166,7 @@
         }
         if (mode === "craft" || mode === "concert") {
           fairFrame();
+          if (mode === "craft" && table()?.done) fireworks(pen, 288, 220);
           return;
         }
         if (mode === 2 || mode === "fair") return;
@@ -7860,6 +8248,7 @@
         const s = JSON.parse(e.data);
         me = s.id;
         token = s.token;
+        emit({ op: "companion", bird: buddy });
         const p = s.players.find((p) => p[0] === me);
         if (!started) {
           started = true;
@@ -7933,6 +8322,9 @@
         resize();
       }
       function sync(s) {
+        party = s.festival || party;
+        const shared = $("sharedLight");
+        if (shared && shared.textContent !== lightLabel()) shared.textContent = lightLabel();
         syncTables(s.fair);
         const old = match;
         match = s.match;
@@ -8002,9 +8394,9 @@
           present.add(key);
         }
         if (!viewMatch)
-          for (const [id, skin, x, y, face, heart] of peers) {
+          for (const [id, skin, x, y, face, heart, bird] of peers) {
             if (id !== me && !match?.team.some((v) => v.id === id))
-              place(id, skin, x, y, face, { heart });
+              place(id, skin, x, y, face, { heart, bird });
           }
         if (match)
           for (let v of match.team)
@@ -8050,6 +8442,7 @@
         if (x < -30 || x > w + 30 || y < -10 || y > h + 65) return;
         let prev = g;
         g = ctx;
+        if (!e.inPlay) companion(x, y, e.bird ?? -1, e.last);
         O(x, y, 15, 4, "#29245264");
         let jump = e.fast ? 5 : e.moving && !reduced ? round(Math.abs(Math.sin(e.dist * 0.18)) * 2) : 0;
         if (e.id === me) {
@@ -8487,6 +8880,7 @@
           ctx.fillRect(x - 15, y - 2, 30, 5);
           ctx.fillRect(x - 10, y - 4, 20, 2);
           ctx.fillRect(x - 10, y + 3, 20, 2);
+          if (e === P) companion(x, y);
           if (e === P && peers.length > 2) {
             ctx.beginPath();
             ctx.ellipse(x, y, 17, 4, 0, 0, Math.PI * 2);
@@ -8540,6 +8934,7 @@
         evening(visible);
         effects();
         festivalWorld();
+        fireworks();
         matchPaint();
         if (viewMatch) return;
         exposure();

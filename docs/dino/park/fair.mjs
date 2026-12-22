@@ -64,6 +64,71 @@ function choose(cells) {
   }
   return choice;
 }
+// The difficult opponent searches alternating drops. Ice blocks are neutral.
+const lanes = [3, 2, 4, 1, 5, 0, 6];
+const windows = [];
+for (let i = 0; i < 42; i++)
+  for (const d of [1, 7, 6, 8]) {
+    if (i + d * 3 >= 42 || (d === 6 && i % 7 < 3) || ((d === 1 || d === 8) && i % 7 > 3)) continue;
+    windows.push([i, i + d, i + 2 * d, i + 3 * d]);
+  }
+function evaluate(cells) {
+  let total = 0;
+  for (const group of windows) {
+    let us = 0,
+      them = 0;
+    for (const i of group) {
+      if (cells[i] === 3) {
+        us = them = 1;
+        break;
+      }
+      if (cells[i] === 1) them++;
+      if (cells[i] === 2) us++;
+    }
+    if (!them) total += [0, 1, 7, 32][us];
+    if (!us) total -= [0, 1, 7, 32][them];
+  }
+  return total;
+}
+export function cupMove(cells) {
+  let chosen = -1;
+  function search(depth, sign, alpha, beta) {
+    if (!depth) return sign * evaluate(cells);
+    let best = -Infinity;
+    for (const col of lanes) {
+      const at = slot(cells, col);
+      if (at < 0) continue;
+      cells[at] = sign === 1 ? 2 : 1;
+      const value = line(cells, at) ? 10000 + depth : -search(depth - 1, -sign, -beta, -alpha);
+      cells[at] = 0;
+      if (value > best) {
+        best = value;
+        if (depth === 5) chosen = col;
+      }
+      alpha = max(alpha, best);
+      if (alpha >= beta) break;
+    }
+    return best === -Infinity ? 0 : best;
+  }
+  search(5, 1, -Infinity, Infinity);
+  return chosen;
+}
+const pegs = [
+  [144, 81, 5],
+  [92, 50, 3],
+  [196, 50, 3],
+  [92, 116, 1],
+  [196, 116, 1],
+];
+function bonusPeg(t) {
+  return (t.startPeg + Math.floor(t.throws / 2) * 2) % pegs.length;
+}
+function newWind(t) {
+  return (Math.random() - 0.5) * (t.cup ? 0.75 : 0.42);
+}
+function opening(t, now) {
+  return t.cup ? 144 + round(39 * Math.sin((now - t.begin) * 1.65)) : 144;
+}
 function reset(table, now) {
   const players = table.players;
   Object.assign(table, {
@@ -76,13 +141,29 @@ function reset(table, now) {
     turn: 0,
     done: false,
     winner: 0,
+    recorded: false,
     message: "",
     points: [0, 0],
   });
   if (table.kind === "four") Object.assign(table, { cells: Array(42).fill(0), line: [], at: -1 });
+  if (table.kind === "four" && table.cup) {
+    const col = 1 + Math.floor(Math.random() * 2);
+    table.cells[35 + col] = table.cells[41 - col] = 3;
+  }
   if (["bags", "rings", "bolas"].includes(table.kind))
-    Object.assign(table, { bags: [], wind: 0.08, frame: [0, 0], over: 0, throws: 0 });
+    Object.assign(table, {
+      bags: [],
+      wind: table.cup ? newWind(table) : 0.08,
+      frame: [0, 0],
+      over: 0,
+      throws: 0,
+      startPeg: Math.floor(Math.random() * 5),
+    });
   if (table.kind === "stack") Object.assign(table, { blocks: [[0, 68]], drop: null });
+  if (table.kind === "stack" && table.cup) {
+    table.blocks[0][1] = 44;
+    table.drift = 0;
+  }
   if (table.kind === "pucks") {
     table.pucks = [];
     for (const d of [-1, 1])
@@ -105,7 +186,7 @@ function play(t, m, now, side) {
     t.cells[k] = 1 + side;
     t.line = line(t.cells, k) || [];
     if (t.line.length) settle(t, t.players[side], "Четыре фишки в ряд!");
-    else if (t.step === 41) settle(t, 0, "Ничья");
+    else if (t.cells.every(Boolean)) settle(t, 0, "Ничья");
     t.lock = now + 0.45;
   } else if (["bags", "rings", "bolas"].includes(t.kind)) {
     if (t.over || !Number.isFinite(m.angle) || !Number.isFinite(m.power)) return;
@@ -117,25 +198,46 @@ function play(t, m, now, side) {
         : y >= 29 && y <= 130 && abs(x - 144) <= 43 + (y - 29) * 0.19
           ? 1
           : 0;
+    let target = -1,
+      special = false;
+    if (t.kind === "bags" && t.cup) {
+      special =
+        !t.bags.some((b) => b.side === side && b.special) && (m.double === true || t.throws >= 6);
+      if (special) v *= 2;
+    }
     if (t.kind === "rings") {
-      const peg = [
-        [144, 81, 5],
-        [92, 50, 3],
-        [196, 50, 3],
-        [92, 116, 1],
-        [196, 116, 1],
-      ].find(([u, w]) => hypot(x - u, (y - w) * 1.3) < 17);
+      target = pegs.findIndex(([u, w]) => hypot(x - u, (y - w) * 1.3) < (t.cup ? 14 : 17));
+      const peg = pegs[target];
       v = peg?.[2] || 0;
       if (v) [x, y] = peg;
+      if (t.cup && v) {
+        if (t.bags.some((b) => b.side === side && b.target === target)) v = 0;
+        else if (target === bonusPeg(t)) {
+          special = true;
+          v += 2;
+        }
+      }
     }
     if (t.kind === "bolas") {
-      const rung = [44, 83, 122].findIndex((u) => abs(u - y) <= 12);
+      const rung = [44, 83, 122].findIndex((u) => abs(u - y) <= (t.cup ? 9 : 12));
       v = rung < 0 || abs(x - 144) > 61 ? 0 : 3 - rung;
-      if (v) y = 44 + rung * 39;
+      if (v) {
+        y = 44 + rung * 39;
+        target = rung;
+        if (t.cup) {
+          const taken = new Set(
+            t.bags.filter((b) => b.side === side && b.target >= 0).map((b) => b.target),
+          );
+          if (taken.size === 2 && !taken.has(rung)) {
+            special = true;
+            v += 5;
+          }
+        }
+      }
     }
     t.frame[side] += v;
-    t.bags.push({ x: round(x), y: round(y), v, side, time: now });
-    t.wind = (Math.random() - 0.5) * 0.42;
+    t.bags.push({ x: round(x), y: round(y), v, side, time: now, target, special });
+    t.wind = newWind(t);
     t.lock = now + 1.12;
     t.throws++;
     if (t.throws === (t.kind === "bags" ? 8 : 6)) t.over = now + 1.95;
@@ -144,14 +246,17 @@ function play(t, m, now, side) {
     const at = Number.isFinite(m.seen) ? clamp(m.seen, max(t.lock, now - 0.18), now) : now;
     const x = blockX(t, at);
     const centre = t.blocks.at(-1)[0];
-    const perfect = abs(x - centre) <= 3;
-    const landing = perfect ? centre : x;
-    const candidate = [...t.blocks, [landing, 36]];
+    const drift = t.drift || 0;
+    const perfect = abs(x + drift - centre) <= (t.cup ? 1.5 : 3);
+    const landing = perfect ? centre : x + drift;
+    const weight = t.cup && t.blocks.length % 4 === 0 ? 2 : 1;
+    const candidate = [...t.blocks, [landing, 36, weight]];
     const slip = unstableJoint(candidate);
     t.drop = { x, landing, perfect, at: now, slip };
     if (slip) settle(t, 0, slip.index === t.blocks.length ? "Кубик не удержался" : "Башня перевесила");
     else {
       t.blocks = candidate;
+      if (t.cup) t.drift = (Math.random() < 0.5 ? -1 : 1) * (6 + Math.floor(Math.random() * 11));
       if (t.blocks.length === 13) settle(t, 1, "Все 12 кубиков на месте!");
     }
     t.lock = now + 0.61;
@@ -177,17 +282,20 @@ function play(t, m, now, side) {
   t.turn = (t.turn + 1) % t.players.length;
 }
 export function blockX(t, time) {
-  const phase = max(0, time - t.lock) * (1.32 + 0.075 * t.blocks.length);
+  let phase = max(0, time - t.lock) * (1.32 + 0.075 * t.blocks.length);
+  if (t.cup) phase = phase * 1.14 + 0.24 * Math.sin(phase * 2 + t.blocks.length);
   return ((t.blocks.length % 2 ? -1 : 1) * round(Math.cos(phase) * 680)) / 10;
 }
-// Equal masses. Each contact must support the centre of mass of all cubes above it.
+// Each contact must support the centre of mass of all cubes above it.
 export function unstableJoint(blocks) {
-  let sum = 0;
+  let sum = 0,
+    mass = 0;
   for (let index = blocks.length - 1; index > 0; index--) {
-    const [x, size] = blocks[index];
+    const [x, size, weight = 1] = blocks[index];
     const [below, width] = blocks[index - 1];
-    sum += x;
-    const centre = sum / (blocks.length - index);
+    mass += weight;
+    sum += x * weight;
+    const centre = sum / mass;
     const left = max(x - size / 2, below - width / 2);
     const right = min(x + size / 2, below + width / 2);
     if (centre <= left || centre >= right)
@@ -195,7 +303,7 @@ export function unstableJoint(blocks) {
   }
   return null;
 }
-function slide(t) {
+function slide(t, age) {
   const ps = t.pucks;
   for (let n = 0; n < 4; n++) {
     for (let p of ps) {
@@ -212,7 +320,7 @@ function slide(t) {
         p.dy *= -0.78;
         p.y = clamp(p.y, 16, 204);
       }
-      if (abs(p.y - 110) < 11 && abs(p.x - 144) > 13) {
+      if (abs(p.y - 110) < 11 && abs(p.x - opening(t, age)) > 13) {
         p.y = old < 110 ? 99 : 121;
         p.dy *= -0.75;
       }
@@ -239,8 +347,48 @@ function slide(t) {
   if (ps.every((p) => p.y < 110)) settle(t, t.players[0], "На нижнем поле пусто!");
   if (ps.every((p) => p.y > 110)) settle(t, t.players[1], "На верхнем поле пусто!");
 }
+function botThrow(t) {
+  if (!t.cup)
+    return {
+      angle: -t.wind + (Math.random() - 0.5) * 0.6,
+      power: (t.kind === "rings" ? 0.6 : 0.72) + (Math.random() - 0.5) * 0.42,
+    };
+  let x = 144,
+    y = 57;
+  const used = t.bags.filter((b) => b.side === 1).map((b) => b.target);
+  if (t.kind === "rings") {
+    const priority = (i) => pegs[i][2] + (i === bonusPeg(t) ? 2 : 0);
+    const best =
+      [0, 1, 2, 3, 4]
+        .filter((i) => !used.includes(i) && abs((pegs[i][0] - 144) / 85 - t.wind) <= 1)
+        .sort((a, b) => priority(b) - priority(a))[0] ?? 0;
+    [x, y] = pegs[best];
+  }
+  if (t.kind === "bolas") y = 44 + 39 * ([0, 1, 2].find((i) => !used.includes(i)) ?? 0);
+  return {
+    angle: (x - 144) / 85 - t.wind + (Math.random() - 0.5) * 0.32,
+    power: (183 - y) / 169 + (Math.random() - 0.5) * 0.18,
+    double: abs(t.wind) < 0.13,
+  };
+}
 export class Fair {
   tables = new Map();
+  lights = new Set();
+  show = 0;
+  showAt = -100;
+  festival() {
+    return { lit: [...this.lights], show: this.show, elapsed: this.age - this.showAt };
+  }
+  record(t) {
+    if (!t.cup || !t.done || t.winner <= 0 || t.recorded) return;
+    t.recorded = true;
+    this.lights.add(t.kind);
+    if (this.lights.size === 3) {
+      this.lights.clear();
+      this.show++;
+      this.showAt = this.age;
+    }
+  }
   age = 0;
   version = 0;
   leave(id) {
@@ -279,7 +427,7 @@ export class Fair {
       if (t && (t.done || t.players.length >= (kind === "stack" ? 4 : 2) || m.bot === true)) return;
       this.leave(p.id);
       if (!t) {
-        t = { kind, players: [], round: 0, id: ++this.version };
+        t = { kind, cup: m.cup === true, players: [], round: 0, id: ++this.version };
         this.tables.set(kind, t);
         reset(t, now);
       }
@@ -300,6 +448,7 @@ export class Fair {
     if (kind !== "stack" && t.players.length < 2) return;
     if (kind !== "pucks" && side !== t.turn) return;
     play(t, m, now, side);
+    this.record(t);
   }
   step(age) {
     this.age = age;
@@ -309,7 +458,7 @@ export class Fair {
         continue;
       }
       if (t.done || t.players.length < 2) continue;
-      if (kind === "pucks") slide(t);
+      if (kind === "pucks") slide(t, age);
       if (t.over && age >= t.over) {
         const diff = t.frame[0] - t.frame[1];
         let win = diff >= 0 ? 0 : 1;
@@ -326,17 +475,23 @@ export class Fair {
           t.lock = age + 0.5;
         }
       }
+      this.record(t);
       if (t.done || !t.players.includes(-1) || age < t.lock + 0.58 || t.over) continue;
       if (kind === "pucks") {
-        if (age < t.cool[1] + 1.25) continue;
-        let i = t.pucks.findIndex((p) => p.y < 109 && abs(p.dx) + abs(p.dy) < 50);
+        if (age < t.cool[1] + (t.cup ? 0.82 : 1.25)) continue;
+        const options = t.pucks
+          .map((p, i) => ({ p, i }))
+          .filter(({ p }) => p.y < 109 && abs(p.dx) + abs(p.dy) < 50);
+        if (t.cup) options.sort((a, b) => abs(a.p.x - opening(t, age)) - abs(b.p.x - opening(t, age)));
+        const i = options[0]?.i ?? -1;
         if (i >= 0) {
           const p = t.pucks[i];
           play(
             t,
             {
               index: i,
-              angle: (144 - p.x) / (110 - p.y) + 0.19 * (Math.random() - 0.5),
+              angle:
+                (opening(t, age + (110 - p.y) / 330) - p.x) / (110 - p.y) + 0.19 * (Math.random() - 0.5),
               power: 0.73,
             },
             age,
@@ -346,12 +501,7 @@ export class Fair {
       } else if (t.turn === 1)
         play(
           t,
-          kind === "four"
-            ? { col: choose(t.cells) }
-            : {
-                angle: -t.wind + (Math.random() - 0.5) * 0.6,
-                power: (kind === "rings" ? 0.6 : 0.72) + (Math.random() - 0.5) * 0.42,
-              },
+          kind === "four" ? { col: t.cup ? cupMove(t.cells) : choose(t.cells) } : botThrow(t),
           age,
           1,
         );
@@ -361,6 +511,8 @@ export class Fair {
     return [...this.tables.values()].map((t) => ({
       ...t,
       now: this.age,
+      gate: t.kind === "pucks" ? opening(t, this.age) : undefined,
+      bonus: t.cup && t.kind === "rings" ? pegs[bonusPeg(t)].slice(0, 2) : undefined,
       x: t.kind === "stack" ? blockX(t, this.age) : undefined,
       nextX: t.kind === "stack" ? blockX(t, this.age + 0.1) : undefined,
       pucks: t.pucks?.map(({ x, y }) => ({ x: round(x), y: round(y) })),

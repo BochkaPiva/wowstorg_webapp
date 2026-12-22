@@ -166,6 +166,11 @@ export class Park {
   }
   input(p, m) {
     if (!m || typeof m !== "object" || !this.players.has(p.id)) return;
+    // Cosmetic only. The demo never accepts account balances or rewards.
+    if (m.op === "companion") {
+      if (Number.isInteger(m.bird) && m.bird >= -1 && m.bird <= 2) p.bird = m.bird;
+      return;
+    }
     if (m.op === "join") {
       this.fair.leave(p.id);
       this.start(p);
@@ -395,6 +400,7 @@ export class Park {
       t = a?.t ?? 0;
     return {
       fair: this.fair.state(),
+      festival: this.fair.festival(),
       players: [...this.players.values()].map((p) => [
         p.id,
         p.skin,
@@ -402,6 +408,7 @@ export class Park {
         p.y,
         p.face,
         p.emote > this.age,
+        p.bird ?? -1,
       ]),
       ducks: this.ducks.map((x) => max(0, x - this.age)),
       last: this.last,

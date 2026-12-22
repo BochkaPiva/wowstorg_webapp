@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Fair, unstableJoint } from "./fair.mjs";
+import { Fair, unstableJoint, cupMove } from "./fair.mjs";
 
-function setup(kind, x, y, count = 2) {
+function setup(kind, x, y, count = 2, cup = false) {
   const fair = new Fair();
   const players = Array.from({ length: count }, (_, n) => ({ id: n + 1, x, y }));
   const send = (i, op, extra = {}) => fair.input(players[i], { op, kind, ...extra });
-  players.forEach((_, i) => send(i, "sit"));
+  players.forEach((_, i) => send(i, "sit", { cup: i === 0 && cup }));
   const table = fair.tables.get(kind);
   const step = (frames) => {
     for (let j = 0; j < frames; j++) fair.step(fair.age + 1 / 30);
@@ -129,4 +129,97 @@ test("a puck crosses through the slot, a shot elsewhere bounces back", () => {
   step(8);
   assert.ok(table.pucks[5].y > 110);
   assert.ok(table.pucks[5].dy > 0);
+});
+
+function cupThrows(kind, x, y) {
+  const { table, step, turn, fair } = setup(kind, x, y, 2, true);
+  const aim = (u, v, double = false) => {
+    turn(table.turn, { angle: (u - 144) / 85 - table.wind, power: (183 - v) / 169, double });
+    step(36);
+  };
+  return { aim, table, step, fair };
+}
+
+test("one golden bag per side, a missed double cannot be reused", () => {
+  const { aim, table, step } = cupThrows("bags", 1260, 304);
+  for (let i = 0; i < 4; i++) {
+    aim(144, 57, true);
+    aim(144, 180, true);
+  }
+  step(36);
+  assert.deepEqual(table.frame, [15, 0]);
+  assert.equal(table.bags.filter((b) => b.special).length, 2);
+  assert.equal(table.winner, 1);
+});
+
+test("repeating a peg scores zero, both players see the same bonus for the pair", () => {
+  const { aim, table, fair } = cupThrows("rings", 1260, 640);
+  const [x, y] = fair.state()[0].bonus;
+  aim(x, y);
+  assert.deepEqual(fair.state()[0].bonus, [x, y]);
+  aim(x, y);
+  assert.notDeepEqual(fair.state()[0].bonus, [x, y]);
+  aim(x, y);
+  assert.equal(table.bags[0].special, true);
+  assert.equal(table.bags[1].v, table.bags[0].v);
+  assert.equal(table.bags[2].v, 0);
+});
+
+test("hitting three different rungs beats three top shots", () => {
+  const { aim, table, step } = cupThrows("bolas", 1812, 640);
+  for (const y of [44, 83, 122]) {
+    aim(144, y);
+    aim(144, 44);
+  }
+  step(36);
+  assert.deepEqual(table.frame, [11, 9]);
+  assert.equal(table.winner, 1);
+});
+
+test("cup play respects ice and searches without mutating the board", () => {
+  const { table } = setup("four", 1812, 304, 2, true);
+  assert.equal(table.cells.filter((n) => n === 3).length, 2);
+  for (const color of [1, 2]) {
+    const cells = table.cells.slice();
+    cells[35] = cells[28] = cells[21] = color;
+    const copy = cells.slice();
+    assert.equal(cupMove(cells), 0);
+    assert.deepEqual(cells, copy);
+  }
+});
+
+test("a heavy fourth cube can overbalance a lower joint", () => {
+  const blocks = [
+    [0, 44],
+    [0, 36],
+    [10, 36],
+    [16, 36],
+    [25, 36],
+  ];
+  assert.equal(unstableJoint(blocks), null);
+  blocks[4].push(2);
+  assert.equal(unstableJoint(blocks).index, 2);
+});
+
+test("the moving gate blocks a shot that would cross a fixed slot", () => {
+  const { fair, table, turn, step } = setup("pucks", 1812, 472, 2, true);
+  assert.ok(fair.state()[0].gate > 166);
+  turn(0, { index: 7, angle: 0, power: 1 });
+  step(8);
+  assert.ok(table.pucks[7].dy > 0);
+});
+
+test("three distinct cup wins launch one shared show, repeats and bot wins do not", () => {
+  const fair = new Fair();
+  const win = { cup: true, winner: 1, done: true, kind: "four" };
+  fair.record({ ...win, winner: -1 });
+  fair.record({ ...win, cup: false });
+  assert.deepEqual(fair.festival().lit, []);
+  fair.record(win);
+  fair.record({ ...win, recorded: false });
+  fair.record({ ...win, recorded: false, kind: "stack" });
+  assert.deepEqual(fair.festival().lit, ["four", "stack"]);
+  fair.record({ ...win, recorded: false, kind: "bags" });
+  fair.record(win);
+  assert.deepEqual(fair.festival(), { show: 1, lit: [], elapsed: 0 });
 });

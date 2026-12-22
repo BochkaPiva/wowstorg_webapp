@@ -2,12 +2,24 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Park, serve } from "./room.mjs";
 
+test("the room shares only a valid companion sprite and allows removing it", () => {
+  const park = new Park(),
+    p = park.add();
+  const bird = () => park.state().players[0][6];
+  assert.equal(bird(), -1);
+  park.input(p, { op: "companion", bird: 0 });
+  for (const bad of ["2", 1.5, -2, 3, null]) park.input(p, { op: "companion", bird: bad });
+  assert.equal(bird(), 0);
+  park.input(p, { op: "companion", bird: -1 });
+  assert.equal(bird(), -1);
+});
+
 test("a time limit with no crown holder ends in a draw for all 13 players", () => {
   const park = new Park();
   for (let i = 0; i < 13; i++) park.start(park.add());
   const guests = [...park.players.values()];
   for (const p of guests) {
-    assert.ok(guests.every(q => q === p || Math.hypot(p.x - q.x, p.y - q.y) > 38));
+    assert.ok(guests.every((q) => q === p || Math.hypot(p.x - q.x, p.y - q.y) > 38));
   }
   for (let i = 0; i < 68 * 30 + 1; i++) park.step();
   assert.equal(park.game, null);
@@ -127,9 +139,7 @@ test("13 independent stream connections, one winner state and no room selector",
       }),
     );
     await Promise.all(sessions.map((s) => s.send("join")));
-    const ready = await Promise.all(
-      sessions.map((s) => s.next((e) => e.match?.team.length === 13)),
-    );
+    const ready = await Promise.all(sessions.map((s) => s.next((e) => e.match?.team.length === 13)));
     for (const event of ready) {
       assert.equal(event.players.length, 13);
       assert.deepEqual(

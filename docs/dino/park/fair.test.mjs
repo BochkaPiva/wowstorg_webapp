@@ -73,7 +73,7 @@ test("four builders take turns, a departing builder passes the block", () => {
   assert.deepEqual(table.players, [1, 2, 3, 4]);
   turn(2, {});
   assert.equal(table.step, 0);
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 22; i++) {
     const deadline = fair.age + 6;
     while (fair.age < table.lock || Math.abs(fair.state()[0].x) > 4) {
       assert.ok(fair.age < deadline, "block must cross the centre within six seconds");
@@ -82,9 +82,9 @@ test("four builders take turns, a departing builder passes the block", () => {
     turn(table.players[table.turn] - 1, {});
     if (i === 3) fair.leave(1);
   }
-  assert.equal(table.blocks.length, 13);
+  assert.equal(table.blocks.length, 23);
   assert.ok(table.blocks.slice(1).every(([, width]) => width === 36));
-  assert.equal(table.winner, 1);
+  assert.equal(table.done, false);
 });
 
 test("a leaning tower can tip at a lower joint even when the top cube is supported", () => {

@@ -142,6 +142,7 @@ function reset(table, now) {
     done: false,
     winner: 0,
     recorded: false,
+    scored: false,
     message: "",
     points: [0, 0],
   });
@@ -159,7 +160,8 @@ function reset(table, now) {
       throws: 0,
       startPeg: Math.floor(Math.random() * 5),
     });
-  if (table.kind === "stack") Object.assign(table, { blocks: [[0, 68]], drop: null });
+  if (table.kind === "stack")
+    Object.assign(table, { blocks: [[0, 68]], drop: null, builders: [], heightRecorded: 0 });
   if (table.kind === "stack" && table.cup) {
     table.blocks[0][1] = 44;
     table.drift = 0;
@@ -247,7 +249,8 @@ function play(t, m, now, side) {
     const x = blockX(t, at);
     const centre = t.blocks.at(-1)[0];
     const drift = t.drift || 0;
-    const perfect = abs(x + drift - centre) <= (t.cup ? 1.5 : 3);
+    const perfect =
+      abs(x + drift - centre) <= (t.cup ? 1.5 : Math.max(1.5, 3 - t.blocks.length * 0.055));
     const landing = perfect ? centre : x + drift;
     const weight = t.cup && t.blocks.length % 4 === 0 ? 2 : 1;
     const candidate = [...t.blocks, [landing, 36, weight]];
@@ -256,8 +259,9 @@ function play(t, m, now, side) {
     if (slip) settle(t, 0, slip.index === t.blocks.length ? "Кубик не удержался" : "Башня перевесила");
     else {
       t.blocks = candidate;
+      if (!t.builders.includes(t.players[side])) t.builders.push(t.players[side]);
       if (t.cup) t.drift = (Math.random() < 0.5 ? -1 : 1) * (6 + Math.floor(Math.random() * 11));
-      if (t.blocks.length === 13) settle(t, 1, "Все 12 кубиков на месте!");
+      if (t.blocks.length === 13) t.message = "12 этажей! Продолжайте строить.";
     }
     t.lock = now + 0.61;
   } else {
@@ -282,7 +286,8 @@ function play(t, m, now, side) {
   t.turn = (t.turn + 1) % t.players.length;
 }
 export function blockX(t, time) {
-  let phase = max(0, time - t.lock) * (1.32 + 0.075 * t.blocks.length);
+  let phase = max(0, time - t.lock) * (1.32 + min(2.1, 0.088 * t.blocks.length));
+  if (t.blocks.length > 8) phase += 0.15 * Math.sin(phase * 2 + t.blocks.length * 0.6);
   if (t.cup) phase = phase * 1.14 + 0.24 * Math.sin(phase * 2 + t.blocks.length);
   return ((t.blocks.length % 2 ? -1 : 1) * round(Math.cos(phase) * 680)) / 10;
 }
@@ -380,7 +385,13 @@ export class Fair {
     return { lit: [...this.lights], show: this.show, elapsed: this.age - this.showAt };
   }
   record(t) {
-    if (!t.cup || !t.done || t.winner <= 0 || t.recorded) return;
+    this.onScore?.(t, this.age);
+    if (
+      !t.cup ||
+      t.recorded ||
+      !((t.kind === "stack" && t.blocks?.length >= 13) || (t.done && t.winner > 0))
+    )
+      return;
     t.recorded = true;
     this.lights.add(t.kind);
     if (this.lights.size === 3) {
@@ -453,7 +464,7 @@ export class Fair {
   step(age) {
     this.age = age;
     for (const [kind, t] of this.tables) {
-      if (age - t.activity > (t.done ? 40 : 100) || age - t.begin > 600) {
+      if (age - t.activity > (t.done ? 40 : 100) || (kind !== "stack" && age - t.begin > 600)) {
         this.tables.delete(kind);
         continue;
       }

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>
-    Дино-парк IX · Кубок ярмарки</title
+    Дино-парк X · Кубок ярмарки</title
   ><style>
     @font-face {
       font-family: Onest;
@@ -1901,6 +1901,101 @@
         margin-bottom: 6px;
       }
     }
+    #festival[data-birds="scores"] #scene {
+      display: none;
+    }
+    #festival[data-birds="scores"] #board {
+      display: block;
+    }
+    #festival[data-birds="scores"] select {
+      background: #362950;
+      color: #fff;
+      border: 1px solid #ffffff36;
+      font: inherit;
+      font-weight: 650;
+      padding: 12px;
+      border-radius: 12px;
+      width: 100%;
+    }
+    #standings {
+      color: #f5ebff;
+      min-height: 140px;
+      margin: 0 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    #standings p {
+      color: #d7cbe4;
+      font-size: 15px;
+      margin: 0 0 15px;
+    }
+    #standings div {
+      display: grid;
+      grid-template-columns: 36px 1fr auto;
+      gap: 8px;
+      padding: 13px 4px;
+      border-bottom: 1px solid #ffffff25;
+    }
+    #standings .personal,
+    #standings div:first-of-type strong {
+      color: #ffda83;
+    }
+    .trialPad {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+      touch-action: none;
+    }
+    #festival[data-mode="craft"] #tools .trialPad button {
+      flex: 1 1 0;
+      min-width: 0;
+      padding: 0 3px;
+      min-height: 55px;
+      background: #463961;
+      color: white;
+      border-bottom: 3px solid #83e4ca;
+      touch-action: none;
+    }
+    #festival #tools .trialPad button:nth-child(2) {
+      border-color: #ffd36c;
+    }
+    #festival #tools .trialPad button:nth-child(3) {
+      border-color: #f396b5;
+    }
+    #festival #tools .trialPad button:nth-child(4) {
+      border-color: #94baff;
+    }
+    #festival #tools .trialPad button:active {
+      background: #65587d;
+    }
+    #festival[data-mode="fair"] #copy .rankLink {
+      flex: none;
+      padding: 10px 15px;
+      background: #ffda86;
+      color: #241937;
+      border-radius: 14px;
+      font-weight: 700;
+      margin-left: auto;
+      font-size: 15px;
+    }
+    @media (max-width: 650px) {
+      #festival[data-mode="fair"]:not([data-birds]) #copy {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 3px 10px;
+      }
+      #sharedLight {
+        grid-area: 1/1;
+      }
+      #copy .rankLink {
+        grid-area: 1/2/3;
+      }
+    }
+    #festival[data-mode="craft"] #copy .bestLine {
+      margin-top: 12px;
+      color: #ffdd92;
+      font-size: 15px;
+      display: block;
+    }
   </style>
   <body>
     <canvas id="walk"></canvas>
@@ -2138,6 +2233,7 @@
         R(x - 2, y - 2, 5, 5, c);
         R(x, y, 1, 1, snow);
       }
+      /* TRIALS */
       const sites = [
         [96, 116, "Тёплый двор"],
         [96, 89, "Большой мост"],
@@ -2180,8 +2276,47 @@
         trail = [],
         grid = new Uint8Array(192 * 144);
       function edge(i, j, narrow) {
-        let a = sites[i],
-          b = sites[j],
+        // Trail junctions are separate from the interaction targets at the foot of props.
+        const junction = (k) => {
+          const coords = {
+            [-1]: [1550, 2136],
+            [-2]: [2290, 1812],
+            [-3]: [2290, 1580],
+            [-4]: [304, 960],
+            [-5]: [2440, 1150],
+            [-6]: [2670, 2050],
+            [-7]: [436, 2020],
+            [-8]: [962, 906],
+            [-9]: [1945, 785],
+            [-10]: [2390, 504],
+            [-11]: [1360, 2064],
+            0: [1536, 1928],
+            2: [1536, 1090],
+            3: [624, 1810],
+            4: [2448, 1842],
+            5: [411, 962],
+            6: [1536, 362],
+            7: [2656, 869],
+            8: [2080, 1130],
+            14: [1536, 762],
+            15: [2144, 694],
+            27: [874, 1740],
+            21: [256, 1995],
+            22: [800, 430],
+            23: [2880, 2056],
+            26: [2528, 397],
+            24: [1936, 1770],
+            25: [288, 574],
+            29: [1936, 860],
+            31: [1536, 522],
+            32: [1780, 1090],
+            35: [2656, 1600],
+          }[k];
+
+          return coords ? { x: coords[0], y: coords[1], edges: sites[k]?.edges || [] } : sites[k];
+        };
+        let a = junction(i),
+          b = junction(j),
           d = hypot(a.x - b.x, a.y - b.y),
           N = Math.ceil(d / 6),
           ps = [],
@@ -2190,6 +2325,9 @@
           let t = k / N,
             s = amp * Math.sin(t * 6.283) * Math.sin(t * Math.PI);
           if (
+            i < 0 ||
+            j < 0 ||
+            [13, 14, 31, 6, 5, 8, 0, 4, 25, 23, 24, 3, 7, 2].some((n) => n === i || n === j) ||
             (i == 0 && j == 1) ||
             (i == 1 && j == 2) ||
             (i == 10 && j == 11) ||
@@ -2214,21 +2352,26 @@
       }
       const hypot = hyp;
       for (let [i, route] of [
-        [0, [0, 1, 2, 13, 31, 6, 14, 15, 7, 17, 8, 2, 11, 5, 12, 10, 3, 9, 0, 18, 4, 16, 8, 15]],
-        [0, [10, 11, 13, 14, 2]],
+        [0, [0, 1, 2, 11]],
+        [0, [13, 14, 31, 6]],
+        [0, [14, -9, 15, 7, 17, 8, 32, 2]],
+        [0, [11, 5, 12, 10, 27, 3, 9, -11, 0, -1, 20, 18, 4, -2, -3, 16, -5, 15]],
+        [0, [10, 11, -8, 13]],
+        [0, [14, 29, 32]],
         [0, [16, 17]],
         [1, [3, 34, 19, 20, 18]],
-        [1, [5, 25, 22, 30, 11]],
-        [1, [30, 5]],
-        [1, [22, 31]],
-        [1, [15, 26, 7]],
-        [1, [8, 29, 14]],
-        [1, [3, 21, 34]],
-        [1, [9, 28, 0]],
-        [1, [28, 27, 10]],
-        [1, [2, 32, 8]],
-        [1, [0, 33, 24, 16]],
-        [1, [4, 35, 23, 4]],
+        [1, [5, -4, 25, 22, 30, 11]],
+        [1, [30, 13]],
+        [1, [22, 13]],
+        [1, [15, -10, 26]],
+        [1, [8, -5]],
+        [1, [3, -7, 21, 34]],
+        [1, [27, 28]],
+        [1, [28, 19]],
+        [1, [16, 35]],
+        [1, [20, 24, 16]],
+        [1, [17, 35, -6, 23]],
+        [1, [4, 23]],
       ])
         for (let k = 1; k < route.length; k++) edge(route[k - 1], route[k], i);
       function free(x, y) {
@@ -2563,6 +2706,7 @@
 
       let bulbs = [];
       function tree(x, y, h, trim) {
+        if (trail.some((p) => hyp(p.x - x, p.y - y + 8) < p.w + 22)) return;
         bulbs = [];
         const w = round(0.34 * h);
         g.globalAlpha = 0.36;
@@ -2759,13 +2903,18 @@
           }
         }
       }
+      const annex = [
+        [...trials.rope, "Рошфор"],
+        [...trials.golf, "Мини-гольф"],
+      ];
       let trees = [];
       for (let y = 8; y < H; y += 38)
         for (let x = 8; x < W; x += 43) {
           let X = x + rn(28),
             Y = y + rn(26);
           if (
-            (X > 1156 && X < 1920 && Y > 144 && Y < 640) ||
+            (X > 1156 && X < 1920 && Y > 144 && Y < 730) ||
+            annex.some(([x, y]) => hyp(X - x, Y - y) < 180) ||
             !free(X, Y) ||
             !free(X, Y - 46) ||
             Math.abs(Y - 1424) < 69 ||
@@ -2792,9 +2941,15 @@
             let p = ps[k],
               q = ps[k + 1],
               ang = Math.atan2(q.y - p.y, q.x - p.x) + Math.PI / 2 + (rn(2) ? 0 : Math.PI),
-              x = round(p.x + Math.cos(ang) * 57),
-              y = round(p.y + Math.sin(ang) * 57);
-            if (Math.abs(y - 1424) > 107 && !sites.some((a) => hyp(a.x - x, a.y - y) < 220)) lamp(x, y);
+              x = round(p.x + Math.cos(ang) * 71),
+              y = round(p.y + Math.sin(ang) * 71);
+            if (
+              Math.abs(y - 1424) > 107 &&
+              !annex.some(([u, v]) => hyp(u - x, v - y) < 145) &&
+              !sites.some((a) => hyp(a.x - x, a.y - y) < 220) &&
+              !trail.some((q) => hyp(x - q.x, y - q.y) < q.w + 22)
+            )
+              lamp(x, y);
           }
         }
 
@@ -3207,7 +3362,7 @@
         let { x, y } = s;
         if (!s.n) {
           if (i % 3 == 0) restAreas.push([x + 75, y - 60]);
-          if (i % 2) tree(x + 82, y - 59, 93, true);
+          if (i % 2 && i !== 29) tree(x + 82, y - 59, 93, true);
           continue;
         }
         if (i === 0) {
@@ -3273,8 +3428,8 @@
           cabin(x + 210, y + 191, teal);
         }
         if (i === 1) {
-          lamp(x - 51, y - 78);
-          lamp(x + 51, y - 78);
+          lamp(x - 59, y - 78);
+          lamp(x + 59, y - 78);
         }
         if (i === 2) {
           y -= 86;
@@ -3601,6 +3756,76 @@
         sites.push({ x, y, n: market[i], edges: [] });
         booth(x, y, i);
       }
+      for (const [x, y, n] of annex) {
+        const golf = sites.length === 43;
+        sites.push({ x, y, n, edges: [] });
+        layer(
+          golf ? "craft7" : "craft6",
+          x - 63,
+          y - 123,
+          126,
+          127,
+          [x - 53, y - 54, x + 53, y - 14],
+          () => {
+            O(x, y - 17, 61, 15, "#6580be");
+            O(x, y - 20, 60, 14, "#accfeb");
+            for (let j = 0; j < 5; j++) {
+              let w = 58 - Math.abs(j - 2) * 5;
+              R(x - w, y - 32 + 5 * j, 2 * w, 5, "#714248");
+              R(x - w, y - 32 + 5 * j, 2 * w, 4, j % 2 ? "#c27c55" : "#df9961");
+            }
+            for (let d of [-1, 1]) {
+              const u = x + d * 56;
+              B(u - 3, y - 111, 6, 89, bark);
+              B(u - 6, y - 118, 12, 14, peach);
+              R(u - 3, y - 116, 6, 9, gold);
+              R(u - 1, y - 115, 2, 7, snow);
+              R(u - 6, y - 119, 12, 2, snow);
+              B(u - 4, y - 98, 8, 15, golf ? teal : berry);
+            }
+            for (let d of [-1, 1]) {
+              B(x + d * 36 - 4, y - 46, 9, 30, wood);
+              R(x + d * 36 - 2, y - 33, 3, 14, peach);
+            }
+            if (golf) {
+              B(x - 53, y - 65, 106, 46, "#984e30");
+              B(x - 53, y - 69, 106, 47, peach);
+              B(x - 49, y - 66, 98, 40, "#21836b");
+              for (let j = 0; j < 4; j++) R(x - 46 + 24 * j, y - 64, 12, 36, "#359a78");
+              for (let d of [-1, 1]) B(x + d * 14 - 3, y + (d === 1 ? -65 : -46), 6, 19, gold);
+              O(x - 34, y - 37, 4, 4, snow);
+              O(x + 34, y - 52, 7, 4, dk);
+              B(x + 32, y - 105, 4, 54, snow);
+              B(x + 32, y - 103, 25, 15, berry);
+              R(x + 35, y - 101, 19, 2, "#ffb495");
+            } else {
+              B(x - 42, y - 114, 84, 95, bark);
+              B(x - 39, y - 111, 78, 87, "#eda457");
+              for (let j = 0; j < 5; j++) R(x - 36 + j * 15, y - 108, 12, 81, "#ffd086");
+              for (let [u, v] of [
+                [0, 15],
+                [-18, 25],
+                [11, 36],
+                [-8, 46],
+                [24, 57],
+                [-25, 63],
+              ]) {
+                O(x + u, y - 112 + v, 6, 6, "#bf703e");
+                O(x + u, y - 113 + v, 5, 5, dk);
+              }
+              for (let d of [-1, 1]) {
+                L(x + d * 34, y - 104, x + d * 10, y - 44, 2, bark);
+                O(x + d * 34, y - 104, 4, 4, dk);
+                O(x + d * 34, y - 104, 2, 2, gold);
+              }
+              B(x - 13, y - 44, 26, 9, wood);
+              O(x, y - 45, 5, 5, snow);
+              R(x - 37, y - 115, 74, 3, snow);
+            }
+          },
+          y - 15,
+        );
+      }
       function signpost(x, y) {
         layer(
           "pylon",
@@ -3625,8 +3850,8 @@
           y,
         );
       }
-      signpost(1440, 506);
-      signpost(1632, 506);
+      signpost(1410, 506);
+      signpost(1662, 506);
       function tableSet(x, y) {
         layer(
           "tableSet",
@@ -3652,8 +3877,8 @@
           y,
         );
       }
-      tableSet(1384, 571);
-      tableSet(1688, 571);
+      tableSet(1410, 608);
+      tableSet(1662, 608);
       for (let d of [-1, 1]) {
         let x = 1536 + d * 172;
         lamp(x, 315);
@@ -3677,7 +3902,7 @@
                 gap,
                 hyp(Math.max(0, Math.abs(p.x - x) - 40), Math.max(0, Math.abs(p.y - y + 9) - 12)) - p.w,
               );
-            if (gap < 7 || gap > 37) continue;
+            if (sites.some((s) => s.n && hyp(s.x - x, s.y - y) < 72) || gap < 10 || gap > 37) continue;
             O(x, y - 4, 46, 12, ice);
             O(x, y - 5, 44, 10, light);
             bench(x, y);
@@ -4382,6 +4607,8 @@
 
       // Distances use feet in world pixels. A pin is a destination, not the interaction boundary.
       const regions = {
+        42: [-55, -100, 55, -12, 42],
+        43: [-55, -70, 55, -12, 42],
         40: [-55, -66, 55, -12, 37],
         41: [-55, -66, 55, -12, 37],
         36: [-55, -66, 55, -12, 37],
@@ -4421,6 +4648,8 @@
         return -1;
       }
       const actions = {
+        42: "Сыграть в Рошфор",
+        43: "Сыграть в мини-гольф",
         40: "Играть в кольцеброс",
         41: "Играть в болас",
         36: "Играть в корнхол",
@@ -4459,6 +4688,10 @@
         } else if (act?.i === i && clock - act.time < 2.4 && i !== 4) return;
         $("hint").hidden = true;
         message = 0;
+        if (i === 42 || i === 43) {
+          soloGame(i === 42 ? "rope" : "golf");
+          return;
+        }
         if (i >= 36) {
           stall(i - 36);
           return;
@@ -6656,7 +6889,7 @@
       const rules = [
         "У каждого по четыре мешочка. На доске — одно очко, в лунке — три. Победитель раунда получает разницу в счёте.",
         "Сбрось фишку в колонку. Собери четыре по вертикали, горизонтали или диагонали.",
-        "От одного до четырёх игроков. По очереди отпускайте кубики над подставкой. Если верх перевесит, башня упадёт.",
+        "Строй один или с друзьями. На 12-м этаже получишь печать. Кран разгоняется, а смещение верхних кубиков может опрокинуть всю башню.",
         "Зажми шайбу на своей половине. Потяни назад и отпусти, чтобы попасть в щель. Выигрывает тот, кто очистит свою сторону.",
         "По три кольца. Дальний ряд — 3 очка, ближний — 1, центр — 5. Направление и сила определяют, на какой штырь попадёт кольцо.",
         "По три броска связкой шаров. Зацепи перекладину. Верхняя даёт 3 очка, средняя — 2, нижняя — 1.",
@@ -6681,7 +6914,7 @@
       const cupRules = [
         "В лунку — 3, на доску — 1. В зачёт идёт разница. Один мешочек за раунд удваивает результат.",
         "Лёд перекрыл две ячейки. Он не входит в линию. Бот рассчитывает варианты на пять ходов вперёд.",
-        "Соберите 12 кубиков. Ветер сносит их при падении. Каждый четвёртый кубик вдвое тяжелее.",
+        "12 этажей дают кубок. Дальше — на рекорд. Учитывай ветер. Каждый четвёртый кубик вдвое тяжелее.",
         "Перебрось все шайбы через подвижные ворота. Целься туда, где проём окажется через мгновение.",
         "Три броска в разные цели. Повторный штырь не даёт очков. Золотой приносит ещё два и меняется после пары бросков.",
         "Зацепи все три перекладины за три броска и получи ещё пять очков. Каждый промах лишает бонуса.",
@@ -6935,7 +7168,7 @@
                   : [
                       "Броски мешочков",
                       "Поединок на логику",
-                      "Вместе до 12 этажей",
+                      "Строй на рекорд",
                       "Шайбы на резинке",
                       "Пять целей",
                       "Связка шаров",
@@ -6951,6 +7184,40 @@
           btn.append(icon, text, elem("em", trophies & (1 << i) ? "★" : stamps & (1 << i) ? "✓" : "→"));
           btn.dataset.table = String(i);
         }
+        for (const [i, kind] of [
+          [42, "rope"],
+          [43, "golf"],
+        ]) {
+          const site = sites[i];
+          const btn = button(
+            board,
+            "",
+            () => {
+              if (nearby === i) return soloGame(kind);
+              fest.close();
+              setRoute(site.x, site.y, site.n);
+              intent = i;
+            },
+            "leg",
+          );
+          btn.dataset.table = String(i);
+          const icon = elem("canvas", "");
+          icon.width = 126;
+          icon.height = 110;
+          withInk(icon, () =>
+            g.drawImage(
+              objects.find((o) => o.kind === "craft" + (i - 36)).canvas,
+              0,
+              kind === "rope" ? 0 : -24,
+            ),
+          );
+          const label = elem("span", "");
+          label.append(
+            elem("b", site.n),
+            elem("small", kind === "rope" ? "Шарик на шнурах" : "Удары от борта"),
+          );
+          btn.append(icon, label, elem("em", "→"));
+        }
         const entry = button(board, "", aviary, "leg");
         entry.dataset.table = "7";
         const bird = document.createElement("canvas");
@@ -6965,10 +7232,8 @@
         entry.append(bird, info, elem("em", "→"));
         const light = elem("strong", lightLabel());
         light.id = "sharedLight";
-        $("copy").replaceChildren(
-          light,
-          "Для общего салюта выиграйте в режиме «Кубок» за тремя разными столами.",
-        );
+        $("copy").replaceChildren(light, "Выиграйте три разных кубка для общего салюта.");
+        button($("copy"), "Рекорды", () => showScores(), "rankLink");
         catalog("Шатры", "Шат");
         catalog("Пилоны", "Пилон");
         catalog("Детская мебель", "детск");
@@ -6994,7 +7259,7 @@
               small.dataset.rest = [
                 "Броски мешочков",
                 "Поединок на логику",
-                "Вместе до 12 этажей",
+                "Строй на рекорд",
                 "Шайбы на резинке",
                 "Пять целей",
                 "Связка шаров",
@@ -7009,7 +7274,7 @@
                 : small.dataset.rest;
             if (small.textContent !== label) small.textContent = label;
           }
-        if (mode === "craft" && fest.open) updateTable();
+        if (mode === "craft" && fest.open && !game?.solo) updateTable();
       }
       function stand() {
         if (game?.kind) emit({ op: "stand", kind: game.kind });
@@ -7124,15 +7389,21 @@
           idx = seat(t);
         if (
           i === 2 &&
+          idx >= 0 &&
+          t.blocks.length >= 13 &&
+          t.builders.includes(me) &&
+          a.prizeRound !== t.id + "/" + t.round
+        ) {
+          a.prizeRound = t.id + "/" + t.round;
+          a.loot = winPrizes(i, t.cup);
+        }
+        if (
+          i === 2 &&
           t?.done &&
           !reduced &&
           t.drop &&
           t.now - t.drop.at < (t.drop.slip ? 1.08 : 0.36)
         ) {
-          if (idx >= 0 && t.winner === 1 && a.prizeRound !== t.id + "/" + t.round) {
-            a.prizeRound = t.id + "/" + t.round;
-            a.loot = winPrizes(i, t.cup);
-          }
           const pending = $("tools").querySelector(".prime");
           if (pending) pending.disabled = true;
           return;
@@ -7182,6 +7453,8 @@
             hold.onpointerup = throwBag;
             hold.onpointercancel = () => (a.charge = null);
           } else if (i === 2) tool("Отпустить кубик", () => takeTurn());
+          if (idx === -1 || t.done)
+            tool("Рекорды", () => showScores(a.kind + ((t?.cup ?? cupMode) ? "Cup" : "")), "link");
           catalog("Открыть в каталоге ↗", market[i]);
         }
         const cup = t ? t.cup : cupMode;
@@ -7215,13 +7488,16 @@
           headline = [
             "Кто первым наберёт 7?",
             "Кто соберёт линию первым?",
-            "Башня в 12 кубиков",
+            "Башня без предела",
             "Освободи своё поле",
             "Набери больше очков",
             "Три перекладины",
           ][i];
         } else if (t.done) {
-          if ((i === 2 ? t.winner === 1 : t.winner === me) && !a.credited) {
+          if (
+            (i === 2 ? t.blocks.length >= 13 && t.builders.includes(me) : t.winner === me) &&
+            !a.credited
+          ) {
             if (i !== 2 || a.prizeRound !== t.id + "/" + t.round) a.loot = winPrizes(i, cup);
             a.credited = true;
           }
@@ -7235,9 +7511,7 @@
                   : actorName(t.winner) + " побеждает";
           note =
             i === 2
-              ? "Кубиков в башне — " +
-                (t.drop?.slip ? t.drop.slip.index - 1 : t.blocks.length - 1) +
-                " из 12"
+              ? "Кубиков в башне — " + (t.blocks.length - 1)
               : toss(i)
                 ? "Итог · " + (i === 0 ? t.points : t.frame).join(" — ")
                 : t.message;
@@ -7276,7 +7550,7 @@
               (idx === 0 ? "за жёлтых" : "за розовых") +
               ". Нажми на колонку или выбери её стрелками и нажми пробел.";
           else if (i === 2) {
-            score = t.blocks.length - 1 + " / 12";
+            score = "Высота · " + (t.blocks.length - 1);
             detail = t.players.length === 1 ? "Один игрок" : "В команде " + t.players.length + " из 4";
             headline = turn === me ? "Поймай центр" : headline;
             note =
@@ -7307,10 +7581,21 @@
           if (i === 4) note = "По одному кольцу на штырь. Золотой +2. Отпусти бросок в зелёной зоне.";
           if (i === 5) note = "Три разные перекладины дают ещё 5 очков. Отпусти бросок в зелёной зоне.";
         }
-        const summary = headline + note + score + detail;
+        const best = rankings[a.kind + (cup ? "Cup" : "")]?.find(([id]) => id === guestNo);
+        const recordLabel = best ? "Личный рекорд · " + formatScore(a.kind, best[1]) : "";
+        if (i === 2 && idx >= 0 && !t.done) {
+          if (t.blocks.length === 13 && t.builders.includes(me))
+            headline = cup ? "Кубок получен!" : "12 этажей!";
+          if (t.blocks.length >= 13)
+            note =
+              (cup ? "Следи за тенью и весом кубика. " : "") + "Продолжай строить до первого обвала.";
+        }
+        const summary = headline + note + score + detail + recordLabel;
         if (summary !== a.last) {
           words(headline, note);
           if (!t) setDifficulty(a);
+          if (recordLabel && (i === 2 || idx < 0 || t.done))
+            $("copy").append(elem("span", recordLabel, "bestLine"));
           if (score) {
             const row = elem("div", "", "scoreStrip");
             row.append(elem("span", score), elem("span", detail));
@@ -7321,13 +7606,23 @@
       }
       function fairKeys(e) {
         const v = key(e);
-        if (mode === "concert") {
-          if (["a", "s", "d", "1", "2", "3", "ArrowLeft", "ArrowDown", "ArrowRight"].includes(v)) {
+        if (game?.solo) {
+          if (!game.live) return;
+          const stage = game.solo === "stage";
+          const codes =
+            game.solo === "golf"
+              ? ["ArrowLeft", "ArrowUp", "ArrowDown", "ArrowRight", "Space"]
+              : stage
+                ? ["ArrowLeft", "ArrowDown", "ArrowUp", "ArrowRight"]
+                : ["ArrowLeft", "ArrowUp", "ArrowRight", "ArrowDown"];
+          let k = codes.indexOf(e.code);
+          if (stage && k < 0)
+            k =
+              ["KeyA", "KeyS", "KeyD", "KeyF", "Digit1", "Digit2", "Digit3", "Digit4"].indexOf(e.code) %
+              4;
+          if (k >= 0) {
             e.preventDefault();
-            if (!e.repeat)
-              beatHit(
-                ["a", "s", "d", "1", "2", "3", "ArrowLeft", "ArrowDown", "ArrowRight"].indexOf(v) % 3,
-              );
+            if (!e.repeat || (game.solo === "golf" && k !== 4)) trialKey(k);
           }
           return;
         }
@@ -7824,10 +8119,6 @@
       }
 
       function fairFrame() {
-        if (mode === "concert") {
-          perform();
-          return;
-        }
         const t = table(),
           a = game,
           i = a.i,
@@ -8049,109 +8340,477 @@
         return Math.sin(Math.PI * k);
       }
 
-      function concert() {
-        pageFest("concert", "Зимняя сцена");
-        const rng = daily(6);
-        game = {
-          t: 0,
-          notes: Array.from({ length: 20 }, (_, i) => ({ lane: rng(3), when: 1.8 + i * 0.54 })),
-          hits: 0,
-          live: false,
+      let guestNo = 0,
+        rankings = {},
+        rankingKey = "stack";
+      const trialNames = { stage: "Зимняя сцена", rope: "Рошфор", golf: "Мини-гольф" };
+      const scoreNames = {
+        stack: "Высота башни",
+        stage: "Зимняя сцена",
+        rope: "Рошфор",
+        golf: "Мини-гольф",
+        bags: "Корнхол",
+        four: "4 в ряд",
+        pucks: "Эластика",
+        rings: "Кольцеброс",
+        bolas: "Болас",
+      };
+      function formatScore(k, n) {
+        if (!n) return "—";
+        if (k === "pucks" || k === "rope") return (n / 1000).toFixed(2).replace(".", ",") + " с";
+        return n + ({ stack: " эт.", four: " ход.", golf: " уд." }[k] || " очк.");
+      }
+      function paintScores() {
+        const k = rankingKey.replace(/Cup$/, ""),
+          list = rankings[rankingKey] || [];
+        const holder = $("standings");
+        if (!holder) return;
+        holder.replaceChildren();
+        const rules = {
+          stack: "Лучшая высота до падения. В совместной игре результат получают строители.",
+          rope: "Подними шарик до финиша быстрее всех.",
+          golf: "Пройди поле за минимум ударов.",
+          four: "Меньше ходов до победы.",
+          pucks: "Самая быстрая победа.",
+          stage: "Очки за точность и серии без промахов.",
+          bags: "Очки за четыре броска в последнем раунде.",
         };
-        board.className = "pad";
-        for (let k = 0; k < 3; k++) button(board, ["A", "S", "D"][k], () => beatHit(k));
-        words(
-          "Номер с Дино",
-          "Когда нота дойдёт до золотой линии, нажми A, S или D. Для выхода на бис попади хотя бы 15 раз.",
-        );
-        tool("Начать", async () => {
-          const a = game;
+        holder.append(elem("p", rules[k] || "Максимум очков за три броска."));
+        if (!list.length) holder.append(elem("strong", "Первое место свободно"));
+        let place = 1;
+        list.forEach(([id, n], i) => {
+          if (i && list[i - 1][1] !== n) place = i + 1;
+          const row = elem("div", "", id === guestNo ? "personal" : "");
+          row.append(
+            elem("span", String(place)),
+            elem("b", "Игрок №" + id + (id === guestNo ? " · вы" : "")),
+            elem("strong", formatScore(k, n)),
+          );
+          holder.append(row);
+        });
+      }
+      function showScores(k = "stack") {
+        pageFest("fair", "Рекорды парка");
+        fest.dataset.birds = "scores";
+        rankingKey = k;
+        const select = elem("select", "");
+        select.setAttribute("aria-label", "Игра");
+        for (let [kind, name] of Object.entries(scoreNames)) {
+          if (trialNames[kind]) select.add(new Option(name, kind));
+          else
+            for (let suffix of ["", "Cup"])
+              select.add(new Option(name + (suffix ? " · Кубок" : " · Классика"), kind + suffix));
+        }
+        select.value = k;
+        select.onchange = () => {
+          rankingKey = select.value;
+          paintScores();
+        };
+        $("copy").append(select);
+        const holder = elem("div", "");
+        holder.id = "standings";
+        board.append(holder);
+        paintScores();
+        tool("На ярмарку", fairGuide);
+      }
+      function concert() {
+        soloGame("stage");
+      }
+      function soloGame(kind) {
+        pageFest("craft", trialNames[kind]);
+        emit({ op: "walk", x: P.x, y: P.y, face: P.last });
+        const a = (game = {
+          solo: kind,
+          t: 0,
+          log: [],
+          state: trialState(kind),
+          angle: -Math.PI / 2,
+          power: 45,
+          ready: 0,
+          flash: [-1, -1, -1, -1],
+        });
+        const personal = rankings[kind]?.find(([n]) => n === guestNo);
+        const msg = {
+          stage: [
+            "Четыре дорожки",
+            "Играй на A S D F или касайся дорожек у линии. Парные ноты бери вместе. Темп растёт, промах сбрасывает серию и стоит 90 очков.",
+          ],
+          rope: [
+            "К финишу на двух шнурах",
+            "Подними шарик к звезде на время. Тяни левый шнур, правый или оба. Чёрные лунки возвращают вниз. Стрелка ↓ опускает шарик.",
+          ],
+          golf: [
+            "Лунка за двумя бортами",
+            "Потяни от мяча назад и отпусти. Используй отскоки. Стрелки меняют прицел и силу, пробел — удар. На большой скорости мяч проскочит лунку.",
+          ],
+        }[kind];
+        words(...msg);
+        if (personal) $("copy").append(elem("p", "Личный рекорд · " + formatScore(kind, personal[1])));
+        tool("Начать", () => {
           if (a.live) return;
           a.live = true;
-          a.t = 0;
+          a.start = performance.now();
+          a.ms = 0;
+          emit({ op: "soloStart", kind });
           $("tools").replaceChildren();
-          words("Попадания · 0/20", "Играй по нотам у золотой линии");
-          try {
-            if (!sound) sound = new AudioContext();
-            await sound.resume();
-            if (game === a) {
+          if (kind === "stage") {
+            try {
+              sound ??= new AudioContext();
+              sound.resume().catch(() => {});
               a.showSound = true;
+            } catch {}
+          }
+          const pad = elem("div", "", "trialPad");
+          $("tools").append(pad);
+          const labels =
+            kind === "stage"
+              ? ["A", "S", "D", "F"]
+              : kind === "rope"
+                ? ["↖", "↑", "↗", "↓"]
+                : ["←", "↑", "↓", "→", "Удар"];
+          labels.forEach((txt, i) => {
+            const b = button(pad, txt, (e) => {
+              if (!e.detail) trialKey(i);
+            });
+            b.onpointerdown = (e) => {
+              e.preventDefault();
+              trialKey(i);
+            };
+          });
+          scene.onpointerdown = (e) => {
+            const [x, y] = localPoint(e);
+            if (kind === "stage") {
+              if (x > 64 && x < 224) trialKey(Math.floor((x - 64) / 40));
+              return;
             }
-          } catch {}
+            if (kind === "rope") {
+              trialKey(y > 190 ? 3 : x < 110 ? 0 : x > 178 ? 2 : 1);
+              return;
+            }
+            if (a.ms < a.ready || hyp(x - a.state.x, y - a.state.y) > 32) return;
+            scene.setPointerCapture(e.pointerId);
+            a.drag = e.pointerId;
+            aim(e);
+          };
+          function localPoint(e) {
+            const r = scene.getBoundingClientRect();
+            return [((e.clientX - r.left) * 288) / r.width, ((e.clientY - r.top) * 220) / r.height];
+          }
+          function aim(e) {
+            const [x, y] = localPoint(e);
+            a.angle = Math.atan2(a.state.y - y, a.state.x - x);
+            a.power = Math.min(64, hyp(a.state.x - x, a.state.y - y));
+          }
+          scene.onpointermove = (e) => {
+            if (e.pointerId === a.drag) aim(e);
+          };
+          scene.onpointerup = (e) => {
+            if (e.pointerId === a.drag) {
+              aim(e);
+              a.drag = null;
+              trialKey(4);
+            }
+          };
+          scene.onpointercancel = () => {
+            a.drag = null;
+          };
+          trialFrame(a);
         });
+        tool("Рекорды", () => showScores(kind), "link");
+        if (kind !== "stage") catalog("Открыть в каталоге ↗", kind === "rope" ? "Рошфор" : "Гольф");
       }
-      function beatHit(k) {
+      function trialKey(k) {
         const a = game;
-        if (!a.live) return;
-        const n = a.notes.find((n) => !n.ok && n.lane === k && Math.abs(a.t - n.when) < 0.195);
-        if (!n) return;
-        chime(k * 2);
-        a.bounce = a.t;
-        n.ok = true;
-        a.hits++;
-        words("Попадания · " + a.hits + "/20", "Играй по нотам у золотой линии");
-      }
-      function perform() {
-        const a = game;
-        if (a.live && a.showSound && a.t > 1.16) {
-          const beat = Math.floor((a.t - 1.16) / 0.54);
-          if (beat !== a.beat) {
-            a.beat = beat;
-            chime([0, 2, 1, 3, 2, 1, 0, 1][beat % 8]);
-          }
-        }
-        if (a.live && a.t > 12.7) {
-          const encore = a.hits >= 15;
-          pageFest("reward", encore ? "На бис!" : "Аплодисменты");
-          words(
-            a.hits + " попаданий из 20",
-            encore ? "На сцене зажглись софиты." : "Попади 15 раз, чтобы зажечь софиты.",
-          );
-          if (encore) {
-            earn(6);
-            beginMoment(6);
-            celebrate = clock;
-            words("Печать сцены · " + stampCount() + "/7", "Браво! В парке зажглись софиты.");
-          }
-          tool("Ещё раз", concert);
-          tool("К сцене", () => fest.close(), "link");
+        if (!a?.live || !a.solo) return;
+        const ms = round(performance.now() - a.start),
+          s = a.state;
+        if (ms < a.ready || s.done) return;
+        if (a.log.length >= 1000) {
+          finishSolo(a, "Слишком много действий", "Попробуй ещё раз", false);
           return;
         }
-        withInk(scene, () => {
-          R(0, 0, 288, 109, "#302453");
-          for (const d of [0, 1]) {
-            const x = d ? 250 : 38;
-            for (let j = 0; j < 88; j++) {
-              const w = round(3 + j * 0.35);
-              R(x - w, j, w * 2, 1, "#88627f");
+        if (a.solo === "stage") {
+          const result = beat(s, ms, k);
+          a.flash[k] = ms + 155;
+          a.feedback = result === 2 ? "Точно!" : result === 1 ? "В ритме" : "Мимо";
+          a.until = ms + 240;
+          a.log.push([ms, k]);
+          if (result > 0) chime(k);
+        } else if (a.solo === "rope") {
+          if (s.reset) {
+            s.x = s.y = 0;
+            s.reset = false;
+          }
+          const prev = [s.x, s.y];
+          if (!pull(s, k)) return;
+          a.from = prev;
+          a.moved = ms;
+          a.ready = ms + (s.reset ? 640 : 125);
+          a.log.push([ms, k]);
+          if (!s.reset) chime(k);
+        } else {
+          if (k === 0 || k === 3) a.angle += (k === 0 ? -1 : 1) * 0.06;
+          if (k === 1 || k === 2) a.power = clamp(a.power + (k === 1 ? 3 : -3), 3, 64);
+          if (k !== 4) return;
+          let x = round(Math.cos(a.angle) * a.power),
+            y = round(Math.sin(a.angle) * a.power);
+          a.frames = stroke(s, x, y);
+          if (!a.frames) return;
+          a.moved = ms;
+          a.ready = ms + Math.ceil((a.frames.length * 1000) / 120);
+          a.log.push([ms, x, y]);
+          a.power = 40;
+          a.angle = Math.atan2(37 - s.y, 144 - s.x);
+        }
+      }
+      function finishSolo(a, title, desc, submit = true) {
+        a.live = false;
+        if (submit) emit({ op: "soloFinish", kind: a.solo, log: a.log });
+        scene.onpointerdown = scene.onpointermove = scene.onpointerup = scene.onpointercancel = null;
+        words(title, desc);
+        $("tools").replaceChildren();
+        tool("Ещё раз", () => soloGame(a.solo));
+        tool("Рекорды", () => showScores(a.solo), "link");
+      }
+      function trialFrame(a) {
+        if (a.finished) return;
+        const s = a.state,
+          kind = a.solo;
+        const ms = (a.ms = a.live ? round(performance.now() - a.start) : 0);
+        let title, desc;
+        if (kind === "stage") {
+          beat(s, ms);
+          const next = s.notes.find((n) => n.time >= ms);
+          title = s.score + " очков · серия " + s.combo;
+          desc =
+            ["Вступление", "Синкопы", "Аккорды", "Финал"][next?.section ?? 3] +
+            " · " +
+            s.hits +
+            " из " +
+            s.notes.length +
+            " · " +
+            (ms < a.until ? a.feedback : "A S D F");
+          if (a.live) {
+            const pulse = s.notes.find((n) => n.time <= ms && !n.sounded);
+            if (pulse) {
+              pulse.sounded = true;
+              if (!pulse.result) chime(pulse.lane);
+              if (pulse.pulse !== undefined && sound && a.showSound) backbeat(pulse);
             }
-            O(x, 91, 35, 9, "#ffc069");
-            g.drawImage(
-              d ? sprites[2] : pose("front"),
-              x - 23,
-              37 - (a.t - a.bounce < 0.2 ? 6 : 0),
-              46,
-              55,
+            if (ms > s.notes.at(-1).time + 600) {
+              const win = s.hits >= 70 && s.score >= 8500;
+              if (win) {
+                earn(6);
+                beginMoment(6);
+                celebrate = clock;
+              }
+              finishSolo(
+                a,
+                (win ? "На бис! " : "Финал · ") + s.score + " очков",
+                "Точно " +
+                  s.perfect +
+                  " из " +
+                  s.notes.length +
+                  ". Серия " +
+                  s.best +
+                  ". " +
+                  (win ? "Софиты зажглись." : "Для печати нужно 70 попаданий и 8 500 очков."),
+              );
+            }
+          }
+        } else if (kind === "rope") {
+          title =
+            formatScore("rope", Math.max(10, Math.floor(ms / 100) * 100)) + " · падения " + s.falls;
+          desc = s.reset
+            ? "Шарик провалился. Попробуй другой путь."
+            : "↖ левый · ↑ оба · ↗ правый · ↓ вниз";
+          if (s.reset && ms >= a.ready) {
+            s.reset = false;
+            s.x = s.y = 0;
+            a.from = null;
+          }
+          if (s.done && ms >= a.ready)
+            finishSolo(
+              a,
+              "На вершине · " + formatScore("rope", a.moved),
+              "Падений за подъём — " + s.falls + ".",
             );
-            B(x + 8, 62, 3, 28, dk);
-            O(x + 8, 60, 5, 4, ice);
-          }
-          R(81, 0, 126, 109, "#1e2145");
-          R(81, 89, 126, 3, gold);
-          for (let j = 0; j < 3; j++) {
-            let x = 103 + 41 * j;
-            R(x, 0, 1, 109, "#645582");
-            O(x, 90, 9, 9, "#ffeab0");
-            O(x, 90, 7, 7, dk);
-          }
-          for (const n of a.notes) {
-            let y = round(90 - 65 * (n.when - (a.live ? a.t : 1.5)));
-            if (n.ok || y < -10 || y > 121) continue;
-            let x = 103 + 41 * n.lane;
-            O(x, y, 8, 8, [pink, gold, "#79fff3"][n.lane]);
-            R(x + 5, y - 13, 3, 13, snow);
-          }
+        } else {
+          title = "Удары · " + s.shots + "   /   Сила " + round((a.power / 64) * 100) + "%";
+          desc = "Тяни от мяча назад или целься стрелками. Пробел — удар.";
+          if (s.done && ms >= a.ready) finishSolo(a, "В лунке!", "Ударов за партию — " + s.shots + ".");
+        }
+        if (a.live && a.label !== title + desc) {
+          a.label = title + desc;
+          words(title, desc);
+        }
+        withInk(scene, () => {
+          g.drawImage(winterSet(2), 0, 0);
+          if (kind === "stage") drawStage(a);
+          else if (kind === "rope") drawRope(a);
+          else drawGolf(a);
         });
+        if (!a.live && a.log.length) a.finished = true;
+      }
+      function drawRope(a) {
+        const s = a.state,
+          ms = a.ms;
+        O(144, 206, 106, 10, "#312c5580");
+        B(62, 5, 164, 205, "#82402d");
+        B(64, 4, 160, 199, "#d08543");
+        B(70, 9, 148, 188, "#ffc780", "#713934");
+        for (let j = 0; j < 9; j++) {
+          const x = 73 + j * 16;
+          R(x, 11, 1, 183, "#d3884c80");
+          R(x + 1, 11, 2, 183, "#ffe59c");
+          for (let i = 0; i < 6; i++)
+            R(x + 4 + ((i * j) % 9), 14 + ((i * 31 + j * 43) % 162), 1, 14, "#e294584f");
+        }
+        for (const [u, v] of [...holes, [0, 14]]) {
+          const x = 144 + u * 17,
+            y = 180 - v * 11;
+          O(x, y + 1, 7, 7, "#ffeab0");
+          O(x, y, 7, 7, v === 14 ? "#2e8868" : "#ba6b3e");
+          O(x, y, 5, 5, "#341f36");
+          if (v === 14) star(x, y, 4, gold);
+        }
+        const t = a.from ? clamp((ms - a.moved) / 118, 0, 1) : 1;
+        const x = round(144 + 17 * (s.x + (1 - t) * ((a.from?.[0] ?? 0) - s.x))),
+          y = round(180 - 11 * (s.y + (1 - t) * ((a.from?.[1] ?? 0) - s.y)));
+        const fall = s.reset ? clamp((ms - a.moved - 130) / 250, 0, 1) : 0;
+        for (let d of [-1, 1]) {
+          const u = 144 + d * 69;
+          L(u, 14, x + d * 13, y - 4, 3, "#774334");
+          L(u, 14, x + d * 13, y - 4, 1, snow);
+          O(u, 14, 6, 6, dk);
+          O(u, 14, 4, 4, gold);
+          O(u, 13, 2, 2, bark);
+          L(x + d * 13, y - 4, x, y + 7, 5, bark);
+          L(x + d * 13, y - 4, x, y + 7, 2, "#dc7542");
+        }
+        if (fall < 1) {
+          const r = round(5 * (1 - fall));
+          O(x, y, r + 1, r + 1, dk);
+          O(x, y, r, r, ice);
+          O(x - 1, y - 1, round(r * 0.65), round(r * 0.65), snow);
+        }
+        g.drawImage(pose("front"), 5, 136, 51, 61);
+      }
+      function drawGolf(a) {
+        const s = a.state;
+        O(144, 210, 92, 9, "#24194166");
+        B(74, 6, 140, 210, "#86402f");
+        B(75, 5, 138, 205, "#ffc47b");
+        B(82, 12, 124, 193, "#164f49");
+        for (let i = 0; i < 10; i++) R(85, 16 + i * 18.5, 118, 19, i % 2 ? "#279573" : "#208765");
+        for (let i = 0; i < 180; i++)
+          R(86 + ((i * 41) % 114), 18 + ((i * i * 31) % 181), 2, 1, "#95d79352");
+        for (let [x, y, w, h] of rails) {
+          B(x, y, w, h + 4, "#84422d");
+          R(x + 1, y + 1, w - 2, h - 1, "#de834f");
+          R(x + 1, y + 1, w - 2, 2, "#ffdf8d");
+        }
+        for (let d of [-1, 1]) {
+          L(144 + d * 59, 46, 144 + d * 25, 17, 7, bark);
+          L(144 + d * 59, 45, 144 + d * 25, 16, 4, peach);
+        }
+        O(144, 38, 8, 8, "#81d986");
+        O(144, 37, 7, 7, "#15243c");
+        B(216, 35, 4, 88, bark);
+        B(216, 35, 38, 19, berry);
+        R(219, 37, 31, 3, pink);
+        R(231, 40, 4, 9, snow);
+        let [x, y] =
+          a.frames && a.ms < a.ready
+            ? a.frames[clamp(Math.floor((a.ms - a.moved) * 0.12), 0, a.frames.length - 1)]
+            : [s.x, s.y];
+        x = round(x);
+        y = round(y);
+        if (a.ms >= a.ready && !s.done) {
+          for (let i = 8; i <= a.power + 8; i += 5) {
+            let u = round(x + Math.cos(a.angle) * i),
+              v = round(y + Math.sin(a.angle) * i);
+            if (u > 84 && u < 204 && v > 15 && v < 203) O(u, v, 1, 1, gold);
+          }
+        }
+        if (!s.done || a.ms < a.ready) {
+          O(x + 1, y + 2, 4, 4, "#143c3b");
+          O(x, y, 4, 4, ice);
+          O(x - 1, y - 1, 3, 3, snow);
+        }
+        g.drawImage(pose("front"), 8, 133, 56, 67);
+      }
+      // Short bass and kick on the beat keep the subdivision audible through chords.
+      function backbeat(n) {
+        const now = sound.currentTime;
+        const synth = (hz, end, len, level) => {
+          const osc = sound.createOscillator(),
+            vol = sound.createGain();
+          osc.frequency.setValueAtTime(hz, now);
+          osc.frequency.exponentialRampToValueAtTime(end, now + len * 0.63);
+          vol.gain.setValueAtTime(0.001, now);
+          vol.gain.linearRampToValueAtTime(level, now + 0.008);
+          vol.gain.exponentialRampToValueAtTime(0.0001, now + len);
+          osc.connect(vol);
+          vol.connect(sound.destination);
+          osc.start(now);
+          osc.stop(now + len);
+        };
+        if (n.pulse % 2 === 0) {
+          const hz = [130.81, 110, 87.31, 98][Math.floor(n.pulse / 4)];
+          synth(hz, hz, 0.52, 0.09);
+          synth(148, 45, 0.18, 0.12);
+        } else synth(890, 330, 0.07, 0.035);
+      }
+      function drawStage(a) {
+        const s = a.state,
+          ms = a.live ? a.ms : 1140;
+        R(0, 0, 288, 220, "#191733");
+        for (const d of [-1, 1]) {
+          const x = 144 + d * 112;
+          for (let j = 0; j < 171; j++) {
+            const w = round(4 + j * 0.19);
+            R(x - w, 8 + j, w * 2, 1, j < 68 ? "#644677" : "#493663");
+          }
+          for (let i = 0; i < 4; i++) {
+            const h = round(16 + (reduced ? 14 : 14 * (1 + Math.sin(i * 2 + a.t * 6))));
+            B(x - 30 + i * 16, 112 - h, 12, h, "#302853", dk, 1);
+            for (let j = 1; j < h - 2; j += 4) R(x - 29 + i * 16, 112 - j, 10, 2, i % 2 ? pink : teal);
+          }
+          for (let i = 0; i < 6; i++)
+            B(x - 34, 178 + i * 7, 68, 7, i % 2 ? "#743851" : "#904560", dk, 1);
+          O(x, 177, 32, 8, "#ffc477");
+          B(x - 9, 4, 18, 10, dk);
+          O(x, 14, 7, 3, gold);
+          const jump = reduced ? 0 : round(Math.max(0, Math.sin(a.t * 13)) * 5);
+          g.drawImage(d < 0 ? pose("front") : sprites[2], x - 28, 112 - jump, 56, 67);
+          B(x - d * 16, 148, 3, 30, dk);
+          O(x - d * 16, 146, 5, 5, ice);
+          for (let j = 0; j < 5; j++)
+            star(x - 23 + ((j * 23) % 48), 28 + j * 11, 2 + (j % 2), j % 2 ? pink : gold);
+        }
+        B(61, -3, 166, 226, "#342756");
+        const palette = ["#83e4ca", "#ffd36c", "#f396b5", "#94baff"];
+        for (let k = 0; k < 4; k++) {
+          const x = 84 + k * 40,
+            c = palette[k],
+            on = a.flash[k] > ms;
+          R(x - 19, 0, 38, 220, on ? "#534677" : k % 2 ? "#221e42" : "#29254b");
+          B(x - 15, 174, 30, 16, on ? c : "#3a305b", c, 2);
+          g.fillStyle = c;
+          g.font = "bold 13px monospace";
+          g.textAlign = "center";
+          g.fillText("ASDF"[k], x, 209);
+        }
+        R(63, 182, 162, 1, "#fff1a0");
+        for (let n of s.notes) {
+          const y = round(182 + (ms - n.time) * 0.141),
+            x = 84 + n.lane * 40;
+          if (y < -8 || y > 205 || n.result) continue;
+          B(x - 14, y - 5, 28, 11, palette[n.lane]);
+          R(x - 11, y - 3, 22, 2, snow);
+        }
+        R(64, 0, round((160 * ms) / (s.notes.at(-1).time + 600)), 3, gold);
       }
       function festivalTick(dt, t) {
         if (document.hidden) return;
@@ -8164,7 +8823,11 @@
           a.t += dt;
           a.glint = Math.max(0, (a.glint || 0) - dt);
         }
-        if (mode === "craft" || mode === "concert") {
+        if (a?.solo) {
+          trialFrame(a);
+          return;
+        }
+        if (mode === "craft") {
           fairFrame();
           if (mode === "craft" && table()?.done) fireworks(pen, 288, 220);
           return;
@@ -8247,6 +8910,7 @@
       function welcome(e) {
         const s = JSON.parse(e.data);
         me = s.id;
+        guestNo = s.guest;
         token = s.token;
         emit({ op: "companion", bird: buddy });
         const p = s.players.find((p) => p[0] === me);
@@ -8322,6 +8986,10 @@
         resize();
       }
       function sync(s) {
+        if (s.ranks) {
+          rankings = s.ranks;
+          if (fest.open && fest.dataset.birds === "scores") paintScores();
+        }
         party = s.festival || party;
         const shared = $("sharedLight");
         if (shared && shared.textContent !== lightLabel()) shared.textContent = lightLabel();
@@ -9643,6 +10311,8 @@
             craft3: 39,
             craft4: 40,
             craft5: 41,
+            craft6: 42,
+            craft7: 43,
             mail: 0,
             organ: 8,
             fountain: 2,

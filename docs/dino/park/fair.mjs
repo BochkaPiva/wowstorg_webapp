@@ -167,6 +167,7 @@ function reset(table, now) {
     table.drift = 0;
   }
   if (table.kind === "pucks") {
+    table.deadline = now + 75;
     table.pucks = [];
     for (const d of [-1, 1])
       for (let k = 0; k < 5; k++)
@@ -276,8 +277,10 @@ function play(t, m, now, side) {
       now < t.cool[side]
     )
       return;
-    let speed = 235 + clamp(m.power, 0, 1) * 205;
-    p.dx = clamp(m.angle, -1, 1) * speed;
+    const slope = clamp(m.angle, -2.35, 2.35);
+    // Keep diagonal shots from gaining unlimited speed.
+    const speed = (235 + clamp(m.power, 0, 1) * 205) * Math.min(1, Math.SQRT2 / Math.hypot(slope, 1));
+    p.dx = slope * speed;
     p.dy = -speed * sign;
     t.cool[side] = now + 0.22;
   }
@@ -325,9 +328,22 @@ function slide(t, age) {
         p.dy *= -0.78;
         p.y = clamp(p.y, 16, 204);
       }
-      if (abs(p.y - 110) < 11 && abs(p.x - opening(t, age)) > 13) {
-        p.y = old < 110 ? 99 : 121;
-        p.dy *= -0.75;
+      // Resolve the round puck against the two ends of the actual 42px gate.
+      // A rectangular exclusion zone also blocked clean diagonal shots.
+      const gate = opening(t, age);
+      const dx = p.x < gate ? max(0, p.x - gate + 21) : min(0, p.x - gate - 21);
+      const dy = p.y - clamp(p.y, 106, 114);
+      const distance = hypot(dx, dy);
+      if (distance < 7.5) {
+        const nx = distance ? dx / distance : 0;
+        const ny = distance ? dy / distance : old < 110 ? -1 : 1;
+        p.x += nx * (7.5 - distance);
+        p.y += ny * (7.5 - distance);
+        const approach = p.dx * nx + p.dy * ny;
+        if (approach < 0) {
+          p.dx -= 1.75 * approach * nx;
+          p.dy -= 1.75 * approach * ny;
+        }
       }
     }
     for (let i = 0; i < ps.length; i++)
@@ -469,7 +485,18 @@ export class Fair {
         continue;
       }
       if (t.done || t.players.length < 2) continue;
-      if (kind === "pucks") slide(t, age);
+      if (kind === "pucks") {
+        slide(t, age);
+        if (!t.done && age >= t.deadline) {
+          const bottom = t.pucks.filter((p) => p.y > 110).length,
+            top = t.pucks.filter((p) => p.y < 110).length;
+          settle(
+            t,
+            bottom === top ? 0 : t.players[bottom < top ? 0 : 1],
+            "Время вышло. Шайб внизу — " + bottom + ", вверху — " + top + ".",
+          );
+        }
+      }
       if (t.over && age >= t.over) {
         const diff = t.frame[0] - t.frame[1];
         let win = diff >= 0 ? 0 : 1;

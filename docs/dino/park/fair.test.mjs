@@ -131,6 +131,27 @@ test("a puck crosses through the slot, a shot elsewhere bounces back", () => {
   assert.ok(table.pucks[5].dy > 0);
 });
 
+test("a wide shot can reach the opening from a back corner", () => {
+  const { table, step, turn } = setup("pucks", 1812, 472);
+  const p = table.pucks[7];
+  p.x = 20;
+  p.y = 199;
+  for (const i of [5, 6, 8, 9]) table.pucks[i].x = 220 + (i - 5) * 12;
+  turn(0, { index: 7, power: 1, angle: 124 / 89 });
+  step(14);
+  assert.ok(p.y < 110);
+});
+test("elastic finishes by count, draws on a tie and resets its clock on rematch", () => {
+  const { table, fair, send } = setup("pucks", 1812, 472);
+  fair.step(75.1);
+  assert.equal(table.done, true);
+  assert.equal(table.winner, 0);
+  send(0, "again", { id: table.id, round: table.round });
+  assert.ok(table.deadline > 150);
+  table.pucks[7].y = 80;
+  fair.step(150.2);
+  assert.equal(table.winner, 1);
+});
 function cupThrows(kind, x, y) {
   const { table, step, turn, fair } = setup(kind, x, y, 2, true);
   const aim = (u, v, double = false) => {

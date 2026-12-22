@@ -71,15 +71,15 @@ test("only complete, timed attempts by the correct stand are eligible", () => {
     records.trial(player, { op: "soloStart", kind }, 0);
     records.trial(player, { op: "soloFinish", kind, log }, duration);
   }
-  const sequence = Array.from("00012011212121", (n, i) => [i * 150, +n]);
+  const sequence = Array.from("11001222210100", (n, i) => [i * 150, +n]);
   run("rope", sequence.slice(2), 3500);
   run("rope", sequence, 1);
   run("rope", sequence, 3000, 80);
   run(
     "golf",
     [
-      [0, 51, -28],
-      [1, -32, -30],
+      [0, -1039, 38],
+      [1, 1780, 11],
     ],
     6000,
   );
@@ -88,17 +88,22 @@ test("only complete, timed attempts by the correct stand are eligible", () => {
   run(
     "golf",
     [
-      [0, 51, -28],
-      [3000, -32, -30],
+      [0, -1039, 38],
+      [1410, 1780, 11],
+      [2435, 1074, 58],
+      [3785, 1798, 11],
+      [4810, -1080, 58],
+      [6155, -1799, 46],
+      [7565, 1484, 10],
     ],
-    6000,
+    10000,
   );
   run(
     "stage",
     scoreSheet().map((n) => [n.time, n.lane]),
     36000,
   );
-  assert.deepEqual(records.entries, { rope: [[3, 1950]], golf: [[3, 2]], stage: [[3, 17910]] });
+  assert.deepEqual(records.entries, { ropeFree: [[3, 1150]], golfFree: [[3, 7]], stage: [[3, 17910]] });
 });
 
 test("misses break streaks, offbeat taps cost points, a hole stops the climb", () => {
@@ -112,8 +117,7 @@ test("misses break streaks, offbeat taps cost points, a hole stops the climb", (
   beat(a, 3200);
   assert.equal(a.combo, 0);
   let b = trialState("rope");
-  pull(b, 1);
-  pull(b, 1);
+  pull(b, 0);
   assert.equal(b.reset, true);
 });
 

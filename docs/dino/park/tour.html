@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>
-    Дино-парк X · Кубок ярмарки</title
+    Дино-парк XI · Трассы дня</title
   ><style>
     @font-face {
       font-family: Onest;
@@ -1995,6 +1995,183 @@
       color: #ffdd92;
       font-size: 15px;
       display: block;
+    }
+    #festival .coursePicker {
+      display: flex;
+      gap: 3px;
+      padding: 4px;
+      margin-bottom: 17px;
+      background: #17142e;
+      border-radius: 15px;
+    }
+    #festival .coursePicker button {
+      background: none;
+      color: #ccc5de;
+      border: 0;
+      box-shadow: none;
+      border-radius: 12px;
+      font: inherit;
+      font-size: 14px;
+      letter-spacing: -0.02em;
+      font-weight: 680;
+      min-height: 40px;
+      padding: 0 8px;
+      flex: 1 0 auto;
+      cursor: pointer;
+    }
+    #festival .coursePicker button[aria-pressed="true"] {
+      background: #4c406d;
+      color: white;
+    }
+    .courseHint {
+      display: block;
+      color: #ffdc95;
+      margin-top: 10px;
+    }
+    #festival[data-solo] #scene {
+      touch-action: none;
+    }
+    #festival[data-solo="golf"] #scene {
+      cursor: crosshair;
+    }
+    #festival[data-solo] #copy p {
+      margin: 7px 0 0;
+    }
+    #festival .golfControls {
+      width: 100%;
+      display: grid;
+      gap: 2px;
+    }
+    .golfControls label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-weight: 700;
+      font-size: 16px;
+      color: #fff6e7;
+    }
+    .golfControls output {
+      color: var(--amber);
+      font-size: 20px;
+      font-variant-numeric: tabular-nums;
+    }
+    #festival .golfControls input[type="range"] {
+      margin: 0;
+      padding: 0;
+      appearance: none;
+      height: 42px;
+      width: 100%;
+      min-width: 0;
+      cursor: pointer;
+      background: transparent;
+      touch-action: none;
+    }
+    .golfControls input::-webkit-slider-runnable-track {
+      height: 9px;
+      border-radius: 6px;
+      background: linear-gradient(to right, #ffd67a var(--amount), #524668 var(--amount));
+    }
+    .golfControls input::-moz-range-track {
+      height: 9px;
+      border-radius: 6px;
+      background: linear-gradient(to right, #ffd67a var(--amount), #524668 var(--amount));
+    }
+    .golfControls input::-webkit-slider-thumb {
+      appearance: none;
+      width: 23px;
+      height: 23px;
+      border: 4px solid #fff5d9;
+      background: #f3a449;
+      border-radius: 50%;
+      margin-top: -7px;
+      box-shadow: 0 2px 6px #161332;
+    }
+    .golfControls input::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border: 4px solid #fff5d9;
+      background: #f3a449;
+      border-radius: 50%;
+    }
+    #festival #tools .swing {
+      display: grid;
+      grid-template-columns: 52px 1fr 52px;
+      gap: 8px;
+    }
+    #festival[data-mode="craft"] #tools .swing button {
+      padding: 0;
+      border: 0;
+      background: #41365e;
+      color: #fff;
+      box-shadow: none;
+      width: 100%;
+      font-size: 25px;
+      touch-action: manipulation;
+      min-height: 49px;
+    }
+    #festival[data-mode="craft"] #tools .swing button:nth-child(2) {
+      background: #ffda84;
+      color: #302139;
+      font-size: 17px;
+      font-weight: 740;
+    }
+    #festival[data-mode="craft"] #tools .swing button:disabled {
+      opacity: 0.58;
+      pointer-events: none;
+    }
+    #festival[data-mode="craft"] #tools .swing button:hover {
+      filter: brightness(1.08);
+    }
+    @media (min-width: 1060px) and (min-height: 680px) {
+      #festival[data-mode="craft"][data-solo="golf"][open] {
+        width: min(96vw, 1220px, 147dvh);
+      }
+    }
+    @media (max-width: 819px) and (orientation: portrait) {
+      #festival .coursePicker {
+        margin-bottom: 12px;
+      }
+      #festival[data-mode="craft"][data-solo] #tools button {
+        flex: 1 1 87px;
+        padding-inline: 7px;
+      }
+      #festival[data-mode="craft"][data-solo] #tools .trialPad button {
+        padding: 0;
+      }
+      #festival[data-mode="craft"][data-solo] #copy {
+        margin-block: 12px;
+      }
+    }
+    @media (max-width: 375px) {
+      #festival .coursePicker button {
+        font-size: 12px;
+      }
+    }
+    .caddie {
+      display: none;
+    }
+    @media (min-width: 960px) and (min-height: 670px) {
+      #festival .caddie {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+      .caddie canvas {
+        width: 100px;
+        image-rendering: pixelated;
+      }
+      .caddie span {
+        white-space: pre;
+        font-size: 13px;
+        color: #cec2e3;
+      }
+    }
+    @media (max-height: 720px) and (orientation: portrait) {
+      #festival[data-solo] #copy {
+        min-height: 0;
+      }
     }
   </style>
   <body>
@@ -6103,6 +6280,7 @@
           type === "craft" || type === "concert" ? "На ярмарку" : "К афише",
         );
         delete fest.dataset.birds;
+        delete fest.dataset.solo;
         fest.dataset.mode = type;
         if (!fest.open) {
           press = null;
@@ -6303,17 +6481,10 @@
       refreshPass();
 
       // Build one repeatable challenge per station and Omsk date.
-      function daily(i) {
-        let state = today * 97 + i * 27011;
-        return (n) => {
-          state = (state * 48271) % 2147483647;
-          return Math.floor((state * n) / 2147483647);
-        };
-      }
-      function launch(i) {
+      function launch(i, seed = Math.floor(Math.random() * 4294967296)) {
         renew();
         pageFest(i, titles[i]);
-        game = { rng: daily(i), t: 0 };
+        game = { seed, rng: courseRandom(seed), t: 0 };
         if (i === 0) river();
         if (i === 1) choir();
         if (i === 2) wire();
@@ -6821,7 +6992,7 @@
           },
           "link",
         );
-        tool("Сначала", () => launch(2));
+        tool("Сначала", () => launch(2, a.seed));
         power();
       }
       function twist(i) {
@@ -6890,7 +7061,7 @@
         "У каждого по четыре мешочка. На доске — одно очко, в лунке — три. Победитель раунда получает разницу в счёте.",
         "Сбрось фишку в колонку. Собери четыре по вертикали, горизонтали или диагонали.",
         "Строй один или с друзьями. На 12-м этаже получишь печать. Кран разгоняется, а смещение верхних кубиков может опрокинуть всю башню.",
-        "Зажми шайбу на своей половине. Потяни назад и отпусти, чтобы попасть в щель. Выигрывает тот, кто очистит свою сторону.",
+        "Оттяни шайбу и отпусти. Очисти свою сторону или оставь меньше шайб, чем у соперника, за 75 секунд.",
         "По три кольца. Дальний ряд — 3 очка, ближний — 1, центр — 5. Направление и сила определяют, на какой штырь попадёт кольцо.",
         "По три броска связкой шаров. Зацепи перекладину. Верхняя даёт 3 очка, средняя — 2, нижняя — 1.",
       ];
@@ -6915,7 +7086,7 @@
         "В лунку — 3, на доску — 1. В зачёт идёт разница. Один мешочек за раунд удваивает результат.",
         "Лёд перекрыл две ячейки. Он не входит в линию. Бот рассчитывает варианты на пять ходов вперёд.",
         "12 этажей дают кубок. Дальше — на рекорд. Учитывай ветер. Каждый четвёртый кубик вдвое тяжелее.",
-        "Перебрось все шайбы через подвижные ворота. Целься туда, где проём окажется через мгновение.",
+        "У тебя 75 секунд, чтобы очистить свою половину. Ворота движутся. Если время вышло, выигрывает игрок с меньшим числом шайб.",
         "Три броска в разные цели. Повторный штырь не даёт очков. Золотой приносит ещё два и меняется после пары бросков.",
         "Зацепи все три перекладины за три броска и получи ещё пять очков. Каждый промах лишает бонуса.",
       ];
@@ -7578,8 +7749,20 @@
               "Тень показывает, куда упадёт кубик. Пробел или касание — отпустить. Кубик с полосами весит вдвое больше.";
           }
           if (i === 3) note = "Оттяни шайбу и отпусти. Ворота движутся, целься на опережение.";
-          if (i === 4) note = "По одному кольцу на штырь. Золотой +2. Отпусти бросок в зелёной зоне.";
-          if (i === 5) note = "Три разные перекладины дают ещё 5 очков. Отпусти бросок в зелёной зоне.";
+          if (i === 4)
+            note = "Каждый штырь засчитывается раз. Золотой +2. Отпусти, когда метка дойдёт до цели.";
+          if (i === 5)
+            note = "Три разные перекладины дают ещё 5 очков. Отпусти на высоте нужной планки.";
+        }
+        if (i === 3 && t && idx >= 0 && !t.done && t.players.length === 2) {
+          const side = idx ? -1 : 1;
+          score = "Осталось " + Math.max(0, Math.ceil(t.deadline - t.now)) + " с";
+          detail =
+            "У тебя " +
+            t.pucks.filter((p) => (p.y - 110) * side > 0).length +
+            " · У соперника " +
+            t.pucks.filter((p) => (p.y - 110) * side < 0).length;
+          if (t.deadline - t.now <= 12) note = "По таймеру побеждает тот, у кого меньше шайб.";
         }
         const best = rankings[a.kind + (cup ? "Cup" : "")]?.find(([id]) => id === guestNo);
         const recordLabel = best ? "Личный рекорд · " + formatScore(a.kind, best[1]) : "";
@@ -8233,15 +8416,31 @@
               }
             }
             if (allowedTurn(t)) {
-              const u = round(144 + a.aim * 85);
+              const u = round(144 + (a.aim + t.wind) * 85);
               for (let k = 0; k < 10; k++)
                 O(round(144 + ((u - 144) * k) / 10), 183 - 13 * k, 1, 1, snow);
               O(u, 53, 4, 4, snow);
               O(u, 53, 2, 2, berry);
+              const start = round(144 + a.aim * 85);
+              if (Math.abs(start - u) > 3) {
+                L(start, 17, u, 17, 2, snow);
+                const d = Math.sign(t.wind);
+                L(u - 4 * d, 13, u, 17, 2, gold);
+                L(u - 4 * d, 21, u, 17, 2, gold);
+              }
+              if (a.charge !== null) {
+                const hitY = round(183 - 169 * strength());
+                O(u, hitY, 4, 4, dk);
+                O(u, hitY, 3, 3, gold);
+              }
               B(65, 196, 158, 12, dk);
               for (const y of i === 5 ? [44, 83, 122] : [50, 81, 116])
                 R(68 + round((183 - y) * 0.9) - 6, 197, 12, 10, teal);
-              if (a.charge !== null) R(68, 199, round(152 * strength()), 6, gold);
+              if (a.charge !== null) {
+                const w = round(152 * strength());
+                R(68, 199, w, 6, gold);
+                R(67 + w, 194, 3, 15, snow);
+              }
             }
           } else if (i === 1) {
             O(144, 203, 134, 9, "#32245680");
@@ -8331,7 +8530,15 @@
             const p = a.pull;
             if (p) {
               L(round(p.x), round(p.y), round(p.u), round(p.v), 2, berry);
-              L(p.x, p.y, round(p.x + (p.x - p.u) * 1.4), round(p.y + (p.y - p.v) * 1.4), 2, teal);
+              if ((p.v - p.y) * p.sign > 3) {
+                const slope = clamp((p.x - p.u) / Math.max(12, Math.abs(p.v - p.y)), -2.35, 2.35);
+                const dy = Math.abs(p.y - 110);
+                for (let d = 10; d < dy; d += 5) {
+                  const x = round(p.x + d * slope);
+                  if (x < 19 || x > 269) break;
+                  O(x, round(p.y - d * p.sign), 1, 1, "#287869");
+                }
+              }
             }
           }
         });
@@ -8361,7 +8568,7 @@
         return n + ({ stack: " эт.", four: " ход.", golf: " уд." }[k] || " очк.");
       }
       function paintScores() {
-        const k = rankingKey.replace(/Cup$/, ""),
+        const k = rankingKey.replace(/(Cup|Free|Day\d+)$/, ""),
           list = rankings[rankingKey] || [];
         const holder = $("standings");
         if (!holder) return;
@@ -8375,7 +8582,16 @@
           stage: "Очки за точность и серии без промахов.",
           bags: "Очки за четыре броска в последнем раунде.",
         };
-        holder.append(elem("p", rules[k] || "Максимум очков за три броска."));
+        holder.append(
+          elem(
+            "p",
+            (rankingKey.endsWith("Free")
+              ? "Разные трассы. "
+              : rankingKey.includes("Day")
+                ? "Трасса дня общая для всех. "
+                : "") + (rules[k] || "Максимум очков за три броска."),
+          ),
+        );
         if (!list.length) holder.append(elem("strong", "Первое место свободно"));
         let place = 1;
         list.forEach(([id, n], i) => {
@@ -8396,7 +8612,11 @@
         const select = elem("select", "");
         select.setAttribute("aria-label", "Игра");
         for (let [kind, name] of Object.entries(scoreNames)) {
-          if (trialNames[kind]) select.add(new Option(name, kind));
+          if (kind === "golf" || kind === "rope") {
+            select.add(new Option(name + " · Свободная игра", courseKey(kind, 0)));
+            select.add(new Option(name + " · Трасса дня", courseKey(kind, dayIndex())));
+            if (rankings[kind]) select.add(new Option(name + " · Архив", kind));
+          } else if (trialNames[kind]) select.add(new Option(name, kind));
           else
             for (let suffix of ["", "Cup"])
               select.add(new Option(name + (suffix ? " · Кубок" : " · Классика"), kind + suffix));
@@ -8416,20 +8636,30 @@
       function concert() {
         soloGame("stage");
       }
-      function soloGame(kind) {
+      let previousSeed = -1;
+      function soloGame(kind, day = 0, fixedSeed) {
+        const varying = kind !== "stage";
+        let seed = day ? courseSeed(kind, day) : (fixedSeed ?? Math.floor(Math.random() * 4294967296));
+        if (!day && fixedSeed === undefined && previousSeed === seed) seed = (seed + 1) >>> 0;
+        previousSeed = seed;
+        const key = courseKey(kind, day);
         pageFest("craft", trialNames[kind]);
+        fest.dataset.solo = kind;
         emit({ op: "walk", x: P.x, y: P.y, face: P.last });
         const a = (game = {
           solo: kind,
           t: 0,
           log: [],
-          state: trialState(kind),
+          state: trialState(kind, seed),
+          seed,
+          day,
+          key,
           angle: -Math.PI / 2,
-          power: 45,
+          power: 52,
           ready: 0,
           flash: [-1, -1, -1, -1],
         });
-        const personal = rankings[kind]?.find(([n]) => n === guestNo);
+        const personal = rankings[key]?.find(([n]) => n === guestNo);
         const msg = {
           stage: [
             "Четыре дорожки",
@@ -8437,21 +8667,39 @@
           ],
           rope: [
             "К финишу на двух шнурах",
-            "Подними шарик к звезде на время. Тяни левый шнур, правый или оба. Чёрные лунки возвращают вниз. Стрелка ↓ опускает шарик.",
+            "Тяни шнуры по одному или вместе. Чёрные лунки сбрасывают шарик вниз. За каждое золотое кольцо вычтем 0,4 секунды.",
           ],
           golf: [
-            "Лунка за двумя бортами",
-            "Потяни от мяча назад и отпусти. Используй отскоки. Стрелки меняют прицел и силу, пробел — удар. На большой скорости мяч проскочит лунку.",
+            "Через три прохода",
+            "Коснись поля, чтобы прицелиться. Выбери силу и нажми «Удар». Песок тормозит мяч. От бортов можно отскакивать.",
           ],
         }[kind];
         words(...msg);
+        if (varying) {
+          const picker = elem("div", "", "coursePicker");
+          for (const [label, value] of [
+            ["Свободная игра", 0],
+            ["Трасса дня", dayIndex()],
+          ]) {
+            const b = button(picker, label, () => {
+              if (day !== value) soloGame(kind, value);
+            });
+            b.setAttribute("aria-pressed", String(day === value));
+          }
+          $("copy").prepend(picker);
+          $("copy").append(
+            elem("span", day ? "Сегодня у всех одно поле" : "Новое поле в каждой партии", "courseHint"),
+          );
+        }
+        if (kind === "golf")
+          a.angle = Math.atan2(a.state.gates[0][1] - a.state.y, a.state.gates[0][0] - a.state.x);
         if (personal) $("copy").append(elem("p", "Личный рекорд · " + formatScore(kind, personal[1])));
         tool("Начать", () => {
           if (a.live) return;
           a.live = true;
           a.start = performance.now();
           a.ms = 0;
-          emit({ op: "soloStart", kind });
+          emit({ op: "soloStart", kind, seed, day });
           $("tools").replaceChildren();
           if (kind === "stage") {
             try {
@@ -8460,14 +8708,14 @@
               a.showSound = true;
             } catch {}
           }
+          if (kind === "golf") {
+            setupGolf(a);
+            trialFrame(a);
+            return;
+          }
           const pad = elem("div", "", "trialPad");
           $("tools").append(pad);
-          const labels =
-            kind === "stage"
-              ? ["A", "S", "D", "F"]
-              : kind === "rope"
-                ? ["↖", "↑", "↗", "↓"]
-                : ["←", "↑", "↓", "→", "Удар"];
+          const labels = kind === "stage" ? ["A", "S", "D", "F"] : ["↖", "↑", "↗", "↓"];
           labels.forEach((txt, i) => {
             const b = button(pad, txt, (e) => {
               if (!e.detail) trialKey(i);
@@ -8487,36 +8735,15 @@
               trialKey(y > 190 ? 3 : x < 110 ? 0 : x > 178 ? 2 : 1);
               return;
             }
-            if (a.ms < a.ready || hyp(x - a.state.x, y - a.state.y) > 32) return;
-            scene.setPointerCapture(e.pointerId);
-            a.drag = e.pointerId;
-            aim(e);
           };
           function localPoint(e) {
             const r = scene.getBoundingClientRect();
             return [((e.clientX - r.left) * 288) / r.width, ((e.clientY - r.top) * 220) / r.height];
           }
-          function aim(e) {
-            const [x, y] = localPoint(e);
-            a.angle = Math.atan2(a.state.y - y, a.state.x - x);
-            a.power = Math.min(64, hyp(a.state.x - x, a.state.y - y));
-          }
-          scene.onpointermove = (e) => {
-            if (e.pointerId === a.drag) aim(e);
-          };
-          scene.onpointerup = (e) => {
-            if (e.pointerId === a.drag) {
-              aim(e);
-              a.drag = null;
-              trialKey(4);
-            }
-          };
-          scene.onpointercancel = () => {
-            a.drag = null;
-          };
           trialFrame(a);
         });
-        tool("Рекорды", () => showScores(kind), "link");
+        if (varying && !day) tool("Другая трасса", () => soloGame(kind), "link");
+        tool("Рекорды", () => showScores(key), "link");
         if (kind !== "stage") catalog("Открыть в каталоге ↗", kind === "rope" ? "Рошфор" : "Гольф");
       }
       function trialKey(k) {
@@ -8549,18 +8776,22 @@
           a.log.push([ms, k]);
           if (!s.reset) chime(k);
         } else {
-          if (k === 0 || k === 3) a.angle += (k === 0 ? -1 : 1) * 0.06;
-          if (k === 1 || k === 2) a.power = clamp(a.power + (k === 1 ? 3 : -3), 3, 64);
-          if (k !== 4) return;
-          let x = round(Math.cos(a.angle) * a.power),
-            y = round(Math.sin(a.angle) * a.power);
-          a.frames = stroke(s, x, y);
+          if (a.drag != null) return;
+          if (k === 0 || k === 3) a.angle += ((k === 0 ? -1 : 1) * Math.PI) / 180;
+          if (k === 1 || k === 2) a.power = clamp(a.power + (k === 1 ? 2 : -2), 1, 100);
+          a.angle = Math.atan2(Math.sin(a.angle), Math.cos(a.angle));
+          if (k !== 4) {
+            syncGolf(a);
+            return;
+          }
+          const direction = round((a.angle * 1800) / Math.PI);
+          a.frames = stroke(s, direction, a.power);
           if (!a.frames) return;
           a.moved = ms;
-          a.ready = ms + Math.ceil((a.frames.length * 1000) / 120);
-          a.log.push([ms, x, y]);
-          a.power = 40;
-          a.angle = Math.atan2(37 - s.y, 144 - s.x);
+          a.ms = ms;
+          a.ready = ms + Math.ceil((a.frames.length * 1000) / golfHz);
+          a.log.push([ms, direction, a.power]);
+          syncGolf(a);
         }
       }
       function finishSolo(a, title, desc, submit = true) {
@@ -8569,8 +8800,10 @@
         scene.onpointerdown = scene.onpointermove = scene.onpointerup = scene.onpointercancel = null;
         words(title, desc);
         $("tools").replaceChildren();
-        tool("Ещё раз", () => soloGame(a.solo));
-        tool("Рекорды", () => showScores(a.solo), "link");
+        tool(a.solo === "stage" || a.day ? "Ещё раз" : "Новая трасса", () => soloGame(a.solo, a.day));
+        if (!a.day && a.solo !== "stage")
+          tool("Повторить эту", () => soloGame(a.solo, 0, a.seed), "link");
+        tool("Рекорды", () => showScores(a.key), "link");
       }
       function trialFrame(a) {
         if (a.finished) return;
@@ -8620,10 +8853,13 @@
           }
         } else if (kind === "rope") {
           title =
-            formatScore("rope", Math.max(10, Math.floor(ms / 100) * 100)) + " · падения " + s.falls;
+            formatScore("rope", Math.max(10, Math.floor(ropeTime(s, ms) / 100) * 100)) +
+            " · падения " +
+            s.falls;
           desc = s.reset
             ? "Шарик провалился. Попробуй другой путь."
-            : "↖ левый · ↑ оба · ↗ правый · ↓ вниз";
+            : "↖ левый · ↑ оба · ↗ правый · ↓ вниз" +
+              (s.bonus ? " · −" + (s.bonus / 1000).toFixed(1).replace(".", ",") + " с" : "");
           if (s.reset && ms >= a.ready) {
             s.reset = false;
             s.x = s.y = 0;
@@ -8632,17 +8868,30 @@
           if (s.done && ms >= a.ready)
             finishSolo(
               a,
-              "На вершине · " + formatScore("rope", a.moved),
-              "Падений за подъём — " + s.falls + ".",
+              "На вершине · " + formatScore("rope", ropeTime(s, a.moved)),
+              "Падений — " + s.falls + ". Колец — " + s.bonus / 400 + " из 2.",
             );
         } else {
-          title = "Удары · " + s.shots + "   /   Сила " + round((a.power / 64) * 100) + "%";
-          desc = "Тяни от мяча назад или целься стрелками. Пробел — удар.";
+          if (a.live && a.controls.shot.disabled && ms >= a.ready && !s.done) {
+            const [gx, gy] = s.gates.find(([gx]) => Math.sign(s.pin[0] - 144) * (gx - s.x) > 0) ?? s.pin;
+            a.angle = Math.atan2(gy - s.y, gx - s.x);
+            syncGolf(a);
+          }
+          title = "Удары · " + s.shots;
+          desc =
+            ms < a.ready
+              ? "Мяч в движении"
+              : onSand(s, s.x, s.y)
+                ? "Мяч в песке. Добавь силы."
+                : "Коснись поля для прицела или оттяни мяч назад.";
           if (s.done && ms >= a.ready) finishSolo(a, "В лунке!", "Ударов за партию — " + s.shots + ".");
         }
         if (a.live && a.label !== title + desc) {
           a.label = title + desc;
           words(title, desc);
+          if (kind === "golf") {
+            $("copy").prepend(a.caddie);
+          }
         }
         withInk(scene, () => {
           g.drawImage(winterSet(2), 0, 0);
@@ -8666,12 +8915,21 @@
           for (let i = 0; i < 6; i++)
             R(x + 4 + ((i * j) % 9), 14 + ((i * 31 + j * 43) % 162), 1, 14, "#e294584f");
         }
-        for (const [u, v] of [...holes, [0, 14]]) {
+        for (const [u, v] of s.rings) {
+          let x = 144 + u * 17,
+            y = 180 - v * 11;
+          O(x, y, 6, 6, "#99501c");
+          O(x, y, 5, 5, "#fff5a0");
+          O(x, y, 4, 4, "#ffba15");
+          O(x, y, 3, 3, "#ab6433");
+          R(x - 4, y - 4, 3, 2, snow);
+        }
+        for (const [u, v] of [...s.holes, [s.goal, 14]]) {
           const x = 144 + u * 17,
             y = 180 - v * 11;
-          O(x, y + 1, 7, 7, "#ffeab0");
-          O(x, y, 7, 7, v === 14 ? "#2e8868" : "#ba6b3e");
-          O(x, y, 5, 5, "#341f36");
+          O(x, y + 1, 5, 5, "#ffeab0");
+          O(x, y, 5, 5, v === 14 ? "#2e8868" : "#ba6b3e");
+          O(x, y, 4, 4, "#341f36");
           if (v === 14) star(x, y, 4, gold);
         }
         const t = a.from ? clamp((ms - a.moved) / 118, 0, 1) : 1;
@@ -8694,51 +8952,220 @@
           O(x, y, r, r, ice);
           O(x - 1, y - 1, round(r * 0.65), round(r * 0.65), snow);
         }
-        g.drawImage(pose("front"), 5, 136, 51, 61);
-      }
-      function drawGolf(a) {
-        const s = a.state;
-        O(144, 210, 92, 9, "#24194166");
-        B(74, 6, 140, 210, "#86402f");
-        B(75, 5, 138, 205, "#ffc47b");
-        B(82, 12, 124, 193, "#164f49");
-        for (let i = 0; i < 10; i++) R(85, 16 + i * 18.5, 118, 19, i % 2 ? "#279573" : "#208765");
-        for (let i = 0; i < 180; i++)
-          R(86 + ((i * 41) % 114), 18 + ((i * i * 31) % 181), 2, 1, "#95d79352");
-        for (let [x, y, w, h] of rails) {
-          B(x, y, w, h + 4, "#84422d");
-          R(x + 1, y + 1, w - 2, h - 1, "#de834f");
-          R(x + 1, y + 1, w - 2, 2, "#ffdf8d");
-        }
-        for (let d of [-1, 1]) {
-          L(144 + d * 59, 46, 144 + d * 25, 17, 7, bark);
-          L(144 + d * 59, 45, 144 + d * 25, 16, 4, peach);
-        }
-        O(144, 38, 8, 8, "#81d986");
-        O(144, 37, 7, 7, "#15243c");
-        B(216, 35, 4, 88, bark);
-        B(216, 35, 38, 19, berry);
-        R(219, 37, 31, 3, pink);
-        R(231, 40, 4, 9, snow);
-        let [x, y] =
-          a.frames && a.ms < a.ready
-            ? a.frames[clamp(Math.floor((a.ms - a.moved) * 0.12), 0, a.frames.length - 1)]
-            : [s.x, s.y];
-        x = round(x);
-        y = round(y);
-        if (a.ms >= a.ready && !s.done) {
-          for (let i = 8; i <= a.power + 8; i += 5) {
-            let u = round(x + Math.cos(a.angle) * i),
-              v = round(y + Math.sin(a.angle) * i);
-            if (u > 84 && u < 204 && v > 15 && v < 203) O(u, v, 1, 1, gold);
+        if (a.live && !s.reset && !s.done && a.ms >= a.ready) {
+          for (const d of [-1, 0, 1]) {
+            const u = s.x + d,
+              v = s.y + 1;
+            if (
+              Math.abs(u) <= 3 &&
+              v <= 14 &&
+              !s.holes.some(([l, h]) => u === l && v === h) &&
+              !s.rings.some(([l, h]) => u === l && v === h) &&
+              v !== 14
+            ) {
+              O(144 + 17 * u, 180 - v * 11, 2, 2, "#9a5c32");
+              O(144 + 17 * u, 180 - v * 11, 1, 1, snow);
+            }
           }
         }
-        if (!s.done || a.ms < a.ready) {
-          O(x + 1, y + 2, 4, 4, "#143c3b");
+        g.drawImage(pose("front"), 5, 136, 51, 61);
+      }
+      function setupGolf(a) {
+        const caddie = elem("div", "", "caddie"),
+          canvas = elem("canvas", "");
+        canvas.width = 88;
+        canvas.height = 84;
+        withInk(canvas, () => {
+          O(43, 76, 36, 6, "#140f2b70");
+          g.drawImage(pose("front"), 8, 0, 66, 79);
+          L(64, 52, 74, 76, 2, snow);
+          B(70, 73, 13, 5, ice, dk, 1);
+          O(85, 75, 2, 2, snow);
+        });
+        caddie.append(canvas, elem("span", "← →   Прицел     ↑ ↓   Сила     Пробел   Удар"));
+        a.caddie = caddie;
+        const ui = elem("div", "", "golfControls");
+        $("tools").append(ui);
+        const label = elem("label", "Сила удара"),
+          meter = elem("output", "");
+        const slider = elem("input", "");
+        slider.type = "range";
+        slider.min = 1;
+        slider.max = 100;
+        slider.step = 1;
+        slider.id = "golfPower";
+        label.htmlFor = slider.id;
+        label.append(meter);
+        ui.append(label, slider);
+        const actions = elem("div", "", "swing");
+        ui.append(actions);
+        const left = button(actions, "↶", () => trialKey(0));
+        const shot = button(actions, "Удар", () => trialKey(4));
+        const right = button(actions, "↷", () => trialKey(3));
+        left.setAttribute("aria-label", "Прицел влево");
+        right.setAttribute("aria-label", "Прицел вправо");
+        a.controls = { slider, meter, left, shot, right };
+        slider.oninput = () => {
+          a.power = Number(slider.value);
+          syncGolf(a);
+        };
+        syncGolf(a);
+        let initial;
+        function adjust(e) {
+          const rect = scene.getBoundingClientRect(),
+            dx = ((e.clientX - rect.left) * 288) / rect.width - a.state.x,
+            dy = ((e.clientY - rect.top) * 220) / rect.height - a.state.y;
+          if (initial.pull) {
+            const dist = hyp(dx, dy);
+            if (dist < 6) {
+              a.angle = initial.angle;
+              a.power = initial.power;
+              initial.swing = false;
+            } else {
+              a.angle = Math.atan2(-dy, -dx);
+              a.power = clamp(round(dist * 1.15), 1, 100);
+              initial.swing = true;
+            }
+          } else a.angle = Math.atan2(dy, dx);
+          syncGolf(a);
+        }
+        scene.onpointerdown = (e) => {
+          if (!a.live || a.drag != null || a.ms < a.ready || e.button !== 0) return;
+          const rect = scene.getBoundingClientRect();
+          const pull =
+            hyp(
+              ((e.clientX - rect.left) * 288) / rect.width - a.state.x,
+              ((e.clientY - rect.top) * 220) / rect.height - a.state.y,
+            ) < 14;
+          initial = { pull, angle: a.angle, power: a.power };
+          a.drag = e.pointerId;
+          scene.setPointerCapture(e.pointerId);
+          if (!pull) adjust(e);
+        };
+        scene.onpointermove = (e) => {
+          if (e.pointerId === a.drag) adjust(e);
+        };
+        scene.onpointerup = (e) => {
+          if (e.pointerId !== a.drag) return;
+          a.drag = null;
+          if (initial.pull && !initial.swing) return;
+          adjust(e);
+          if (initial.swing) trialKey(4);
+        };
+        scene.onpointercancel = (e) => {
+          if (e.pointerId === a.drag) {
+            a.drag = null;
+            a.angle = initial.angle;
+            a.power = initial.power;
+            syncGolf(a);
+          }
+        };
+      }
+      function syncGolf(a) {
+        const { slider, meter, left, right, shot } = a.controls;
+        const flying = a.ms < a.ready;
+        if (slider.value !== String(a.power)) slider.value = String(a.power);
+        meter.textContent = a.power + "%";
+        slider.style.setProperty("--amount", a.power + "%");
+        for (const b of [slider, left, right, shot]) b.disabled = flying;
+        shot.textContent = flying ? "В движении" : "Удар";
+        if (!flying) {
+          const sim = { ...a.state };
+          a.guide = stroke(sim, round((a.angle * 1800) / Math.PI), a.power);
+        }
+      }
+      function drawGolf(a) {
+        const s = a.state,
+          [pinX, pinY] = s.pin;
+        const [dark, grass, lightGreen] = [
+          ["#12504f", "#188066", "#218b69"],
+          ["#173c52", "#206e77", "#287f80"],
+          ["#244f45", "#408354", "#508e58"],
+        ][s.theme];
+        O(144, 211, 139, 8, "#35274980");
+        B(6, 6, 276, 211, "#713933");
+        B(6, 4, 276, 210, "#ce7545");
+        B(8, 5, 272, 207, "#ffca82", "#a95936", 1);
+        B(13, 13, 262, 194, dark);
+        for (let col = 0; col < 14; col++)
+          R(15 + col * 18, 15, col === 13 ? 24 : 18, 190, col % 2 ? grass : lightGreen);
+        for (let j = 0; j < 320; j++)
+          R(16 + ((j * 41) % 254), 16 + ((j * j * 31) % 187), 2, 1, "#c8ffba33");
+        R(15, 15, 258, 4, "#16203740");
+        R(15, 15, 3, 190, "#16203733");
+        for (let x = 15; x <= 274; x += 43)
+          for (let y of [9, 209]) {
+            O(x, y, 2, 2, "#864634");
+            R(x - 1, y - 1, 2, 1, "#ffe7a5");
+          }
+        for (const [x, y, w, h] of s.sand) {
+          O(x, y, w + 1, h + 1, dark);
+          O(x, y, w, h, "#e1a45d");
+          O(x, y + 1, w - 1, h - 2, "#ffda95");
+          for (let j = 0; j < 21; j++) {
+            const phase = j * 2.4,
+              r = 0.79 * Math.sqrt(j / 21);
+            R(
+              round(x + Math.sin(phase) * r * w),
+              round(y + Math.cos(phase) * r * h),
+              2,
+              1,
+              j % 2 ? "#e1ad6a" : "#fff1bd",
+            );
+          }
+        }
+        for (let [x, y, w, h] of s.walls) {
+          R(x + 3, y + 2, w, h, "#12243744");
+          B(x - 1, y, w + 2, h, "#88442d", dk, 1);
+          R(x, y + 1, w - 2, h - 3, "#df844b");
+          R(x + 1, y + 1, 2, h - 3, "#ffd897");
+          for (let j = 6; j < h - 3; j += 22) R(x + 4, y + j, 1, Math.min(9, h - j - 2), "#ae5b31");
+          for (let end of [y + 1, y + h - 4]) R(x, end, w, 3, gold);
+        }
+        O(pinX, pinY, 10, 9, "#ffffff52");
+        O(pinX, pinY, 8, 8, dark);
+        O(pinX, pinY, 7, 7, "#171b34");
+        const d = pinX > 144 ? -1 : 1;
+        if (hyp(s.x - pinX, s.y - pinY) > 26 || !a.live) {
+          R(pinX - 1, pinY - 30, 2, 26, snow);
+          B(pinX + (d < 0 ? -17 : 0), pinY - 32, 18, 11, "#e83f56", dk, 1);
+          R(pinX + (d < 0 ? -15 : 2), pinY - 30, 14, 2, "#ffac87");
+        }
+        const moving = a.frames && a.ms < a.ready;
+        const index = moving
+          ? clamp(Math.floor(((a.ms - a.moved) * golfHz) / 1000), 0, a.frames.length - 1)
+          : 0;
+        const [u, v] = moving ? a.frames[index] : [s.x, s.y];
+        let x = round(u),
+          y = round(v);
+        if (moving) {
+          for (let i = 3; i <= 15 && i <= index; i += 3) {
+            let [mx, my] = a.frames[index - i];
+            O(round(mx), round(my), i < 7 ? 2 : 1, i < 7 ? 2 : 1, "#fffaee9a");
+          }
+        } else if (a.live && !s.done && a.guide) {
+          // Show the early portion of the actual simulated shot, including rebounds.
+          let dist = 0,
+            last = [x, y],
+            dot = 10;
+          for (const q of a.guide) {
+            dist += hyp(q[0] - last[0], q[1] - last[1]);
+            last = q;
+            if (dist > dot) {
+              O(round(q[0]), round(q[1]), 2, 2, "#293349");
+              O(round(q[0]), round(q[1]), 1, 1, gold);
+              dot += 7;
+            }
+            if (dist > 110 || dot > 16 + a.power * 1.34) break;
+          }
+          if (a.power < 8) L(x, y, x + 10 * Math.cos(a.angle), y + 10 * Math.sin(a.angle), 1, gold);
+        }
+        if (!s.done || moving) {
+          O(x + 1, y + 2, 5, 4, "#12243786");
+          O(x, y, 5, 5, dk);
           O(x, y, 4, 4, ice);
           O(x - 1, y - 1, 3, 3, snow);
         }
-        g.drawImage(pose("front"), 8, 133, 56, 67);
       }
       // Short bass and kick on the beat keep the subdivision audible through chords.
       function backbeat(n) {

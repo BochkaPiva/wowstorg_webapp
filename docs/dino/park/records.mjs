@@ -1,6 +1,17 @@
 import { readFileSync, writeFileSync, renameSync } from "node:fs";
 import { randomUUID } from "node:crypto";
-import { trials, trialState, pull, stroke, beat } from "./trials.mjs";
+import {
+  trials,
+  trialState,
+  pull,
+  stroke,
+  beat,
+  courseKey,
+  courseDay,
+  courseSeed,
+  ropeTime,
+  golfHz,
+} from "./trials.mjs";
 
 export class Records {
   entries = {};
@@ -74,14 +85,18 @@ export class Records {
     const [x, y] = trials[m.kind];
     if (Math.hypot(x - p.x, y - p.y) > 167) return;
     if (m.op === "soloStart") {
-      p.attempt = { kind: m.kind, start: now };
+      const day = m.day ?? 0,
+        seed = m.seed ?? 0;
+      if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff || !Number.isInteger(day)) return;
+      if (day !== 0 && (day !== courseDay() || seed !== courseSeed(m.kind, day))) return;
+      p.attempt = { kind: m.kind, start: now, seed, day };
       return;
     }
     const run = p.attempt;
     if (!run || run.kind !== m.kind) return;
     p.attempt = null;
     if (!Array.isArray(m.log) || !m.log.length || m.log.length > 1000) return;
-    const a = trialState(m.kind);
+    const a = trialState(m.kind, run.seed);
     let last = -1,
       ready = 0;
     for (const row of m.log) {
@@ -99,7 +114,7 @@ export class Records {
       } else if (m.kind === "golf") {
         const frames = stroke(a, u, v);
         if (!frames) return;
-        ready = ms + Math.floor((frames.length * 1000) / 120);
+        ready = ms + Math.floor((frames.length * 1000) / golfHz);
       } else {
         if (u < 0 || u > 3 || u === undefined) return;
         beat(a, ms, u);
@@ -108,6 +123,7 @@ export class Records {
     if (m.kind === "stage") {
       if (now - run.start < a.notes.at(-1).time - 500) return;
       this.save("stage", p.guest, a.score);
-    } else if (a.done) this.save(m.kind, p.guest, m.kind === "rope" ? last : a.shots);
+    } else if (a.done)
+      this.save(courseKey(m.kind, run.day), p.guest, m.kind === "rope" ? ropeTime(a, last) : a.shots);
   }
 }

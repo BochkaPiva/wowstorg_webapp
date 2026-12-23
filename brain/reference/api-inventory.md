@@ -1,6 +1,6 @@
 # Реестр HTTP API (сгенерировано из кода)
 
-> **Сгенерировано:** 2026-12-23T08:00:05.681Z
+> **Сгенерировано:** 2026-12-23T08:19:51.235Z
 > **Файлов route.ts:** 175
 > Команда: `npm run brain:inventory`
 > См. также: `brain/reference/README.md` (ручные реестры: prisma-transactions, schedule-after-response).

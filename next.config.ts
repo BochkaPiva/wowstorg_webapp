@@ -21,18 +21,6 @@ const nextConfig: NextConfig = {
       { source: "/api/auth/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
     ];
   },
-  async rewrites() {
-    const host = process.env.DINO_PARK_ORIGIN;
-    if (!host) return [];
-    const origin = new URL(host);
-    if (origin.protocol !== "https:" || origin.origin !== host)
-      throw Error("DINO_PARK_ORIGIN must be an HTTPS origin");
-    return {
-      beforeFiles: [{ source: "/api/dino/park", destination: host + "/api/dino/park" }],
-      afterFiles: [],
-      fallback: [],
-    };
-  },
   outputFileTracingIncludes: {
     "/api/dino/park": [
       "./docs/dino/park/tour.html",

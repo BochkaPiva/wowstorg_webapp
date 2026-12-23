@@ -9681,6 +9681,7 @@
         sync(s);
         if ($("arena").open && !result) openArena();
       }
+      let renewing = false;
       function connectPark() {
         if (location.protocol === "file:") {
           const notice = document.createElement("dialog");
@@ -9700,8 +9701,10 @@
             club.warn("Парк уже открыт на другом устройстве. Закрой его там и обнови страницу.");
           });
         link.addEventListener("welcome", welcome);
+        link.addEventListener("renew", () => { renewing = true; });
         link.onmessage = (e) => sync(JSON.parse(e.data));
         link.onerror = () => {
+          if (renewing) { renewing = false; return; }
           token = "";
           document.body.classList.remove("live");
           $("presence").textContent = "Переподключение…";

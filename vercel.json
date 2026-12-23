@@ -1,6 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run build:verified",
+  "functions": {
+    "src/app/api/dino/park/route.ts": { "regions": ["dub1"], "supportsCancellation": true }
+  },
   "crons": [
     {
       "path": "/api/admin/inventory-audit/cron",

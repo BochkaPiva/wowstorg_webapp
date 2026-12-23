@@ -527,6 +527,13 @@ model DinoEvent {
  @@id([userId,key])
 }
 
+/// One transient simulation shared by all park workers.
+model DinoRoom {
+  id Int @id
+  revision BigInt @default(0)
+  data String @default("")
+}
+
 model DinoFestival {
  id Int @id
  startedAt DateTime @default(now())

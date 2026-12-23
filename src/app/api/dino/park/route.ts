@@ -5,18 +5,15 @@ import { z } from "zod";
 import { requireUser } from "@/server/auth/require";
 import { jsonError, jsonOk } from "@/server/http";
 import { live } from "@/server/dino/live";
-import { change, command } from "@/server/dino/account";
+import { command } from "@/server/dino/account";
 export const runtime = "nodejs";
+export const maxDuration = 300;
 const read = (file: string) => readFileSync(join(process.cwd(), "docs", "dino", "park", file), "utf8");
 let html: string | undefined;
 export async function GET(req: Request) {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
-  if (process.env.VERCEL && !process.env.DINO_PARK_ORIGIN)
-    return new Response("Общий парк пока не подключён. Ваш Дино и все награды сохранены.", {
-      status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" },
-    });
-  if (new URL(req.url).searchParams.has("events")) return live.join(auth.user, req.signal);
+  if (new URL(req.url).searchParams.has("events")) return live.join(auth.user, req);
   html ??= read("tour.html")
     .replace("/* TRIALS */", () =>
       ["trials", "duels"].map((n) => read(n + ".mjs").replaceAll("export ", "")).join("\n"),
@@ -49,8 +46,7 @@ export async function POST(req: Request) {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
   const token = req.headers.get("x-park-player") ?? "";
-  const conn = live.clients.get(token);
-  if (!conn || conn.user.id !== auth.user.id) return jsonError(409, "Переподключитесь к парку");
+  if (!z.string().uuid().safeParse(token).success) return jsonError(409, "Переподключитесь к парку");
   const body = await req.text();
   if (body.length > 24000) return jsonError(413, "Слишком большой запрос");
   let input: unknown;
@@ -64,8 +60,7 @@ export async function POST(req: Request) {
   if (m.data.op === "wear" || m.data.op === "festival") {
     const action = command.safeParse(input);
     if (!action.success) return jsonError(400, "Проверьте данные");
-    const state = await change(auth.user, crypto.randomUUID(), action.data);
-    live.sync(conn, state);
-  } else live.command(auth.user, token, m.data);
-  return jsonOk({ ok: true });
+  }
+  const accepted = await live.command(auth.user, token, m.data);
+  return accepted ? jsonOk({ ok: true }) : jsonError(409, "Переподключитесь к парку");
 }

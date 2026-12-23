@@ -152,11 +152,16 @@ function restore(p: z.infer<typeof old>, orders: OrderReward[], now: number, unl
     now,
   );
 }
-export async function change(user: User, key: string, input: Input | { op: "result"; result: Result }) {
+export async function change(
+  user: User,
+  key: string,
+  input: Input | { op: "result"; result: Result },
+  transaction?: Prisma.TransactionClient,
+) {
   const userId = user.id;
   const orders =
     input.op === "open" && user.role === "GREENWICH" ? (await dinoOrders(userId)).orders : [];
-  return prisma.$transaction(async (tx) => {
+  const apply = async (tx: Prisma.TransactionClient) => {
     // Serialize the first import, purchases and rewards from overlapping devices.
     await tx.$queryRaw`SELECT 1 FROM "User" WHERE id=${userId} FOR UPDATE`;
     const row = await tx.dinoProfile.findUnique({ where: { userId } });
@@ -235,7 +240,8 @@ export async function change(user: User, key: string, input: Input | { op: "resu
     if ((input.op !== "open" && input.op !== "visit") || balance !== p.coins)
       await tx.dinoEvent.create({ data: { userId, key, kind: input.op, coins: p.coins - balance } });
     return { pet: p, progress: g, number: saved.number };
-  });
+  };
+  return transaction ? apply(transaction) : prisma.$transaction(apply);
 }
 export async function festival() {
   const team = await prisma.dinoFestival.findUniqueOrThrow({ where: { id: 1 } });

@@ -365,9 +365,8 @@ export function ringBot(t, random = Math.random) {
   }
   return peg;
 }
-const botTimers = new WeakMap();
 function botCast(t, now) {
-  let plan = botTimers.get(t);
+  let plan = t.botPlan;
   if (!plan || plan.round !== t.round || plan.step !== t.step) {
     let best = -Infinity;
     plan = { step: t.step, round: t.round, at: now };
@@ -381,7 +380,7 @@ function botCast(t, now) {
       }
     }
     plan.at += (Math.random() - 0.5) * (t.cup ? 0.21 : 0.39);
-    botTimers.set(t, plan);
+    t.botPlan = plan;
   }
   if (now >= plan.at) play(t, { release: true }, now, 1);
 }
@@ -544,6 +543,7 @@ export class Fair {
   state() {
     return [...this.tables.values()].map((t) => ({
       ...t,
+      botPlan: undefined,
       now: this.age,
       gate: t.kind === "pucks" ? opening(t, this.age) : undefined,
       x: t.kind === "stack" ? blockX(t, this.age) : undefined,

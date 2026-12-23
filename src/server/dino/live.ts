@@ -4,20 +4,12 @@ import { Park } from "../../../docs/dino/park/simulation.mjs";
 import { Records } from "../../../docs/dino/park/records.mjs";
 import { fairKey } from "../../../docs/dino/park/duels.mjs";
 import { prisma } from "@/server/db";
-import { change, festival } from "./account";
+import { change, command, festival } from "./account";
 import { describe, medals, games, gameNames, type Progress, type Result } from "@/lib/park";
 import type { Pet } from "@/app/dino/pet";
 import { day } from "@/lib/dino-rewards";
 
 type User = { id: string; role: string };
-type Snapshot = Awaited<ReturnType<typeof change>>;
-type Connection = {
-  player: ReturnType<Park["add"]>;
-  user: User;
-  state: Snapshot;
-  send: (data: unknown, event?: string) => void;
-  close: () => void;
-};
 type Round = {
   id: number;
   round: number;
@@ -45,79 +37,100 @@ function card(number: number, pet: Pet, g: Progress) {
     plays: g.plays,
   };
 }
-function privateState(c: Connection) {
-  const { pet, progress: p } = c.state;
-  return { ...describe(p), ...p, coins: pet.coins };
-}
-export class Live {
+type Member = { user: User; number: number; id: number; token: string; until: number };
+type Award = { user: User; key: string; result: Result };
+type Data = { revision: bigint; data: string };
+type Tx = import("@prisma/client").Prisma.TransactionClient;
+const trials = new Records(undefined);
+
+// Only the simulation is shared. Never include session cookies, private profiles or the
+// pathfinding work buffers in the room or forward this checkpoint to the browser.
+class Room {
   park = new Park();
-  ranks = new Records(undefined);
-  clients = new Map<string, Connection>();
-  profiles = new Map<number, ReturnType<typeof card>>();
-  team: Awaited<ReturnType<typeof festival>> | undefined;
-  instance = randomUUID();
-  last = 0;
-  timer?: ReturnType<typeof setInterval>;
-  applied = new WeakMap<Round, { round: number; heights: Map<number, number> }>();
-  constructor() {
-    Object.assign(this.park.fair, { onScore: (t: Round, age: number) => this.result(t, age) });
-  }
-  board() {
-    const ranks: Record<string, number[][]> = {};
-    for (const p of this.profiles.values())
-      for (const [key, n] of Object.entries(p.records)) {
-        if (key.includes("Day") && !key.endsWith(String(day(Date.now())))) continue;
-        (ranks[key] ??= []).push([p.number, n]);
+  instance: string = randomUUID();
+  members: Member[] = [];
+  applied: Record<string, { round: number; heights: Record<number, number> }> = {};
+  awards: Award[] = [];
+  board = 0;
+  time = Date.now();
+  constructor(data: string) {
+    const p = this.park;
+    if (data) {
+      const s = JSON.parse(data);
+      this.instance = s.instance;
+      this.members = s.members;
+      this.board = s.board;
+      this.applied = s.applied;
+      this.time = s.time;
+      Object.assign(p, s.park, { players: new Map(s.players) });
+      Object.assign(p.fair, s.fair, { tables: new Map(s.tables), lights: new Set(s.lights) });
+      const game = s.park.game;
+      if (game?.team.some((f: { id: number }) => f.id < 0) && game.t >= 0) {
+        p.flood(game.team.find((f: { id: number }) => f.id === game.king) ?? game.crown);
       }
-    for (const [key, scores] of Object.entries(ranks))
-      scores.sort(
-        (a, b) => (/^(rope|golf|four|pucks)/.test(key) ? 1 : -1) * (a[1] - b[1]) || a[0] - b[0],
-      );
-    return {
-      ranks,
-      profiles: Object.fromEntries(this.profiles),
-      visitors: Object.fromEntries([...this.clients.values()].map((v) => [v.player.id, v.state.number])),
-      team: this.team,
-    };
-  }
-  publish() {
-    const board = this.board();
-    for (const c of this.clients.values()) c.send(board);
-  }
-  async refresh() {
-    const opened = this.team?.opened;
-    this.team = await festival();
-    if (!opened && this.team.opened) {
-      for (const c of this.clients.values())
-        this.sync(c, await change(c.user, randomUUID(), { op: "visit" }));
     }
-    this.publish();
+    Object.assign(p.fair, { onScore: (t: Round, age: number) => this.result(t, age) });
   }
-  sync(c: Connection, s: Snapshot) {
-    c.state = s;
-    Object.assign(c.player, { bird: s.progress.bird });
-    this.profiles.set(s.number, card(s.number, s.pet, s.progress));
-    c.send({ mine: privateState(c) });
-    this.publish();
+  encode() {
+    const { age, ducks, last, serial, round, game, players, fair } = this.park;
+    const { time, board, instance, applied, members } = this;
+    return JSON.stringify({
+      time,
+      board,
+      instance,
+      applied,
+      members,
+      park: { age, ducks, last, serial, round, game },
+      players: [...players],
+      fair: { age: fair.age, version: fair.version, show: fair.show, showAt: fair.showAt },
+      tables: [...fair.tables],
+      lights: [...fair.lights],
+    });
+  }
+  remove(member: Member) {
+    this.members = this.members.filter((m) => m !== member);
+    this.park.remove(member.id);
+    this.board++;
+  }
+  advance(now: number) {
+    for (const m of this.members) if (m.until <= now) this.remove(m);
+    const dt = 1000 / 30;
+    this.time = Math.max(now - 500, this.time);
+    while (this.time + dt <= now) {
+      this.park.step();
+      this.time += dt;
+    }
+  }
+  async save(tx: Tx) {
+    for (const { user, key, result } of this.awards)
+      await change(user, key, { op: "result", result }, tx);
+    if (this.awards.length) this.board++;
+    const data = this.encode();
+    const row = await tx.dinoRoom.update({
+      where: { id: 1 },
+      data: { data, revision: { increment: 1 } },
+      select: { revision: true },
+    });
+    return { revision: row.revision, data };
   }
   result(t: Round, age: number) {
     const stack = t.kind === "stack";
     const height = (t.blocks?.length ?? 1) - 1;
     if (!t.done && (!stack || height < 12)) return;
     if (stack && height === 0) return;
-    let run = this.applied.get(t);
+    let run = this.applied[t.kind];
     if (!run || run.round !== t.round) {
-      run = { round: t.round, heights: new Map() };
-      this.applied.set(t, run);
+      run = { round: t.round, heights: {} };
+      this.applied[t.kind] = run;
     }
     const people = t.players.filter((id) => id > 0 && (!stack || t.builders?.includes(id)));
     for (const id of people) {
-      const c = [...this.clients.values()].find((conn) => conn.player.id === id);
+      const c = this.members.find((m) => m.id === id);
       if (!c) continue;
-      const last = run.heights.get(id);
+      const last = run.heights[id];
       if (last !== undefined && (!stack || last >= height)) continue;
-      const countTeam = run.heights.size === 0;
-      run.heights.set(id, height);
+      const countTeam = Object.keys(run.heights).length === 0;
+      run.heights[id] = height;
       const side = t.players.indexOf(id);
       const win = stack ? height >= 12 : t.winner === id;
       const score = stack
@@ -139,167 +152,268 @@ export class Live {
         teamWin: stack ? win : t.winner > 0,
         continuation: stack && last !== undefined,
       };
-      this.credit(c, [this.instance, t.id, t.round, stack ? height : 0].join("/"), outcome);
+      this.awards.push({
+        user: c.user,
+        key: [this.instance, t.id, t.round, stack ? height : 0].join("/"),
+        result: outcome,
+      });
     }
   }
-  credit(c: Connection, key: string, result: Result) {
-    const apply = async (attempt = 0): Promise<void> => {
-      try {
-        const state = await change(c.user, key, { op: "result", result });
-        this.sync(c, state);
-        if (result.team) await this.refresh();
-      } catch {
-        if (attempt < 4) setTimeout(() => void apply(attempt + 1), 500 * 2 ** attempt);
-        else c.send({ issue: "Не удалось подтвердить награду. Проверь соединение." });
-      }
-    };
-    void apply();
+}
+
+async function locked<T>(work: (room: Room, tx: Tx) => Promise<T>) {
+  return prisma.$transaction(async (tx) => {
+    let rows = await tx.$queryRaw<Data[]>`SELECT revision,data FROM "DinoRoom" WHERE id=1 FOR UPDATE`;
+    if (!rows.length) {
+      // An unlogged table can be emptied by a database recovery.
+      await tx.$executeRaw`INSERT INTO "DinoRoom" (id) VALUES (1) ON CONFLICT DO NOTHING`;
+      rows = await tx.$queryRaw<Data[]>`SELECT revision,data FROM "DinoRoom" WHERE id=1 FOR UPDATE`;
+    }
+    const room = new Room(rows[0].data);
+    room.advance(Date.now());
+    const value = await work(room, tx);
+    const snapshot = await room.save(tx);
+    return { value, snapshot };
+  });
+}
+
+function gameState(room: Room) {
+  return {
+    ...room.park.state(),
+    visitors: Object.fromEntries(room.members.map((m) => [m.id, m.number])),
+  };
+}
+async function standings(room: Room) {
+  const team = await festival();
+  const list = await prisma.dinoProfile.findMany({
+    where: { user: { isActive: true } },
+    select: { number: true, pet: true, progress: true },
+  });
+  const profiles = new Map<number, ReturnType<typeof card>>();
+  const personal = new Map<number, { pet: Pet; progress: Progress }>();
+  for (const r of list) {
+    const pet = r.pet as unknown as Pet,
+      progress = r.progress as unknown as Progress;
+    if (!pet.character && !room.members.some((m) => m.number === r.number)) continue;
+    profiles.set(r.number, card(r.number, pet, progress));
+    personal.set(r.number, { pet, progress });
   }
-  command(user: User, token: string, m: Record<string, unknown>) {
-    const c = this.clients.get(token);
-    if (!c || c.user.id !== user.id) return false;
-    if (m.op === "soloStart" || m.op === "soloFinish") {
-      const value = this.ranks.trial(c.player, m);
-      if (value) this.credit(c, randomUUID(), { ...value, kind: m.kind as Result["kind"], team: true });
-    } else if (m.op !== "companion") this.park.input(c.player, m);
-    return true;
+  const ranks: Record<string, number[][]> = {};
+  for (const p of profiles.values())
+    for (const [key, n] of Object.entries(p.records)) {
+      if (key.includes("Day") && !key.endsWith(String(day(Date.now())))) continue;
+      (ranks[key] ??= []).push([p.number, n]);
+    }
+  for (const [key, scores] of Object.entries(ranks))
+    scores.sort((a, b) => (/^(rope|golf|four|pucks)/.test(key) ? 1 : -1) * (a[1] - b[1]) || a[0] - b[0]);
+  return { personal, public: { ranks, team, profiles: Object.fromEntries(profiles) } };
+}
+
+// A worker shares reads among all attached SSE streams. Only roll physics forward if the
+// checkpoint is still current. A competing POST or another worker wins atomically.
+export class Live {
+  latest?: Data;
+  pending?: Promise<Room>;
+  board?: { revision: number; at: number; result: ReturnType<typeof standings> };
+  remember(s: Data) {
+    if (!this.latest || s.revision > this.latest.revision) this.latest = s;
   }
-  async join(user: User, signal: AbortSignal) {
+  async read() {
+    const last = this.latest?.revision ?? BigInt(-1);
+    const [row] = await prisma.$queryRaw<
+      Data[]
+    >`SELECT revision,CASE WHEN revision=${last} THEN '' ELSE data END AS data FROM "DinoRoom" WHERE id=1`;
+    if (!row) throw Error("Room reset");
+    if (!this.latest || (row.revision < this.latest.revision && !row.revision)) this.latest = row;
+    this.remember(row);
+    const version = this.latest!;
+    const room = new Room(version.data);
+    const now = Date.now();
+    const active = room.park.game || room.park.fair.tables.size;
+    if ((active && now - room.time >= 58) || room.members.some((m) => m.until <= now)) {
+      room.advance(now);
+      if (room.awards.length) room.board++;
+      const data = room.encode();
+      const commit = async (tx: Tx) => {
+        const wrote = await tx.dinoRoom.updateMany({
+          where: { id: 1, revision: version.revision },
+          data: { data, revision: { increment: 1 } },
+        });
+        if (!wrote.count) return false;
+        for (const a of room.awards) await change(a.user, a.key, { op: "result", result: a.result }, tx);
+        return true;
+      };
+      const ok = room.awards.length ? await prisma.$transaction(commit) : await commit(prisma);
+      if (ok) this.remember({ revision: version.revision + BigInt(1), data });
+      else return new Room(this.latest!.data);
+    } else if (!active) room.advance(now);
+    return room;
+  }
+  tick() {
+    return (this.pending ??= this.read().finally(() => {
+      this.pending = undefined;
+    }));
+  }
+  scores(room: Room) {
+    if (!this.board || room.board !== this.board.revision || Date.now() - this.board.at > 60000) {
+      this.board = { revision: room.board, at: Date.now(), result: standings(room) };
+      this.board.result.catch(() => {
+        this.board = undefined;
+      });
+    }
+    return this.board;
+  }
+  async command(user: User, token: string, msg: Record<string, unknown>) {
+    const { value, snapshot } = await locked(async (room, tx) => {
+      const member = room.members.find((m) => m.token === token && m.user.id === user.id);
+      if (!member) return false;
+      const player = room.park.players.get(member.id);
+      if (msg.op === "wear" || msg.op === "festival") {
+        const input = command.parse(msg);
+        const s = await change(user, randomUUID(), input, tx);
+        player.bird = s.progress.bird;
+        room.board++;
+      } else if (msg.op === "soloStart" || msg.op === "soloFinish") {
+        const result = trials.trial(player, msg, Date.now());
+        if (result)
+          room.awards.push({
+            user,
+            key: randomUUID(),
+            result: { ...result, kind: msg.kind as Result["kind"], team: true },
+          });
+      } else room.park.input(player, msg);
+      return true;
+    });
+    this.remember(snapshot);
+    return value;
+  }
+  async join(user: User, req: Request) {
     const tokenHash = await currentSessionHash();
     if (!tokenHash) return new Response(null, { status: 401 });
     const state = await change(user, randomUUID(), { op: "open" });
-    const list = await prisma.dinoProfile.findMany({
-      where: {
-        user: { isActive: true },
-        OR: [
-          { pet: { path: ["character"], equals: "boy" } },
-          { pet: { path: ["character"], equals: "girl" } },
-        ],
-      },
-      select: { number: true, pet: true, progress: true },
-    });
-    this.profiles.clear();
-    for (const r of list)
-      this.profiles.set(
-        r.number,
-        card(r.number, r.pet as unknown as Pet, r.progress as unknown as Progress),
-      );
-    this.profiles.set(state.number, card(state.number, state.pet, state.progress));
-    this.team = await festival();
-    if (signal.aborted) return new Response(null, { status: 204 });
-    if ([...this.clients.values()].some((c) => c.user.id === user.id))
-      return new Response("event: duplicate\ndata: {}\n\n", {
-        headers: { "Content-Type": "text/event-stream" },
+    const resume = req.headers.get("last-event-id");
+    const { value: member, snapshot } = await locked(async (room) => {
+      let m = room.members.find((m) => m.user.id === user.id);
+      if (m && m.token !== resume) return null;
+      const p = m ? room.park.players.get(m.id) : room.park.add();
+      Object.assign(p, {
+        guest: state.number,
+        bird: state.progress.bird,
+        skin: state.pet.outfit[0] % 10,
       });
-    const token = randomUUID();
-    const player = this.park.add();
-    Object.assign(player, {
-      guest: state.number,
-      bird: state.progress.bird,
-      skin: state.pet.outfit[0] % 10,
+      if (!m) {
+        m = { user, id: p.id, number: state.number, token: randomUUID(), until: 0 };
+        room.members.push(m);
+      }
+      m.until = Date.now() + 25000;
+      m.token = randomUUID();
+      room.board++;
+      return m;
     });
+    this.remember(snapshot);
+    const headers = {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "private, no-store, no-transform",
+      "X-Accel-Buffering": "no",
+    };
+    if (!member) return new Response("event: duplicate\ndata: {}\n\n", { headers });
+    const { token, number, id } = member;
     const encoder = new TextEncoder();
+    const start = Date.now();
     let closed = false;
-    let check: ReturnType<typeof setInterval> | undefined;
-    const close = () => {
+    let timer: ReturnType<typeof setTimeout>;
+    let lastCheck = start;
+    let lastBoard: ReturnType<Live["scores"]> | undefined;
+    let welcome = true;
+    let failures = 0;
+    const close = (renew = false) => {
       if (closed) return;
       closed = true;
-      clearInterval(check);
-      this.clients.delete(token);
-      this.park.remove(player.id);
-      if (!this.clients.size) {
-        clearInterval(this.timer);
-        this.timer = undefined;
-      } else this.publish();
+      clearTimeout(timer);
+      if (!renew)
+        void locked(async (room) => {
+          const m = room.members.find((m) => m.token === token);
+          if (m) room.remove(m);
+        }).catch(() => {});
     };
     const stream = new ReadableStream<Uint8Array>({
       start: (controller) => {
-        const send = (data: unknown, event?: string) => {
+        const end = (renew = false) => {
           if (closed) return;
-          try {
-            if ((controller.desiredSize ?? 0) < -200) {
-              controller.close();
-              close();
-              return;
-            }
-            controller.enqueue(
-              encoder.encode(
-                (event ? "event: " + event + "\n" : "") + "data: " + JSON.stringify(data) + "\n\n",
-              ),
-            );
-          } catch {
-            close();
-          }
+          if (renew) controller.enqueue(encoder.encode("event: renew\ndata: {}\n\n"));
+          close(renew);
+          controller.close();
         };
-        check = setInterval(() => {
-          void prisma.session
-            .findFirst({
-              where: {
-                tokenHash,
-                userId: user.id,
-                expiresAt: { gt: new Date() },
-                user: { isActive: true, mustSetPassword: false },
-              },
-              select: { userId: true },
-            })
-            .then((valid) => {
-              if (valid || closed) return;
-              close();
-              controller.close();
-            })
-            .catch(() => {});
-        }, 60_000);
-        this.clients.set(token, { player, user, state, send, close });
-        signal.addEventListener(
-          "abort",
-          () => {
-            close();
-            try {
-              controller.close();
-            } catch {}
-          },
-          { once: true },
-        );
-        send(
-          {
-            token,
-            id: player.id,
-            guest: state.number,
-            ...this.board(),
-            mine: { ...state.progress, ...describe(state.progress), coins: state.pet.coins },
-            medals,
-            games,
-            gameNames,
-            ...this.park.state(),
-          },
-          "welcome",
-        );
-        this.publish();
-        if (!this.timer) {
-          this.last = performance.now();
-          let tick = 0;
-          this.timer = setInterval(() => {
-            const now = performance.now();
-            this.last = Math.max(now - 500, this.last);
-            while (this.last + 1000 / 30 <= now) {
-              this.park.step();
-              this.last += 1000 / 30;
+        req.signal.addEventListener("abort", () => end(), { once: true });
+        if (req.signal.aborted) return end();
+        controller.enqueue(encoder.encode("retry: 400\nid: " + token + "\n\n"));
+        const send = (obj: unknown, event = "") => {
+          if (closed) return;
+          controller.enqueue(
+            encoder.encode(
+              (event ? "event: " + event + "\n" : "") + "data: " + JSON.stringify(obj) + "\n\n",
+            ),
+          );
+        };
+        const loop = async () => {
+          if (closed) return;
+          const now = Date.now();
+          let delay = 66;
+          try {
+            if (now - start > 240000 || (controller.desiredSize ?? 0) < -100) return end(true);
+            if (now - lastCheck > 9000) {
+              const valid = await prisma.session.findFirst({
+                where: {
+                  tokenHash,
+                  userId: user.id,
+                  expiresAt: { gt: new Date() },
+                  user: { isActive: true, mustSetPassword: false },
+                },
+                select: { userId: true },
+              });
+              if (!valid) return end();
+              const refreshed = await locked(async (r) => {
+                const m = r.members.find((m) => m.token === token);
+                if (!m) return false;
+                m.until = Date.now() + 25000;
+                return true;
+              });
+              if (!refreshed.value) return end();
+              this.remember(refreshed.snapshot);
+              lastCheck = now;
             }
-            const snapshot = this.park.state();
-            for (const c of this.clients.values()) c.send(snapshot);
-            if (++tick % 900 === 0) void this.refresh().catch(() => {});
-          }, 1000 / 15);
-        }
+            const room = await this.tick();
+            if (!room.members.some((m) => m.token === token)) return end();
+            const scores = this.scores(room);
+            const data: Record<string, unknown> = gameState(room);
+            if (!room.park.game && !room.park.fair.tables.size)
+              delay = room.members.length > 1 ? 99 : 180;
+            if (scores !== lastBoard) {
+              const result = await scores.result;
+              let own = result.personal.get(number);
+              if (result.public.team.opened && own && !own.progress.unlocked.includes(10))
+                own = await change(user, randomUUID(), { op: "visit" });
+              if (!own) return end();
+              Object.assign(data, result.public, {
+                mine: { ...own.progress, ...describe(own.progress), coins: own.pet.coins },
+              });
+              lastBoard = scores;
+            }
+            if (welcome) Object.assign(data, { token, id, guest: number, medals, games, gameNames });
+            send(data, welcome ? "welcome" : "");
+            welcome = false;
+            failures = 0;
+          } catch {
+            if (++failures >= 4) return end(true);
+            delay = 250;
+          }
+          if (!closed) timer = setTimeout(() => void loop(), Math.max(12, delay - (Date.now() - now)));
+        };
+        void loop();
       },
-      cancel: close,
+      cancel: () => close(),
     });
-    return new Response(stream, {
-      headers: {
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "private, no-store, no-transform",
-        "X-Accel-Buffering": "no",
-      },
-    });
+    return new Response(stream, { headers });
   }
 }
 const scope = globalThis as typeof globalThis & { wowPark?: Live };

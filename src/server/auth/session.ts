@@ -25,6 +25,11 @@ export async function getSessionCookieToken() {
   return jar.get(COOKIE_NAME)?.value ?? null;
 }
 
+export async function currentSessionHash() {
+  const token = await getSessionCookieToken();
+  return token ? sha256Hex(token) : null;
+}
+
 export async function createSession(userId: string) {
   const token = randomToken();
   const tokenHash = sha256Hex(token);
@@ -66,10 +71,8 @@ export async function destroySession() {
 }
 
 export async function getCurrentUser(): Promise<PublicUser | null> {
-  const token = await getSessionCookieToken();
-  if (!token) return null;
-
-  const tokenHash = sha256Hex(token);
+  const tokenHash = await currentSessionHash();
+  if (!tokenHash) return null;
   const session = await prisma.session.findFirst({
     where: { tokenHash, expiresAt: { gt: new Date() } },
     select: { user: { select: {

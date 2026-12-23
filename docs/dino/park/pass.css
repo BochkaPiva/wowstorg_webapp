@@ -1,0 +1,202 @@
+#park-pass,
+.park-back {
+  position: fixed;
+  z-index: 12;
+  right: 16px;
+  top: 76px;
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 15px;
+  background: #ffd875;
+  color: #382341;
+  box-shadow: 0 3px #863f50;
+  font:
+    800 14px Onest,
+    sans-serif;
+  text-decoration: none;
+}
+.park-back {
+  left: 16px;
+  right: auto;
+  background: #262148e8;
+  color: #fff;
+  box-shadow: none;
+}
+body.combat :is(#park-pass, .park-back),
+body:not(.live) #park-pass {
+  display: none;
+}
+#park-alert:not(:empty):not([hidden]) {
+  position: fixed;
+  top: 120px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #30234b;
+  color: #ffe595;
+  z-index: 30;
+  padding: 12px;
+  border-radius: 10px;
+}
+#passport {
+  width: min(94vw, 480px);
+  max-height: 90dvh;
+  padding: 0;
+  color: #fffbeb;
+  background: #24213e;
+  border: 1px solid #534673;
+  border-radius: 24px;
+  overflow: hidden;
+  font:
+    500 15px/1.44 Onest,
+    sans-serif;
+  box-shadow: 0 32px 80px #1e144593;
+}
+#passport::backdrop {
+  background: #131028ad;
+  backdrop-filter: blur(7px);
+}
+#passport nav {
+  display: flex;
+  padding: 12px 10px;
+  gap: 2px;
+  background: #19172f;
+}
+#passport section {
+  padding: 20px;
+  overflow: auto;
+  max-height: calc(90dvh - 70px);
+  box-sizing: border-box;
+}
+#passport button {
+  font:
+    700 14px Onest,
+    sans-serif;
+  background: none;
+  border: 0;
+  color: inherit;
+  border-radius: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+#passport .on,
+#passport .pp-primary {
+  background: #ffda74;
+  color: #352243;
+}
+#passport .pp-primary {
+  width: 100%;
+  padding: 15px;
+  margin-top: 15px;
+}
+#passport .pp-link {
+  display: block;
+  width: 100%;
+  background: #3d365c;
+  margin-top: 7px;
+}
+#passport .pp-close {
+  margin-left: auto;
+  font-size: 20px;
+  line-height: 1;
+}
+#passport button:hover {
+  filter: brightness(1.14);
+}
+#passport button:disabled {
+  opacity: 0.58;
+}
+#passport h2,
+#passport h3 {
+  font-family: Onest, sans-serif;
+  color: #fff;
+  margin: 5px 0 10px;
+  line-height: 1.1;
+}
+#passport h2 {
+  font-size: 28px;
+  letter-spacing: -0.9px;
+}
+#passport h3 {
+  font-size: 19px;
+  margin-top: 22px;
+}
+#passport p,
+#passport small {
+  color: #ccc6e2;
+  font-size: 14px;
+}
+#passport canvas {
+  display: block;
+  image-rendering: pixelated;
+  max-width: 100%;
+}
+#passport section > canvas {
+  width: 100%;
+  margin: auto;
+}
+.pp-hero,
+.pp-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 9px;
+}
+.pp-line {
+  font-size: 14px;
+  border-top: 1px solid #ffffff1c;
+  padding: 12px 0;
+}
+.pp-line b,
+.pp-hero b {
+  color: #ffda74;
+  flex-shrink: 0;
+}
+#passport meter {
+  display: block;
+  width: 100%;
+  height: 12px;
+  margin: -6px 0 8px;
+  accent-color: #7fe2be;
+}
+#passport meter::-webkit-meter-optimum-value {
+  background: #7fe2be;
+}
+#passport meter::-webkit-meter-bar {
+  background: #4a4261;
+  border: 0;
+}
+#passport .pp-list {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 24px;
+}
+#passport .pp-list button {
+  background: #403554;
+  position: relative;
+  padding: 0;
+}
+#passport .pp-list button.on {
+  box-shadow: inset 0 0 0 2px #ffd76d;
+}
+#passport .pp-list i {
+  position: absolute;
+  right: 7px;
+  bottom: 3px;
+  color: #7de0c4;
+}
+@media (max-width: 520px) {
+  #park-pass,
+  .park-back {
+    top: 66px;
+    font-size: 12px;
+    padding: 8px 11px;
+  }
+  #passport button {
+    padding: 9px 7px;
+    font-size: 13px;
+  }
+  #passport section {
+    padding: 14px;
+  }
+}

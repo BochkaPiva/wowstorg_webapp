@@ -79,3 +79,41 @@ export function castBola(t, at, side) {
     value: hit ? 3 - bar + Number(perfect) + (set ? 5 : 0) : 0,
   };
 }
+export function blockX(t, time) {
+  const { min, max, round } = Math;
+  let phase = max(0, time - t.lock) * (1.32 + min(1.28, 0.068 * t.blocks.length));
+  if (t.blocks.length > 8) phase += 0.04 * Math.sin(phase * 2 + t.blocks.length * 0.6);
+  if (t.cup) phase = phase * 1.11 + 0.05 * Math.sin(phase * 2 + t.blocks.length);
+  // Reduce speed near the centre so a 30 Hz display samples the precision window.
+  const u = Math.cos(phase);
+  return (t.blocks.length % 2 ? -1 : 1) * round(68 * u * (0.75 + 0.25 * u * u));
+}
+// Each contact must support the centre of mass of all cubes above it.
+export function unstableJoint(blocks) {
+  const { max, min } = Math;
+  let sum = 0,
+    mass = 0;
+  for (let index = blocks.length - 1; index > 0; index--) {
+    const [x, size, weight = 1] = blocks[index];
+    const [below, width] = blocks[index - 1];
+    mass += weight;
+    sum += x * weight;
+    const centre = sum / mass;
+    const left = max(x - size / 2, below - width / 2);
+    const right = min(x + size / 2, below + width / 2);
+    if (left >= right) return { index, dir: x < below ? -1 : 1, pivot: x, miss: true };
+    if (centre <= left || centre >= right)
+      return { index, dir: centre <= left ? -1 : 1, pivot: centre <= left ? left : right };
+  }
+  return null;
+}
+export function landingAt(t, time) {
+  const x = blockX(t, time),
+    centre = t.blocks.at(-1)[0],
+    aim = x + (t.drift || 0);
+  const perfect = Math.abs(aim - centre) <= (t.cup ? 3 : Math.max(3, 5 - t.blocks.length * 0.12));
+  const landing = perfect ? centre : aim;
+  const weight = t.cup && t.blocks.length % 4 === 0 ? 2 : 1;
+  const candidate = [...t.blocks, [landing, 36, weight]];
+  return { x, landing, perfect, candidate, slip: unstableJoint(candidate) };
+}

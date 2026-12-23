@@ -331,6 +331,7 @@ enum WorkTaskActivityKind {
 }
 
 model User {
+  dinoProfile DinoProfile?
   id              String    @id @default(cuid())
   login           String    @unique
   passwordHash    String
@@ -495,6 +496,43 @@ model AuthRateLimit {
   expiresAt DateTime @db.Timestamptz(3)
 
   @@index([expiresAt])
+}
+
+model DinoProfile {
+ userId String @id
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ number Int @unique @default(autoincrement())
+ pet Json
+ progress Json
+ events DinoEvent[]
+ postcards DinoPostcard[]
+}
+
+model DinoPostcard {
+ userId String
+ profile DinoProfile @relation(fields:[userId],references:[userId],onDelete:Cascade)
+ place Int
+ night Boolean
+ image Bytes
+ @@id([userId,place])
+}
+
+model DinoEvent {
+ userId String
+ profile DinoProfile @relation(fields:[userId],references:[userId],onDelete:Cascade)
+ key String
+ kind String
+ coins Int
+ createdAt DateTime @default(now())
+ @@id([userId,key])
+}
+
+model DinoFestival {
+ id Int @id
+ startedAt DateTime @default(now())
+ games Int @default(0)
+ cups Int @default(0)
+ opened Boolean @default(false)
 }
 
 model Session {

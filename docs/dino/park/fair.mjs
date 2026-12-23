@@ -1,3 +1,5 @@
+import { blockX, landingAt } from "./duels.mjs";
+export { blockX, unstableJoint } from "./duels.mjs";
 import { placeRing, ringScores, ringField, castBola } from "./duels.mjs";
 // A single physical table per activity in the shared park. Public state contains no session keys.
 const { abs, hypot, round, min, max } = Math;
@@ -228,17 +230,10 @@ function play(t, m, now, side) {
     t.throws++;
     if (t.throws === 8) t.over = now + 1.95;
   } else if (t.kind === "stack") {
-    // Compensate for one snapshot interval. The server computes the position.
-    const at = Number.isFinite(m.seen) ? clamp(m.seen, max(t.lock, now - 0.18), now) : now;
-    const x = blockX(t, at);
-    const centre = t.blocks.at(-1)[0];
-    const drift = t.drift || 0;
-    const perfect =
-      abs(x + drift - centre) <= (t.cup ? 1.5 : Math.max(1.5, 3 - t.blocks.length * 0.055));
-    const landing = perfect ? centre : x + drift;
-    const weight = t.cup && t.blocks.length % 4 === 0 ? 2 : 1;
-    const candidate = [...t.blocks, [landing, 36, weight]];
-    const slip = unstableJoint(candidate);
+    // The client samples a buffered frame. Never silently move a delayed drop to another position.
+    if (Number.isFinite(m.seen) && m.seen < now - 0.35) return;
+    const at = Number.isFinite(m.seen) ? clamp(m.seen, t.lock, now) : now;
+    const { x, landing, perfect, candidate, slip } = landingAt(t, at);
     t.drop = { x, landing, perfect, at: now, slip };
     if (slip) settle(t, 0, slip.index === t.blocks.length ? "Кубик не удержался" : "Башня перевесила");
     else {
@@ -270,29 +265,6 @@ function play(t, m, now, side) {
   t.activity = now;
   t.step++;
   t.turn = (t.turn + 1) % t.players.length;
-}
-export function blockX(t, time) {
-  let phase = max(0, time - t.lock) * (1.32 + min(2.1, 0.088 * t.blocks.length));
-  if (t.blocks.length > 8) phase += 0.15 * Math.sin(phase * 2 + t.blocks.length * 0.6);
-  if (t.cup) phase = phase * 1.14 + 0.24 * Math.sin(phase * 2 + t.blocks.length);
-  return ((t.blocks.length % 2 ? -1 : 1) * round(Math.cos(phase) * 680)) / 10;
-}
-// Each contact must support the centre of mass of all cubes above it.
-export function unstableJoint(blocks) {
-  let sum = 0,
-    mass = 0;
-  for (let index = blocks.length - 1; index > 0; index--) {
-    const [x, size, weight = 1] = blocks[index];
-    const [below, width] = blocks[index - 1];
-    mass += weight;
-    sum += x * weight;
-    const centre = sum / mass;
-    const left = max(x - size / 2, below - width / 2);
-    const right = min(x + size / 2, below + width / 2);
-    if (centre <= left || centre >= right)
-      return { index, dir: centre < below ? -1 : 1, pivot: centre < below ? left : right };
-  }
-  return null;
 }
 function slide(t, age) {
   const ps = t.pucks;

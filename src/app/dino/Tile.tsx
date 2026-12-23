@@ -1,4 +1,5 @@
 "use client";
+import { syncDino } from "./account";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Dino } from "./Dino";
@@ -25,6 +26,7 @@ function disposition(p: Pet) {
 }
 
 export function DinoTile({ user }: { user: string }) {
+  const [item, wear] = useState(-1);
   const ref = useRef<HTMLAnchorElement>(null);
   const [state, set] = useState<(Pet & { age: number }) | null>(null);
   useEffect(() => {
@@ -64,7 +66,21 @@ export function DinoTile({ user }: { user: string }) {
     function storage(e: StorageEvent) {
       if (e.key === key || !e.key) sync();
     }
+    let alive = true;
+    function cloud() {
+      void syncDino(user)
+        .then((s) => {
+          if (alive) {
+            wear(s.progress.item);
+            sequence = gestures[disposition(s.pet)];
+            set({ ...s.pet, age: stage(ageAt(s.pet, Date.now())) });
+          }
+        })
+        .catch(() => {});
+    }
     sync();
+    cloud();
+    window.addEventListener("pageshow", cloud);
     const observer =
       typeof IntersectionObserver !== "undefined"
         ? new IntersectionObserver(
@@ -93,6 +109,8 @@ export function DinoTile({ user }: { user: string }) {
       observer?.disconnect();
       window.clearTimeout(timer);
       window.clearInterval(clock);
+      alive = false;
+      window.removeEventListener("pageshow", cloud);
       node.removeEventListener("mouseenter", greet);
       node.removeEventListener("focus", greet);
       window.removeEventListener("storage", storage);
@@ -122,6 +140,7 @@ export function DinoTile({ user }: { user: string }) {
           heavy={state.heavy}
           mood={state.mood}
           look={state.outfit}
+          trophy={item}
         />
       )}
     </Link>

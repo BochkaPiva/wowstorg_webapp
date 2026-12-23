@@ -1,3 +1,4 @@
+import { prizeArt } from "@/lib/park-art";
 import { hair, pendants, dresses } from "./collection";
 import { portrait } from "./portrait";
 import { Pixel } from "./Pixel";
@@ -336,6 +337,7 @@ export function ItemArt({ slot, index }: { slot: number; index: number }) {
 }
 // Only fixed SVG fragments and numeric indices from the local wardrobe are used here.
 export function Dino({
+  trophy = -1,
   look,
   sat,
   mood,
@@ -350,11 +352,17 @@ export function Dino({
   mood: number;
   age: number;
   heavy?: boolean;
+  trophy?: number;
   seated?: boolean;
   asleep?: boolean;
   character?: Character | null;
 }) {
-  const [skin, hat, neck, hands, specs = 0, shirt = 0] = look,
+  const [skin, hat, neck, hands, specs = 0, shirt = 0] = look.map((v, i) => {
+    if (i === 1 && [0, 4, 9].includes(trophy)) return 0;
+    if (i === 2 && [1, 5, 6].includes(trophy)) return 0;
+    if (i === 5 && trophy === 1) return 0;
+    return v;
+  }),
     C = paints[skin],
     D = shadows[skin],
     small = sat < 25,
@@ -508,6 +516,15 @@ export function Dino({
           </span>
         </span>
         {layer(feet, seated ? "dn-sole" : "dn-feet")}
+        {!asleep && prizeArt[trophy] && (
+          <Pixel
+            width={80}
+            height={96}
+            viewBox="0 0 80 96"
+            ink={prizeArt[trophy]}
+            className={trophy === 5 ? "dn-trophy cloak" : "dn-trophy"}
+          />
+        )}
       </span>
     </span>
   );

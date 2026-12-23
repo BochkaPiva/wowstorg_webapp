@@ -2411,6 +2411,8 @@
         R(x, y, 1, 1, snow);
       }
       /* TRIALS */
+      let club = null;
+      /* ACCOUNT */
       const sites = [
         [96, 116, "Тёплый двор"],
         [96, 89, "Большой мост"],
@@ -5257,7 +5259,23 @@
         $("albumError").hidden = false;
       }
       let album;
-      try {
+      const cardUrl = () => "/api/dino/postcards?owner=" + guestNo;
+      async function restoreCards() {
+        try {
+          const list = await fetch(cardUrl());
+          if (!list.ok) throw Error();
+          for (const {place,night} of await list.json()) {
+            if (photos.has(place)) continue;
+            const file = await fetch(cardUrl() + "&place=" + place);
+            if (!file.ok) { albumOffline(); continue; }
+            const cut = await createImageBitmap(await file.blob());
+            if (!photos.has(place)) photos.set(place, {cut,night});
+            else cut.close();
+          }
+          if ($("post").open && photos.size) printPost();
+        } catch { albumOffline(); }
+      }
+      if (!club) try {
         let req = indexedDB.open("wowstorg-park-cards-v1", 1);
         req.onupgradeneeded = () => req.result.createObjectStore("cards");
         req.onerror = albumOffline;
@@ -5284,7 +5302,20 @@
       } catch {
         albumOffline();
       }
+      const saving = new Map();
       function writeCard(i, p) {
+        if (club) {
+          const dest = cardUrl() + "&place=" + i + "&night=" + Number(p.night);
+          const task = (saving.get(i) || Promise.resolve()).then(async () => {
+            const blob = await new Promise(resolve => p.cut.toBlob(resolve));
+            if (p !== photos.get(i)) return;
+            if (!blob) throw Error();
+            const res = await fetch(dest, {method: "PUT", body:blob, keepalive: blob.size < 60000});
+            if (!res.ok) throw Error();
+          }).catch(albumOffline);
+          saving.set(i,task);
+          return;
+        }
         if (!album) return;
         p.cut.toBlob((blob) => {
           if (p !== photos.get(i)) return;
@@ -5308,7 +5339,7 @@
         pendingPhoto = { i, at: clock + wait };
       }
       function exposure() {
-        if (!pendingPhoto || clock < pendingPhoto.at) return;
+        if (!pendingPhoto || clock < pendingPhoto.at || (club && !guestNo)) return;
         let { i } = pendingPhoto;
         pendingPhoto = null;
         const a = sites[i];
@@ -5441,7 +5472,7 @@
         }
       };
 
-      queuePhoto(0, 0);
+      if (!club) queuePhoto(0, 0);
 
       function fountainStreams() {
         let x = sites[2].x - xoff,
@@ -5986,7 +6017,7 @@
       const dyes = ["Обычные", "Медовые", "Мятные", "Северное сияние"];
       function readFest() {
         try {
-          const s = JSON.parse(localStorage.getItem(storageKey) || "{}");
+          const s = JSON.parse((club ? club.mine?.festival : localStorage.getItem(storageKey)) || "{}");
           if (Array.isArray(s.shelf))
             shelf = [...new Set(s.shelf.filter((i) => Number.isInteger(i) && patterns[i]))];
           stamps = (s.stamps | 0) & 127;
@@ -6008,7 +6039,7 @@
       }
       function saveFest() {
         try {
-          localStorage.setItem(
+          (club ? club.save : localStorage.setItem.bind(localStorage))(
             storageKey,
             JSON.stringify({
               stamps,
@@ -7076,6 +7107,7 @@
         return stamps.toString(2).split("1").length - 1;
       }
       function earn(i) {
+        if (club) return false;
         if (stamps & (1 << i)) return false;
         stamps |= 1 << i;
         saveFest();
@@ -7101,6 +7133,7 @@
       const medalCount = () => trophies.toString(2).split("1").length - 1;
       const openBird = (i) => medalCount() >= [1, 3, 6][i] || days >= [2, 6, 12][i];
       function loadCup() {
+        if (club) return;
         try {
           const s = JSON.parse(localStorage.getItem(medalsKey) || "{}");
           trophies |= (s.trophies | 0) & 63;
@@ -7113,6 +7146,10 @@
         }
       }
       function saveCup() {
+        if (club) {
+          club.wear("bird", buddy);
+          return;
+        }
         emit({ op: "companion", bird: buddy });
         try {
           localStorage.setItem(medalsKey, JSON.stringify({ trophies, days, lastDaily, buddy, cupMode }));
@@ -7128,6 +7165,7 @@
         }
       });
       function winPrizes(i, cup) {
+        if (club) return "";
         let msg = [];
         const before = birds.map((_, j) => openBird(j));
         const fresh = earn(i);
@@ -7522,7 +7560,7 @@
           }
           if (i === 5 && e.isPrimary && e.button === 0) throwBola();
           if (i === 1) takeTurn({ col: clamp(Math.floor((x - 25) / 34), 0, 6) });
-          if (i === 2) takeTurn();
+          if (i === 2 && e.isPrimary && e.button === 0) takeTurn();
           if (i === 3) {
             const sign = seat(t) === 1 ? -1 : 1;
             const nearest = t.pucks
@@ -7654,7 +7692,15 @@
             };
             hold.onpointerup = throwBag;
             hold.onpointercancel = () => (a.charge = null);
-          } else if (i === 2) tool("Отпустить кубик", () => takeTurn());
+          } else if (i === 2) {
+            const btn = tool("Отпустить кубик", (e) => {
+              if (!e.detail) takeTurn();
+            });
+            btn.onpointerdown = (e) => {
+              if (e.isPrimary && e.button === 0) takeTurn();
+            };
+            btn.style.touchAction = "manipulation";
+          }
           if (idx === -1 || t.done)
             tool("Рекорды", () => showScores(fairKey(a.kind, t?.cup ?? cupMode)), "link");
           catalog("Открыть в каталоге ↗", market[i]);
@@ -7834,7 +7880,7 @@
               (t.blocks.length % 4 === 0 ? "Вес ×2 · " : "") +
               (drift ? (drift > 0 ? "Вправо " : "Влево ") + Math.abs(drift) : "Штиль");
             note =
-              "Тень показывает, куда упадёт кубик. Пробел или касание — отпустить. Кубик с полосами весит вдвое больше.";
+              "Бирюзовая линия — кубик устоит. Красная точка — место перевеса. Полосатый кубик вдвое тяжелее.";
           }
           if (i === 3) note = "Оттяни шайбу и отпусти. Ворота движутся, целься на опережение.";
         }
@@ -8216,11 +8262,14 @@
             pivotY = base - (slip.index - 1) * 36;
           if (f < 1 && !reduced) {
             g.save();
-            g.translate(144 + slip.pivot + slip.dir * 40 * f * f, pivotY + 240 * f * f * f);
-            g.rotate(slip.dir * f * f * 2);
+            g.translate(
+              144 + slip.pivot + (slip.miss ? 0 : slip.dir * 40 * f * f),
+              pivotY + 240 * f * f * f,
+            );
+            g.rotate(slip.dir * f * f * (slip.miss ? 0.45 : 2));
             for (let j = slip.index; j <= count + 1; j++)
               timberCube(
-                (blocks[j]?.[0] ?? drop.landing) - slip.pivot,
+                (blocks[j]?.[0] ?? drop.landing + ((drop.x - drop.landing) * land) / 45) - slip.pivot,
                 -(j - slip.index) * 36 - (j === count + 1 ? land : 0),
                 36,
                 j,
@@ -8229,19 +8278,24 @@
           }
         }
         if (!t?.done) {
-          const x = round(
-            144 +
-              (t
-                ? t.x + (t.nextX - t.x) * clamp((now - t.now) / 0.1, 0, 1)
-                : reduced
-                  ? 0
-                  : Math.sin(a.t) * 50),
-          );
+          const x = round(144 + (t ? blockX(t, now) : reduced ? 0 : Math.sin(a.t) * 50));
           const entering = t && !reduced ? clamp((t.lock - now) / 0.26, 0, 1) : 0;
           if (entering < 1) {
             const y = round(base - count * 36 - 45 - 100 * entering * entering);
             const u = base - count * 36;
-            O(x + (t?.drift || 0), u, 14, 2, t?.cup ? "#3d1d40af" : "#34244e52");
+            const predicted = t && landingAt(t, now);
+            const foot = predicted ? 144 + predicted.landing : x;
+            const mark = predicted?.slip ? "#fb6963" : "#77f7d6";
+            O(foot, u - 3, 18, 2, "#29152c99");
+            R(foot - 18, u - 5, 36, 2, mark);
+            R(foot - 1, u - 8, 3, 6, snow);
+            if (predicted?.slip && predicted.slip.index <= count) {
+              const joint = Math.max(10, base - (predicted.slip.index - 1) * 36 - 4);
+              const pivot = 144 + predicted.slip.pivot;
+              O(pivot, joint, 5, 5, dk);
+              O(pivot, joint, 3, 3, mark);
+            }
+            if (t?.drift) for (let k = 1; k < 6; k++) R(x + ((foot - x) * k) / 6, y + 6 * k, 2, 2, snow);
             for (const d of [-1, 1]) {
               R(x + d * 12 - 1, 0, 3, y - 36, "#402439");
               R(x + d * 12, 0, 1, y - 36, "#ffb860");
@@ -8694,8 +8748,11 @@
             return;
           }
           if (i === 2) {
-            a.seen = now;
-            towerGame(t, a, now);
+            // Interpolate behind the most recent server snapshot. Never extrapolate a future drop.
+            const sample = t ? t.now - Math.max(0, 1 / 15 - (performance.now() - receive) / 1000) : 0;
+            a.seen = Math.max(sample, a.lastTowerFrame || 0);
+            a.lastTowerFrame = a.seen;
+            towerGame(t, a, a.seen);
             return;
           }
           if (i === 4) return ringGame(t, a, now);
@@ -8862,7 +8919,7 @@
           const row = elem("div", "", id === guestNo ? "personal" : "");
           row.append(
             elem("span", String(place)),
-            elem("b", "Игрок №" + id + (id === guestNo ? " · вы" : "")),
+            elem("b", (club?.profiles[id]?.name || "Игрок №" + id) + (id === guestNo ? " · вы" : "")),
             elem("strong", formatScore(k, n)),
           );
           holder.append(row);
@@ -9595,7 +9652,7 @@
       const actorName = (id) => (id === me ? "Вы" : id < 0 ? "Бот " + -id : "Дино " + id);
       function emit(body) {
         if (!token) return;
-        fetch("/play", {
+        fetch(club ? location.pathname : "/play", {
           method: "POST",
           headers: { "X-Park-Player": token, "Content-Type": "application/json" },
           body: JSON.stringify(body),
@@ -9607,10 +9664,13 @@
         me = s.id;
         guestNo = s.guest;
         token = s.token;
-        emit({ op: "companion", bird: buddy });
+        if (!club) emit({ op: "companion", bird: buddy });
         const p = s.players.find((p) => p[0] === me);
         if (!started) {
           started = true;
+          if (club) void restoreCards().then(() => {
+            if (!photos.has(0) && !pendingPhoto) queuePhoto(0, 0.25);
+          });
           P.x = cx = p[2];
           P.y = cy = p[3];
         }
@@ -9633,7 +9693,12 @@
           notice.showModal();
           return;
         }
-        link = new EventSource("/events");
+        link = new EventSource(club ? location.pathname + "?events=1" : "/events");
+        if (club)
+          link.addEventListener("duplicate", () => {
+            link.close();
+            club.warn("Парк уже открыт на другом устройстве. Закрой его там и обнови страницу.");
+          });
         link.addEventListener("welcome", welcome);
         link.onmessage = (e) => sync(JSON.parse(e.data));
         link.onerror = () => {
@@ -9681,10 +9746,12 @@
         resize();
       }
       function sync(s) {
+        club?.sync(s);
         if (s.ranks) {
           rankings = s.ranks;
           if (fest.open && fest.dataset.birds === "scores") paintScores();
         }
+        if (!s.players) return;
         party = s.festival || party;
         const shared = $("sharedLight");
         if (shared && shared.textContent !== lightLabel()) shared.textContent = lightLabel();
@@ -9833,6 +9900,7 @@
               12,
             );
         } else ctx.drawImage(src, -20, -43, 40, 48);
+        if (!e.inPlay) club?.equip(e.id);
         if (e.inPlay) snowball(13, -16, 4);
         ctx.restore();
         if (e.safe) {
@@ -9858,7 +9926,7 @@
           ctx.lineWidth = 2.5;
           ctx.strokeStyle = "#212243";
           ctx.fillStyle = snow;
-          let label = actorName(e.id);
+          let label = club?.label(e.id) || actorName(e.id);
           ctx.strokeText(label, x, y + 14);
           ctx.fillText(label, x, y + 14);
           ctx.restore();
@@ -10165,7 +10233,7 @@
           festivalTick(dt, t);
           return;
         }
-        if ($("atlas").open || $("post").open || $("arena").open) return;
+        if (club?.open || $("atlas").open || $("post").open || $("arena").open) return;
         clock += dt;
         if (viewMatch) combatTick(t);
         if (keys.size || (press && clock - press.t > 0.21)) {
@@ -10189,6 +10257,7 @@
         yoff = round(clamp(cy - h * 0.54, 0, H - h));
         ctx.drawImage(bg, -xoff, -yoff);
         groundDetails();
+        club?.ice();
         vista();
         fieldPaint();
         if (target) {
@@ -10290,11 +10359,13 @@
             }
           } else ctx.drawImage(sprites[e.i], -20, -43, 40, 48);
           ctx.restore();
+          if (e === P) club?.equip(me, x, y - lift);
           if (!e.i) marker = { x, v: Math.max(3, y - 56 - lift) };
         }
         atmosphere(visible);
         dusk = reduced ? +night : clamp(dusk + (night ? 1 : -1) * dt * 1.35, 0, 1);
         evening(visible);
+        club?.sign();
         effects();
         festivalWorld();
         fireworks();
@@ -10938,6 +11009,7 @@
         destName = "";
       };
       function walkTo(x, y) {
+        if (club?.hit(x, y)) return;
         if (gameActors.some((e) => Math.abs(e.x - x) < 16 && y < e.y + 4 && y > e.y - 44)) {
           wave = true;
           return;
@@ -11080,6 +11152,7 @@
       };
       let key = (e) => (e.code.startsWith("Key") ? e.code.slice(-1).toLowerCase() : e.key);
       window.onkeydown = (e) => {
+        if (club?.key(e)) return;
         if ($("arena").open) return;
         if (viewMatch) {
           let v = key(e);

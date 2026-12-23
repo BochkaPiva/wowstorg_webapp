@@ -124,7 +124,17 @@ export class Records {
     if (m.kind === "stage") {
       if (now - run.start < a.notes.at(-1).time - 500) return;
       this.save("stage", p.guest, a.score);
-    } else if (a.done)
-      this.save(courseKey(m.kind, run.day), p.guest, m.kind === "rope" ? ropeTime(a, last) : a.shots);
+      return {
+        score: a.score,
+        win: a.hits >= 70 && a.score >= 8500,
+        clean: a.hits === a.notes.length && m.log.length === a.notes.length,
+        key: "stage",
+      };
+    } else if (a.done) {
+      const key = courseKey(m.kind, run.day),
+        score = m.kind === "rope" ? ropeTime(a, last) : a.shots;
+      this.save(key, p.guest, score);
+      return { key, score, win: true, clean: a.falls === 0 };
+    }
   }
 }

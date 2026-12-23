@@ -1,14 +1,15 @@
 # Переменные окружения (сгенерировано из кода)
 
-> **Сгенерировано:** 2026-12-21T03:45:58.020Z  
-> Уникальных имён `process.env.*`: 39  
-> Скан: `src/**/*.ts(x)` и `prisma/seed.cjs`  
+> **Сгенерировано:** 2026-12-23T08:00:05.681Z
+> Уникальных имён `process.env.*`: 40
+> Скан: `src/**/*.ts(x)` и `prisma/seed.cjs`
 > Перегенерировать: `npm run brain:inventory`
 
 | Переменная |
 |------------|
 | `CRON_SECRET` |
 | `DATABASE_URL` |
+| `DINO_PARK_ORIGIN` |
 | `DIRECT_URL` |
 | `HTTPS_PROXY` |
 | `INVENTORY_AUDIT_CRON_TOKEN` |

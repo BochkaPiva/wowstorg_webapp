@@ -1,0 +1,14 @@
+// Coordinates on the 80 × 96 portrait grid. Never insert profile text into ink.
+export const prizeArt = [
+  '<path fill="#ffb02f" d="M17 18V10h6V7h12V3h10v4h12v3h6v8h5v5H12v-5Z"/><path fill="#ffed82" d="M35 5h10v13H35zM20 12h5v5h-5z"/>',
+  '<path fill="#148870" d="M23 56h34l-3 22H26z"/><path fill="#faf8da" d="M24 54h32l-8 9-8-5-7 5zM27 72h26v4H27z"/><path fill="#ed494e" d="M37 60h6v6h-6z"/>',
+  '<circle cx="68" cy="35" r="9" fill="#f59e27"/><circle cx="66" cy="33" r="6" fill="#ffdb3f" stroke="none"/><path fill="#fff7dd" d="M63 29h5v4h-5z"/>',
+  '<path fill="#de3c68" d="M22 62h7v4h7v6h-4v8H18v-5h-4v-9h8z"/><path fill="#fac181" d="M27 69l33-20 2 4-33 19z"/><circle fill="#603176" cx="25" cy="71" r="4"/>',
+  '<path fill="#ffcd32" d="M17 10l11 7L40 4l12 13 11-7-4 16H21Z"/><path fill="#fff9ae" d="M21 21h38v5H21z"/><path fill="#fb4985" d="m40 10 5 5-5 5-5-5Z"/>',
+  '<path fill="#b83866" d="M24 53h32l14 24-11 2-5-17-27 2-7 16-14-3Z"/><path fill="#fbc543" d="M35 55h10v7H35z"/>',
+  '<path fill="#25d2bc" d="M20 52h40v7H27v13h-7Z"/><path d="M21 64h5m-5 4h5m17-15v5" stroke="#fef6c1"/>',
+  '<path fill="#72e4ff" d="M2 87h13v4H2zm13 5h26v3H15zm32-1h29v3H47z"/>',
+  '<path fill="#ffdf58" d="M58 48l3 6 8 1-6 5 1 8-6-4-7 4 2-8-6-5 8-1Z"/>',
+  '<path fill="#fe613b" d="M29 20l3-11 6 5L45 1l1 11 7-4-1 12-12 6Z"/><path fill="#ffe073" d="M35 21l6-8 4 8-5 3Z"/>',
+  '<path fill="#a8edff" d="M13 85h22v6H13zm32 0h22v6H45Z"/><path d="M10 93h26m8 0h26"/>',
+].map((s) => '<g stroke="#331942" stroke-width="1.6">' + s + "</g>");

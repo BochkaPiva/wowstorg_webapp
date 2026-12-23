@@ -11,6 +11,7 @@ export function Wallet({
   p,
   partner,
   unlimited,
+  parkCoins,
   loading,
   error,
   retry,
@@ -19,6 +20,7 @@ export function Wallet({
   p: Pet;
   partner: boolean;
   unlimited: boolean;
+  parkCoins: number;
   loading: boolean;
   error: boolean;
   retry: () => void;
@@ -133,7 +135,8 @@ export function Wallet({
         </details>
       )}
       <p>
-        Прогресс остаётся в этом браузере. Удаление данных сайта сбросит его.
+        За игры в парке получено монет — {parkCoins}. Прогресс хранится в
+        аккаунте.
         {!unlimited && " Новый день начинается в полночь по Омску."}
       </p>
     </div>

@@ -1,13 +1,6 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import {
-  visitEvent,
-  visitsKey,
-  visits,
-  recordVisit,
-  type Rewards,
-} from "@/lib/dino-rewards";
-import { useJsonResource } from "@/lib/use-json-resource";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { syncDino } from "./account";
 import type { MeUser } from "../providers";
 import { Wallet } from "./Wallet";
 import { Album, AlbumIcon } from "./Album";
@@ -19,13 +12,11 @@ import {
   type Pet,
   type Act,
   remember,
-  collect,
   moments,
   actions,
   advance,
   care,
   ageAt,
-  loadPet,
   purchase,
   stages,
   stage,
@@ -110,24 +101,10 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
   // Access comes from the active session and is never stored with the pet.
   const partner = role === "GREENWICH";
   const unlimited = role === "WOWSTORG";
-  const rewardsFeed = useJsonResource<Rewards>(
-    partner ? "/api/greenwich/dino-rewards" : null,
-    "Не удалось проверить заявки",
-  );
-  const { data: credits, refresh } = rewardsFeed;
-  useEffect(() => {
-    if (!partner) return;
-    const retry = () => {
-      if (!document.hidden) void refresh();
-    };
-    window.addEventListener("online", retry);
-    document.addEventListener("visibilitychange", retry);
-    return () => {
-      window.removeEventListener("online", retry);
-      document.removeEventListener("visibilitychange", retry);
-    };
-  }, [partner, refresh]);
-  const key = "wow:pet:v1:" + user;
+  const [item, wear] = useState(-1);
+  const [parkCoins, earn] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const ticket = useRef(0);
   const [data, update] = useState<Pet | null>(null);
   const [now, clock] = useState(0);
   const [tab, open] = useState("");
@@ -156,38 +133,45 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
 
   const close = useRef<HTMLButtonElement>(null);
   const last = useRef<HTMLElement | null>(null);
+
+  const refresh = useCallback(
+    (action?: { op: string; [key: string]: unknown }) => {
+      const seq = ++ticket.current;
+      setBusy(true);
+      return syncDino(user, action)
+        .then((s) => {
+          if (seq !== ticket.current) return;
+          update(s.pet);
+          wear(s.progress.item);
+          earn(s.progress.coins);
+          fail(false);
+          clock(Date.now());
+        })
+        .catch(() => {
+          if (seq === ticket.current) fail(true);
+        })
+        .finally(() => {
+          if (seq === ticket.current) setBusy(false);
+        });
+    },
+    [user],
+  );
   useEffect(() => {
-    function reload() {
-      clock(Date.now());
-      const saved = loadPet(key);
-      try {
-        const earned = collect(
-          saved,
-          visits(user).total,
-          credits?.userId === user && Array.isArray(credits.orders)
-            ? credits.orders
-            : [],
-        );
-        if (earned !== saved || localStorage.getItem(key) === null)
-          localStorage.setItem(key, JSON.stringify(earned));
-        update(earned);
-      } catch {
-        update(saved);
-        fail(true);
-      }
-    }
-    function storage(e: StorageEvent) {
-      if (e.key === key || e.key === visitsKey(user)) reload();
-    }
-    recordVisit(user);
-    reload();
-    window.addEventListener("storage", storage);
-    window.addEventListener(visitEvent, reload);
-    return () => {
-      window.removeEventListener("storage", storage);
-      window.removeEventListener(visitEvent, reload);
+    const reload = () => {
+      if (!document.hidden) void refresh();
     };
-  }, [key, user, credits]);
+    const startup = window.setTimeout(() => void refresh(), 0);
+    window.addEventListener("online", reload);
+    window.addEventListener("pageshow", reload);
+    document.addEventListener("visibilitychange", reload);
+    return () => {
+      window.clearTimeout(startup);
+      window.removeEventListener("online", reload);
+      window.removeEventListener("pageshow", reload);
+      document.removeEventListener("visibilitychange", reload);
+    };
+  }, [refresh]);
+
   useEffect(() => {
     function sync() {
       if (location.hash !== "#room") {
@@ -216,27 +200,32 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
 
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [key]);
+  }, [user]);
   useEffect(() => {
     if (tab) {
       close.current?.focus({ preventScroll: true });
       close.current?.parentElement?.scrollTo(0, 0);
     } else last.current?.focus({ preventScroll: true });
   }, [tab]);
-  if (!data) return <Scenery />;
+  if (!data)
+    return (
+      <>
+        <Scenery />
+        {failed && (
+          <button className="dn-retry" onClick={() => void refresh()}>
+            Дино не загрузился. Повторить
+          </button>
+        )}
+      </>
+    );
   const p = advance(data, now);
   const age = ageAt(p, now),
     actual = stage(age),
     shown = memory?.age ?? preview ?? actual;
   const config = memory?.look ?? look ?? p.outfit;
-  function save(next: Pet) {
+  function save(next: Pet, action: { op: string; [key: string]: unknown }) {
     update(next);
-    try {
-      localStorage.setItem(key, JSON.stringify(next));
-      fail(false);
-    } catch {
-      fail(true);
-    }
+    void refresh(action);
   }
   function flash(msg: string, anim = "wave") {
     if (timer.current) clearTimeout(timer.current);
@@ -332,7 +321,7 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
             ? "meal"
             : null;
     const saved = id ? remember(next, id, at) : next;
-    save(saved);
+    save(saved, { op: "care", action: a, step, zone });
     const added = saved.album.length > prev.album.length;
     showChanges(a, next, added, next.trust > prev.trust);
     if (step !== undefined) return;
@@ -369,7 +358,7 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
     );
   }
   function finish() {
-    save(purchase(p, config, unlimited));
+    save(purchase(p, config, unlimited), { op: "buy", look: config });
     route("");
     flash("Как мне идёт!", "jump");
   }
@@ -380,7 +369,7 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
         <div className="dn-room">
           <Welcome
             choose={(character, name) => {
-              save({ ...p, character, name });
+              save({ ...p, character, name }, { op: "name", character, name });
               flash("Привет! Я " + name + "!");
             }}
           />
@@ -457,6 +446,21 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
             <AlbumIcon />
             <span>Альбом</span>
           </button>
+          <button
+            className="dn-park"
+            disabled={busy || failed}
+            onClick={() => location.assign(new URL("/api/dino/park", location.href))}
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden>
+              <path
+                fill="#3c7954"
+                d="M4 20v-4H1l4-6H3l5-9 5 9h-2l4 6h-5v4zm12-2v-2h-2l3-5h-2l4-7 4 7h-2l3 5h-4v2z"
+              />
+              <path fill="currentColor" d="M6 16h4v6H6zm11 0h3v5h-3z" />
+            </svg>
+            Парк
+          </button>
+          {failed && <button onClick={() => void refresh()}>Повторить</button>}
         </div>
         <div className="dn-stats">
           {stats.map(([id, label, icon, color, section]) => (
@@ -541,6 +545,7 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
               heavy={!memory && p.heavy}
               mood={memory ? 85 : p.mood}
               look={config}
+              trophy={memory ? -1 : item}
               character={p.character}
             />
             {["magic", "dance", "pose"].includes(motion) && (
@@ -608,7 +613,7 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
             role="status"
           >
             {failed
-              ? "Без сохранения на устройстве"
+              ? "Нет связи. Сохранение не подтверждено"
               : message || (preview !== null ? stages(p)[shown] : wish(p))}
           </div>
         </div>
@@ -663,7 +668,10 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
                     );
                   }}
                   wear={(outfit) => {
-                    save(purchase(p, outfit, unlimited));
+                    save(purchase(p, outfit, unlimited), {
+                      op: "buy",
+                      look: outfit,
+                    });
                     route("");
                     flash("Готово!", "jump");
                   }}
@@ -681,7 +689,7 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
               {tab === "growth" && (
                 <Growth
                   rename={(name) => {
-                    save({ ...p, name });
+                    save({ ...p, name }, { op: "name", name });
                     route("");
                     flash("Я " + name + "!", "wave");
                   }}
@@ -706,9 +714,10 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
                   p={p}
                   partner={partner}
                   unlimited={unlimited}
-                  loading={rewardsFeed.loading}
-                  error={!!rewardsFeed.error}
-                  retry={refresh}
+                  loading={busy}
+                  parkCoins={parkCoins}
+                  error={failed}
+                  retry={() => void refresh()}
                   shop={() => route("outfit")}
                 />
               )}

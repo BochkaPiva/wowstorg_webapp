@@ -8,7 +8,7 @@ import { Dock, openDialog, useBasket, useDragDismiss, useExit } from "./Mobile";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import React from "react";
-import { recordVisit } from "@/lib/dino-rewards";
+import { accountVisit } from "../dino/account";
 
 import { InAppNotifications } from "@/app/_ui/InAppNotifications";
 import { AppWorkspaceSkeleton } from "@/app/_ui/Skeleton";
@@ -90,7 +90,7 @@ export function AppShell({
   const visitorId = state.status === "authenticated" ? state.user.id : null;
   React.useEffect(() => {
     if (!visitorId) return;
-    const visit = () => { if (!document.hidden) recordVisit(visitorId); };
+    const visit = () => { if (!document.hidden) accountVisit(visitorId); };
     visit();
     window.addEventListener("focus", visit);
     document.addEventListener("visibilitychange", visit);

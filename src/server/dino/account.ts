@@ -1,0 +1,257 @@
+import { z } from "zod";
+import { Prisma } from "@prisma/client";
+import { prisma } from "@/server/db";
+import {
+  advance,
+  initial,
+  petName,
+  care,
+  purchase,
+  collect,
+  remember,
+  validLook,
+  prices,
+  moments,
+  prize,
+  type Pet,
+  type MemoryId,
+} from "@/app/dino/pet";
+import { day, rewardStart, type OrderReward } from "@/lib/dino-rewards";
+import { award, calendar, describe, newProgress, unlock, type Progress, type Result } from "@/lib/park";
+import { dinoOrders } from "./orders";
+
+const look = z.array(z.number().int().nonnegative()).length(6).refine(validLook);
+const stat = z.number().int().min(0).max(100);
+const ids = z.array(z.number().int().min(0).max(100)).max(100);
+const festivalSave = z.object({
+  marks: ids.length(3),
+  trail: stat,
+  day: z.number().int(),
+  wins: stat,
+  found: z.boolean(),
+  met: ids,
+  shelf: ids,
+  best: stat,
+  chosen: stat,
+  places: ids,
+});
+const time = z.number().int().nonnegative().max(8640000000000000);
+const old = z.object({
+  character: z.enum(["boy", "girl"]).nullable(),
+  name: z.string().max(30),
+  born: time,
+  cycles: time,
+  lastMeal: time,
+  sat: stat,
+  excess: stat,
+  heavy: z.boolean(),
+  energy: stat,
+  mood: stat,
+  clean: stat,
+  trust: stat,
+  receipts: z.array(z.object({ id: z.string().max(128), review: z.boolean() })).optional(),
+  coins: time,
+  visits: time,
+  time,
+  today: time,
+  daily: z.array(z.enum(["meal", "pet", "bath", "nap", "walk", "growth"])).max(6),
+  outfit: look,
+  owned: z.array(z.string().max(8)).max(120),
+  album: z
+    .array(
+      z.object({
+        id: z.custom<MemoryId>((v) => moments.some(([id]) => id === v)),
+        at: time,
+        age: z.number().int().min(0).max(2),
+        look,
+      }),
+    )
+    .max(8),
+});
+export const command = z.discriminatedUnion("op", [
+  z.object({ op: z.literal("open"), legacy: old.optional(), last: z.number().int().optional() }),
+  z.object({ op: z.literal("visit") }),
+  z.object({
+    op: z.literal("name"),
+    character: z.enum(["boy", "girl"]).optional(),
+    name: z
+      .string()
+      .max(30)
+      .refine((v) => !!petName(v)),
+  }),
+  z.object({
+    op: z.literal("care"),
+    action: z.enum(["apple", "soup", "berry", "nap", "pet", "walk", "bath"]),
+    step: z.number().int().min(1).max(5).optional(),
+    zone: z.enum(["head", "nose", "belly", "tail"]).optional(),
+  }),
+  z.object({ op: z.literal("buy"), look }),
+  z.object({
+    op: z.literal("wear"),
+    slot: z.enum(["bird", "item", "title"]),
+    index: z.number().int().min(-1).max(10),
+  }),
+  z.object({
+    op: z.literal("festival"),
+    data: z
+      .string()
+      .max(3500)
+      .transform((s, ctx) => {
+        try {
+          const f = festivalSave.safeParse(JSON.parse(s));
+          if (f.success) return JSON.stringify(f.data);
+        } catch {}
+        ctx.addIssue({ code: "custom", message: "Неверный формат" });
+        return z.NEVER;
+      }),
+  }),
+]);
+type Input = z.infer<typeof command>;
+type User = { id: string; role: string };
+const json = (data: unknown) => data as Prisma.InputJsonValue;
+function restore(p: z.infer<typeof old>, orders: OrderReward[], now: number, unlimited: boolean): Pet {
+  const today = day(now);
+  const days = Math.max(0, today - day(Date.parse(rewardStart)) + 1);
+  const owned = [
+    ...new Set(
+      p.owned.filter((code) => prices.some((row, i) => row.some((_, j) => code === i + "-" + j))),
+    ),
+  ];
+  const album = p.album.filter((v, i) => p.album.findIndex((s) => s.id === v.id) === i && v.at <= now);
+  if (album.length !== 8 && owned.includes(prize)) owned.splice(owned.indexOf(prize), 1);
+  const paid = owned.reduce((sum, item) => {
+    const [i, j] = item.split("-").map(Number);
+    return sum + prices[i][j];
+  }, 0);
+  // Replay only receipts already present in the browser. Newly closed orders
+  // and later reviews are credited by the normal collect() after import.
+  const seen = new Map(p.receipts?.map((r) => [r.id, r.review]));
+  const previous = orders
+    .filter((r) => seen.has(r.id))
+    .map((r) => ({
+      ...r,
+      review: r.review && !!seen.get(r.id),
+    }));
+  const verified = collect(initial(now), Math.min(p.visits, days), previous);
+  return advance(
+    {
+      ...p,
+      name: petName(p.name) || "Дино",
+      time: Math.min(p.time, now),
+      today: Math.min(today, p.today),
+      born: Math.min(p.born, now),
+      lastMeal: Math.min(p.lastMeal, now),
+      cycles: Math.min(p.cycles, days),
+      album,
+      owned,
+      outfit: p.outfit.map((v, i) => (owned.includes(i + "-" + v) ? v : 0)),
+      visits: verified.visits,
+      receipts: verified.receipts,
+      coins: Math.max(0, Math.min(p.coins, verified.coins + days - (unlimited ? 0 : paid))),
+    },
+    now,
+  );
+}
+export async function change(user: User, key: string, input: Input | { op: "result"; result: Result }) {
+  const userId = user.id;
+  const orders =
+    input.op === "open" && user.role === "GREENWICH" ? (await dinoOrders(userId)).orders : [];
+  return prisma.$transaction(async (tx) => {
+    // Serialize the first import, purchases and rewards from overlapping devices.
+    await tx.$queryRaw`SELECT 1 FROM "User" WHERE id=${userId} FOR UPDATE`;
+    const row = await tx.dinoProfile.findUnique({ where: { userId } });
+    const now = Date.now(),
+      d = day(now);
+    let p = advance(row ? (row.pet as unknown as Pet) : initial(now), now);
+    const g = row ? (row.progress as unknown as Progress) : newProgress();
+    calendar(g, now);
+    if (row && (await tx.dinoEvent.findUnique({ where: { userId_key: { userId, key } } })))
+      return { pet: p, progress: g, number: row.number };
+    const balance = p.coins;
+    const unlimited = user.role === "WOWSTORG";
+    if (input.op === "open" && input.legacy && !p.character && input.legacy.character) {
+      const imported = restore(input.legacy, orders, now, unlimited);
+      const visits = Math.max(imported.visits, p.visits);
+      const extra = Math.max(0, p.visits - Number(g.visit === d && input.last === d));
+      p = { ...imported, visits, coins: imported.coins + extra + g.coins };
+      if (input.last === d) g.visit = d;
+    }
+    if (g.visit < d) {
+      g.visit = d;
+      p = collect(p, p.visits + 1, []);
+    }
+    if (input.op === "open") p = collect(p, p.visits, orders);
+    if (input.op === "name")
+      p = { ...p, name: petName(input.name), character: p.character ?? input.character ?? null };
+    if (input.op === "buy" && p.character) p = purchase(p, input.look, unlimited);
+    if (input.op === "care" && p.character) {
+      const a = input.action;
+      const next = care(p, a, now, input.step);
+      const memory =
+        a === "pet"
+          ? (input.zone ?? "head")
+          : a === "apple" || a === "soup" || a === "berry"
+            ? "meal"
+            : a;
+      if (next !== p) p = remember(next, memory, now);
+    }
+    if (input.op === "result") {
+      const result = input.result;
+      p = { ...p, coins: p.coins + award(g, result, now) };
+      // Count each match once, even in cooperative play.
+      if (result.team)
+        await tx.dinoFestival.update({
+          where: { id: 1 },
+          data: { games: { increment: 1 }, cups: { increment: result.cup && result.teamWin ? 1 : 0 } },
+        });
+    }
+    if (input.op === "festival") {
+      const parsed = JSON.parse(input.data);
+      const prev = JSON.parse(g.festival || "{}");
+      const merge = (k: string) => [...new Set([...(prev[k] || []), ...(parsed[k] || [])])];
+      g.festival = JSON.stringify({
+        ...parsed,
+        best: Math.max(prev.best || 0, parsed.best || 0),
+        marks: [0, 1, 2].map((i) => Math.max(prev.marks?.[i] || 0, parsed.marks?.[i] || 0)),
+        shelf: merge("shelf"),
+        met: merge("met"),
+        places: merge("places"),
+        wins: parsed.wins | (prev.day === parsed.day ? prev.wins : 0),
+        found: parsed.found || (prev.day === parsed.day && prev.found),
+      });
+    }
+    if (input.op === "wear") {
+      const { slot, index } = input;
+      if (index === -1 || (slot === "bird" ? describe(g).birds[index] : g.unlocked.includes(index)))
+        g[slot] = index;
+    }
+    if ((await tx.dinoFestival.findUnique({ where: { id: 1 } }))?.opened) unlock(g, 10);
+    const data = { pet: json(p), progress: json(g) };
+    const saved = await tx.dinoProfile.upsert({
+      where: { userId },
+      create: { userId, ...data },
+      update: data,
+    });
+    if ((input.op !== "open" && input.op !== "visit") || balance !== p.coins)
+      await tx.dinoEvent.create({ data: { userId, key, kind: input.op, coins: p.coins - balance } });
+    return { pet: p, progress: g, number: saved.number };
+  });
+}
+export async function festival() {
+  const team = await prisma.dinoFestival.findUniqueOrThrow({ where: { id: 1 } });
+  const orders = await prisma.order.count({
+    where: {
+      source: "GREENWICH_INTERNAL",
+      parentOrderId: null,
+      status: "CLOSED",
+      closedAt: { gte: team.startedAt },
+      greenwichRatingOverdueDelta: { gte: 0 },
+      greenwichRatingEvents: { some: { type: "PERFECT_RETURN" }, none: { type: "RETURN_OVERDUE" } },
+    },
+  });
+  if (!team.opened && team.games >= 100 && team.cups >= 30 && orders >= 15) {
+    await prisma.dinoFestival.update({ where: { id: 1 }, data: { opened: true } });
+    team.opened = true;
+  }
+  return { games: team.games, cups: team.cups, orders, opened: team.opened };
+}

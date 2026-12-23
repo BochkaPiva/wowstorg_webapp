@@ -1,9 +1,9 @@
 # Реестр HTTP API (сгенерировано из кода)
 
-> **Сгенерировано:** 2026-12-21T03:45:58.020Z  
-> **Файлов route.ts:** 172  
-> Команда: `npm run brain:inventory`  
-> См. также: `brain/reference/README.md` (ручные реестры: prisma-transactions, schedule-after-response).  
+> **Сгенерировано:** 2026-12-23T08:00:05.681Z
+> **Файлов route.ts:** 175
+> Команда: `npm run brain:inventory`
+> См. также: `brain/reference/README.md` (ручные реестры: prisma-transactions, schedule-after-response).
 > Расхождение других доков с этой таблицей — **ошибка документации**.
 
 | HTTP | Путь (App Router) | Файл |
@@ -56,6 +56,9 @@
 | POST | `/api/dashboard/wowstorg/order-attention` | `src/app/api/dashboard/wowstorg/order-attention/route.ts` |
 | POST | `/api/dashboard/wowstorg/project-attention` | `src/app/api/dashboard/wowstorg/project-attention/route.ts` |
 | GET | `/api/dashboard/wowstorg` | `src/app/api/dashboard/wowstorg/route.ts` |
+| GET, POST | `/api/dino/park` | `src/app/api/dino/park/route.ts` |
+| GET, PUT | `/api/dino/postcards` | `src/app/api/dino/postcards/route.ts` |
+| POST | `/api/dino` | `src/app/api/dino/route.ts` |
 | GET | `/api/greenwich/achievements` | `src/app/api/greenwich/achievements/route.ts` |
 | GET | `/api/greenwich/bonuses` | `src/app/api/greenwich/bonuses/route.ts` |
 | GET | `/api/greenwich/dino-rewards` | `src/app/api/greenwich/dino-rewards/route.ts` |

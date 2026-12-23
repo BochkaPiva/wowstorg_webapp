@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { placeRing, ringScores, ringField, castBola } from "./duels.mjs";
+import { landingAt, placeRing, ringScores, ringField, castBola } from "./duels.mjs";
 import { Fair, unstableJoint, cupMove, ringBot } from "./fair.mjs";
 
 function setup(kind, x, y, count = 2, cup = false) {
@@ -102,6 +102,51 @@ test("a leaning tower can tip at a lower joint even when the top cube is support
   );
 });
 
+test("the displayed landing and server collision agree even with delayed input at height", () => {
+  const { table, fair, step, turn } = setup("stack", 1260, 472, 1, true);
+  for (let n = 1; n <= 50; n++) {
+    table.drift = n === 1 ? 0 : (n % 2 ? 1 : -1) * (6 + (n % 11));
+    const deadline = fair.age + 3;
+    while (fair.age < table.lock || !landingAt(table, fair.age).perfect) {
+      assert.ok(fair.age < deadline);
+      step(1);
+    }
+    const seen = fair.age;
+    const prediction = landingAt(table, seen);
+    step(7);
+    turn(0, { seen });
+    assert.equal(table.drop.landing, prediction.landing);
+    assert.equal(table.drop.slip, null);
+    assert.equal(table.blocks.length, n + 1);
+  }
+  step(22);
+  turn(0, { seen: fair.age - 1 });
+  assert.equal(table.step, 50);
+});
+test("all cup wind offsets allow a perfect frame on a 30 Hz display", () => {
+  for (let height = 18; height <= 64; height++) {
+    const blocks = Array.from({ length: height }, () => [0, 36]);
+    const frames = Array.from(
+      { length: 85 },
+      (_, i) => landingAt({ blocks, cup: true, lock: 0 }, i / 30).x,
+    );
+    for (let drift = -16; drift <= 16; drift++)
+      assert.ok(
+        frames.some((x) => Math.abs(x + drift) <= 3),
+        "height=" + height + " drift=" + drift,
+      );
+  }
+});
+test("a complete miss has no imaginary pivot on the tower", () => {
+  assert.deepEqual(
+    unstableJoint([
+      [0, 68],
+      [0, 36],
+      [60, 36],
+    ]),
+    { index: 2, dir: 1, pivot: 60, miss: true },
+  );
+});
 test("a missed cube falls whole and the next attempt starts with an empty stand", () => {
   const { table, step, turn, send } = setup("stack", 1260, 472, 1);
   turn(0, { seen: 1e6, x: 0 });

@@ -1,3 +1,4 @@
+import { fairKey } from "./duels.mjs";
 import { readFileSync, writeFileSync, renameSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import {
@@ -63,7 +64,7 @@ export class Records {
     }
   }
   table(t, players, age) {
-    const kind = t.kind + (t.cup ? "Cup" : "");
+    const kind = fairKey(t.kind, t.cup);
     const record = (id, v) => this.save(kind, players.get(id)?.guest, v);
     if (t.kind === "stack") {
       if (t.drop && !t.drop.slip && t.heightRecorded !== t.blocks.length) {

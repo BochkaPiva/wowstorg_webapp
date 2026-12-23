@@ -7,6 +7,25 @@ import { Fair } from "./fair.mjs";
 import { Records } from "./records.mjs";
 import { trials, scoreSheet, trialState, beat, pull } from "./trials.mjs";
 
+test("old ring and bola records stay separate from new duels in both modes", () => {
+  const ranks = new Records(),
+    players = new Map([
+      [1, { guest: 42 }],
+      [2, { guest: 64 }],
+    ]);
+  for (const kind of ["rings", "bolas"])
+    for (const cup of [true, false]) {
+      const suffix = cup ? "Cup" : "";
+      ranks.save(kind + suffix, 42, 50);
+      ranks.table({ kind, cup, players: [1, 2], frame: [9, 11], done: true }, players, 15);
+      assert.deepEqual(ranks.entries[kind + suffix], [[42, 50]]);
+      assert.deepEqual(ranks.entries[kind + "V2" + suffix], [
+        [64, 11],
+        [42, 9],
+      ]);
+    }
+});
+
 test("rematches can improve a result at the same table", () => {
   const fair = new Fair(),
     ranks = new Records();

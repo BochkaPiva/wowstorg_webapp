@@ -446,7 +446,11 @@ export function serve(file) {
     clients = new Map();
   park.fair.onScore = (t, age) => ranks.table(t, park.players, age);
   const html = readFileSync(new URL("tour.html", import.meta.url), "utf8").replace("/* TRIALS */", () =>
-    readFileSync(new URL("trials.mjs", import.meta.url), "utf8").replaceAll("export ", ""),
+    ["trials", "duels"]
+      .map((name) =>
+        readFileSync(new URL("./" + name + ".mjs", import.meta.url), "utf8").replaceAll("export ", ""),
+      )
+      .join("\n"),
   );
   const server = createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Fair, unstableJoint, cupMove } from "./fair.mjs";
+import { placeRing, ringScores, ringField, castBola } from "./duels.mjs";
+import { Fair, unstableJoint, cupMove, ringBot } from "./fair.mjs";
 
 function setup(kind, x, y, count = 2, cup = false) {
   const fair = new Fair();
@@ -47,14 +48,10 @@ test("the bot blocks a vertical threat", () => {
   assert.equal(t.cells[14], 2);
 });
 
-for (const [kind, x, y, target, points] of [
-  ["bags", 1260, 304, 57, 3],
-  ["rings", 1260, 640, 81, 5],
-  ["bolas", 1812, 640, 44, 3],
-]) {
+for (const [kind, x, y, target, points] of [["bags", 1260, 304, 57, 3]]) {
   test(kind + " scores alternating throws on the server", () => {
     const { table, step, turn } = setup(kind, x, y);
-    const n = kind === "bags" ? 4 : 3;
+    const n = 4;
     for (let i = 0; i < n; i++) {
       turn(0, { angle: -table.wind, power: (183 - target) / 169 });
       turn(0, { power: 0, angle: 0 });
@@ -173,28 +170,111 @@ test("one golden bag per side, a missed double cannot be reused", () => {
   assert.equal(table.winner, 1);
 });
 
-test("repeating a peg scores zero, both players see the same bonus for the pair", () => {
-  const { aim, table, fair } = cupThrows("rings", 1260, 640);
-  const [x, y] = fair.state()[0].bonus;
-  aim(x, y);
-  assert.deepEqual(fair.state()[0].bonus, [x, y]);
-  aim(x, y);
-  assert.notDeepEqual(fair.state()[0].bonus, [x, y]);
-  aim(x, y);
-  assert.equal(table.bags[0].special, true);
-  assert.equal(table.bags[1].v, table.bags[0].v);
-  assert.equal(table.bags[2].v, 0);
+test("links cross the seam, intercepting breaks chains, protected pegs cannot be taken", () => {
+  const { table, step, turn, send } = setup("rings", 1260, 640);
+  const play = (peg) => {
+    turn(table.turn, { peg, score: 999 });
+    step(25);
+  };
+  for (const peg of [-1, 8, 0.5, null, "0"]) play(peg);
+  assert.equal(table.step, 0);
+  play(0);
+  play(3);
+  play(7);
+  assert.deepEqual(table.frame, [6, 1]);
+  play(0);
+  assert.deepEqual(table.frame, [1, 4]);
+  assert.deepEqual(table.field.steals, [1, 0]);
+  play(0);
+  assert.equal(table.step, 4);
+  play(7);
+  play(7);
+  play(1);
+  assert.equal(table.step, 6);
+  play(1);
+  play(2);
+  play(4);
+  play(5);
+  play(6);
+  assert.equal(table.step, 10);
+  play(4);
+  step(30);
+  assert.equal(table.step, 10);
+  assert.equal(table.done, true);
+  assert.deepEqual(table.frame, ringScores(table.field));
+  send(1, "again", { id: table.id, round: table.round });
+  assert.equal(table.turn, 1);
+  assert.deepEqual(table.frame, [0, 0]);
+  assert.deepEqual(table.field.steals, [1, 1]);
 });
 
-test("hitting three different rungs beats three top shots", () => {
-  const { aim, table, step } = cupThrows("bolas", 1812, 640);
-  for (const y of [44, 83, 122]) {
-    aim(144, y);
-    aim(144, 44);
+test("bot and players always have a legal move on shuffled fields", () => {
+  let seed = 87123;
+  const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let n = 0; n < 40; n++) {
+    const t = { field: ringField(true, next), cup: n % 2 === 0 };
+    for (t.step = 0; t.step < 10; t.step++) {
+      t.turn = (n + t.step) % 2;
+      const before = structuredClone(t.field);
+      const peg = ringBot(t, next);
+      assert.deepEqual(t.field, before);
+      const valid = t.field.values.map((_, i) => placeRing(t.field, i, t.turn)).filter(Boolean);
+      assert.ok(placeRing(t.field, peg, t.turn));
+      t.field = n % 3 ? valid[Math.floor(next() * valid.length)] : placeRing(t.field, peg, t.turn);
+    }
   }
-  step(36);
-  assert.deepEqual(table.frame, [11, 9]);
-  assert.equal(table.winner, 1);
+});
+
+test("bolas counts one complete set, precision and only server-computed targets", () => {
+  const { table, turn, step, fair, send } = setup("bolas", 1812, 640, 2, true);
+  turn(0, { angle: 0, power: 1 });
+  assert.equal(table.step, 0);
+  for (const bar of [0, 0, 1, 0, 2, 0, 2, 0, 0, 0]) {
+    const start = fair.age;
+    while (true) {
+      const result = castBola(table, fair.age, table.turn);
+      if (result.perfect && result.bar === bar) break;
+      assert.ok(fair.age - start < 6);
+      step(1);
+    }
+    turn(table.turn, { release: true, bar: 8, score: 99, seen: fair.age });
+    assert.equal(table.shot.bar, bar);
+    step(43);
+  }
+  step(20);
+  assert.equal(table.done, true);
+  assert.deepEqual(table.frame, [20, 20]);
+  assert.deepEqual(table.masks, [7, 1]);
+  assert.equal(table.winner, 0);
+  send(1, "again", { id: table.id, round: table.round });
+  assert.deepEqual(table.masks, [0, 0]);
+  assert.equal(table.shot, null);
+});
+
+test("a release cannot rewind past the latency allowance or launch twice", () => {
+  const { table, turn, step, fair } = setup("bolas", 1812, 640);
+  step(30);
+  turn(0, { release: true, seen: -200 });
+  assert.equal(table.shot.time, fair.age - 0.18);
+  turn(1, { release: true });
+  assert.equal(table.step, 1);
+  step(50);
+  turn(1, { release: true, seen: 123456 });
+  assert.equal(table.shot.time, fair.age);
+});
+
+test("all heights are hittable even at the final speed, misses never score", () => {
+  for (const cup of [true, false])
+    for (let i = 0; i < 24; i++) {
+      const t = { cup, offset: i / 4, lock: 4, begin: 0, step: 8, masks: [0, 0] };
+      const hits = new Set();
+      for (let j = 0; j < 150; j++) {
+        const s = castBola(t, 4 + j / 30, 0);
+        hits.add(s.bar);
+        if (s.bar === -1) assert.equal(s.value, 0);
+      }
+      assert.equal(hits.size, 4);
+    }
 });
 
 test("cup play respects ice and searches without mutating the board", () => {

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>
-    Дино-парк XI · Трассы дня</title
+    Дино-парк XII · Дуэли на ярмарке</title
   ><style>
     @font-face {
       font-family: Onest;
@@ -7062,8 +7062,8 @@
         "Сбрось фишку в колонку. Собери четыре по вертикали, горизонтали или диагонали.",
         "Строй один или с друзьями. На 12-м этаже получишь печать. Кран разгоняется, а смещение верхних кубиков может опрокинуть всю башню.",
         "Оттяни шайбу и отпусти. Очисти свою сторону или оставь меньше шайб, чем у соперника, за 75 секунд.",
-        "По три кольца. Дальний ряд — 3 очка, ближний — 1, центр — 5. Направление и сила определяют, на какой штырь попадёт кольцо.",
-        "По три броска связкой шаров. Зацепи перекладину. Верхняя даёт 3 очка, средняя — 2, нижняя — 1.",
+        "У каждого пять колец. Очки получает владелец верхнего кольца. Соседи одного цвета дают ещё 2. Одну чужую точку можно забрать, двойную — уже нет.",
+        "Бросай по золотой стрелке. Шарики должны пройти по разные стороны планки. За точный бросок +1, за все три высоты +5. По пять попыток.",
       ];
       function catalog(title, query) {
         const a = elem("a", title, "catalogLink");
@@ -7087,8 +7087,8 @@
         "Лёд перекрыл две ячейки. Он не входит в линию. Бот рассчитывает варианты на пять ходов вперёд.",
         "12 этажей дают кубок. Дальше — на рекорд. Учитывай ветер. Каждый четвёртый кубик вдвое тяжелее.",
         "У тебя 75 секунд, чтобы очистить свою половину. Ворота движутся. Если время вышло, выигрывает игрок с меньшим числом шайб.",
-        "Три броска в разные цели. Повторный штырь не даёт очков. Золотой приносит ещё два и меняется после пары бросков.",
-        "Зацепи все три перекладины за три броска и получи ещё пять очков. Каждый промах лишает бонуса.",
+        "Пять колец, один перехват. Два кольца закрывают колышек. Соседи твоего цвета дают +2. В каждой партии цены колышков меняются.",
+        "Планки движутся, связка крутится всё быстрее. Пять попыток. За точность +1, за все три высоты +5. Бросай по золотой стрелке.",
       ];
       const birds = ["Снегирь", "Полярная сова", "Жар-птица"];
       const medalsKey = "wowstorg.park.cups.v1";
@@ -7341,8 +7341,8 @@
                       "Поединок на логику",
                       "Строй на рекорд",
                       "Шайбы на резинке",
-                      "Пять целей",
-                      "Связка шаров",
+                      "Захват поля",
+                      "Бросок в ритм",
                     ][i],
             ),
           );
@@ -7432,8 +7432,8 @@
                 "Поединок на логику",
                 "Строй на рекорд",
                 "Шайбы на резинке",
-                "Пять целей",
-                "Связка шаров",
+                "Захват поля",
+                "Бросок в ритм",
               ][i];
             b.classList.toggle("glowing", party.lit.includes(kinds[i]));
             let label = q
@@ -7483,13 +7483,24 @@
           ...extra,
         });
       }
+      function submitRing() {
+        if (allowedTurn(table()) && placeRing(table().field, game.peg, seat(table())))
+          takeTurn({ peg: game.peg });
+      }
+      function choosePeg(index) {
+        game.peg = index;
+        updateTable();
+      }
+      function throwBola() {
+        takeTurn({ release: true });
+      }
       function toss(i) {
-        return i === 0 || i === 4 || i === 5;
+        return i === 0;
       }
       function stall(i) {
         pageFest("craft", market[i]);
         emit({ op: "walk", x: P.x, y: P.y, face: P.last });
-        game = { kind: kinds[i], i, t: 0, col: 3, aim: 0, pull: null, charge: null };
+        game = { kind: kinds[i], i, t: 0, peg: 0, col: 3, aim: 0, pull: null, charge: null };
         updateTable();
         const pt = (e) => {
           const r = scene.getBoundingClientRect();
@@ -7505,6 +7516,11 @@
             a.aim = clamp((x - 144) / 85, -1, 1);
             a.charge = performance.now();
           }
+          if (i === 4) {
+            const pick = ringSpots.findIndex(([u, v]) => hyp(x - u, y - v + 7) < 26);
+            if (pick >= 0) choosePeg(pick);
+          }
+          if (i === 5 && e.isPrimary && e.button === 0) throwBola();
           if (i === 1) takeTurn({ col: clamp(Math.floor((x - 25) / 34), 0, 6) });
           if (i === 2) takeTurn();
           if (i === 3) {
@@ -7582,6 +7598,11 @@
         const id = [t?.id, t?.round, t?.players.join(), t?.done, idx, cupMode].join("/");
         if (a.menu !== id) {
           a.menu = id;
+          if (i === 4) {
+            a.peg = 0;
+            a.pickedStep = -1;
+          }
+          if (i >= 4) a.sounded = 0;
           a.last = "";
           a.credited = false;
           a.double = false;
@@ -7600,6 +7621,16 @@
             tool("На ярмарку", fairGuide, "link");
           } else if (i !== 2 && t.players.length < 2) {
             tool("Встать из-за стола", () => emit({ op: "stand", kind: a.kind }), "link");
+          } else if (i === 4) tool("Набросить кольцо", submitRing);
+          else if (i === 5) {
+            // Timing is judged on first contact. Keyboard and assistive clicks have detail zero.
+            const cast = tool("Бросить", (e) => {
+              if (e.detail === 0) throwBola();
+            });
+            cast.onpointerdown = (e) => {
+              if (e.isPrimary && e.button === 0) throwBola();
+            };
+            cast.style.touchAction = "manipulation";
           } else if (toss(i)) {
             const hold = tool("Зажми для броска", () => {});
             if (t.cup && i === 0) {
@@ -7625,7 +7656,7 @@
             hold.onpointercancel = () => (a.charge = null);
           } else if (i === 2) tool("Отпустить кубик", () => takeTurn());
           if (idx === -1 || t.done)
-            tool("Рекорды", () => showScores(a.kind + ((t?.cup ?? cupMode) ? "Cup" : "")), "link");
+            tool("Рекорды", () => showScores(fairKey(a.kind, t?.cup ?? cupMode)), "link");
           catalog("Открыть в каталоге ↗", market[i]);
         }
         const cup = t ? t.cup : cupMode;
@@ -7644,14 +7675,18 @@
         let score = "",
           detail = "";
         const active = $("tools").querySelector(".prime");
-        if (active && idx >= 0 && !t.done && (toss(i) || i === 2)) {
+        if (active && idx >= 0 && !t.done && (toss(i) || i === 2 || i >= 4)) {
           active.disabled = !allowedTurn(t);
           active.textContent =
             t.players[t.turn] !== me
               ? "Ход соперника"
               : i === 2
                 ? "Отпустить кубик"
-                : "Зажми для броска";
+                : i === 5
+                  ? "Бросить"
+                  : i === 4
+                    ? "Выбор цели"
+                    : "Зажми для броска";
           if (i === 2 && t.players[t.turn] !== me) active.textContent = "Ход напарника";
         }
         if (idx < 0) {
@@ -7661,8 +7696,8 @@
             "Кто соберёт линию первым?",
             "Башня без предела",
             "Освободи своё поле",
-            "Набери больше очков",
-            "Три перекладины",
+            "Собери цепочку",
+            "Поймай перекладину",
           ][i];
         } else if (t.done) {
           if (
@@ -7683,7 +7718,7 @@
           note =
             i === 2
               ? "Кубиков в башне — " + (t.blocks.length - 1)
-              : toss(i)
+              : toss(i) || i >= 4
                 ? "Итог · " + (i === 0 ? t.points : t.frame).join(" — ")
                 : t.message;
           if (a.credited) note += " · " + (a.loot || "Печати " + stampCount() + "/7");
@@ -7694,27 +7729,80 @@
         } else {
           const turn = t.players[t.turn];
           headline = turn === me ? "Твой ход" : "Ходит " + actorName(turn);
-          if (toss(i)) {
+          if (i === 4 || i === 5) {
+            const ring = i === 4,
+              last = ring ? t.lastRing : t.shot;
+            const flying = last && t.now - last.time < (ring ? 0.52 : flightTime);
+            const mine = idx === 0 ? "Янтарь" : "Бирюза";
+            const frame = t.frame.slice();
+            if (flying) {
+              if (ring) {
+                const pegs = t.field.pegs.slice();
+                pegs[last.peg] = pegs[last.peg].slice(0, -1);
+                frame.splice(0, 2, ...ringScores({ ...t.field, pegs }));
+              } else frame[last.side] -= last.value;
+              headline = "В полёте";
+            } else if (t.over) headline = "Итог партии";
+            else if (turn === me && !allowedTurn(t)) headline = "Приготовься";
+            score = frame.join(" : ");
+            const first = idx === 0 ? "слева" : "справа";
+            detail = mine + " · твой счёт " + first;
+            if (ring) {
+              if (allowedTurn(t) && a.pickedStep !== t.step) {
+                a.pickedStep = t.step;
+                if (!placeRing(t.field, a.peg, idx)) {
+                  const free = t.field.pegs.findIndex((stack) => !stack.length);
+                  a.peg =
+                    free >= 0 ? free : t.field.pegs.findIndex((_, j) => placeRing(t.field, j, idx));
+                }
+              }
+              note = t.field.steals[idx]
+                ? "Выбери колышек касанием или стрелками. За соседей +2. Один перехват за партию."
+                : "Перехват потрачен. Укрепляй свои точки или занимай пустые.";
+              if (allowedTurn(t) && t.field.pegs[a.peg].length === 1 && t.field.pegs[a.peg][0] === idx)
+                note = "Второе кольцо защитит точку от перехвата. Каждая связь с соседом даёт +2.";
+              if (active && allowedTurn(t)) {
+                active.textContent = ringChoice(a, t);
+                active.disabled = !placeRing(t.field, a.peg, idx);
+              }
+            } else {
+              note =
+                "Когда стрелка станет золотой, коснись поля или нажми пробел. За три разные планки +5.";
+              if (!flying && t.masks[idx] === 7)
+                note = "Все три высоты взяты! Бонус +5 уже в счёте. За точность ещё +1.";
+            }
+            if (last && !flying && t.now < t.lock) {
+              headline = ring
+                ? t.field.pegs[last.peg].length === 1
+                  ? "Кольцо на месте"
+                  : t.field.pegs[last.peg][0] === last.side
+                    ? "Точка защищена"
+                    : "Перехват!"
+                : last.set
+                  ? "Все три высоты!"
+                  : last.perfect
+                    ? "Точный бросок!"
+                    : last.value
+                      ? "Зацеп!"
+                      : "Мимо";
+            }
+            if (!flying && last && a.sounded !== t.step) {
+              a.sounded = t.step;
+              if (ring || last.value) chime(ring ? 2 : 3 - last.bar);
+            }
+          } else if (toss(i)) {
             const last = t.bags.at(-1);
             const flying = last && t.now - last.time < 0.72;
             const frame = t.frame.slice();
             if (flying) frame[last.side] -= last.v;
-            score = (i === 0 ? t.points : frame).join("  :  ");
-            detail =
-              (i === 0 ? "Раунд  " + frame.join(" : ") + "   ·   " : "") +
-              "Броски " +
-              t.throws +
-              "/" +
-              (i === 0 ? 8 : 6);
+            score = t.points.join(" : ");
+            detail = "Раунд  " + frame.join(" : ") + "   ·   Броски " + t.throws + "/8";
             if (flying) headline = "В полёте";
             if (t.over && !flying) headline = "Конец раунда";
             note =
               turn === me
-                ? (i === 0 ? "Учти ветер по флажку. " : "") +
-                  "Целься пальцем или стрелками. Отпусти кнопку или пробел в зелёной зоне."
-                : i === 0
-                  ? "В лунку — три очка. На доску — одно. Игра до семи."
-                  : rules[i];
+                ? "Целься пальцем или стрелками. Отпусти кнопку или пробел в зелёной зоне."
+                : "В лунку — три очка. На доску — одно. Игра до семи.";
           } else if (i === 1)
             note =
               "Ты " +
@@ -7749,10 +7837,6 @@
               "Тень показывает, куда упадёт кубик. Пробел или касание — отпустить. Кубик с полосами весит вдвое больше.";
           }
           if (i === 3) note = "Оттяни шайбу и отпусти. Ворота движутся, целься на опережение.";
-          if (i === 4)
-            note = "Каждый штырь засчитывается раз. Золотой +2. Отпусти, когда метка дойдёт до цели.";
-          if (i === 5)
-            note = "Три разные перекладины дают ещё 5 очков. Отпусти на высоте нужной планки.";
         }
         if (i === 3 && t && idx >= 0 && !t.done && t.players.length === 2) {
           const side = idx ? -1 : 1;
@@ -7764,7 +7848,7 @@
             t.pucks.filter((p) => (p.y - 110) * side < 0).length;
           if (t.deadline - t.now <= 12) note = "По таймеру побеждает тот, у кого меньше шайб.";
         }
-        const best = rankings[a.kind + (cup ? "Cup" : "")]?.find(([id]) => id === guestNo);
+        const best = rankings[fairKey(a.kind, cup)]?.find(([id]) => id === guestNo);
         const recordLabel = best ? "Личный рекорд · " + formatScore(a.kind, best[1]) : "";
         if (i === 2 && idx >= 0 && !t.done) {
           if (t.blocks.length === 13 && t.builders.includes(me))
@@ -7810,6 +7894,25 @@
           return;
         }
         if (!allowedTurn(table())) return;
+        if (game.i === 4 || game.i === 5) {
+          if (v === " " || v === "Enter") {
+            e.preventDefault();
+            if (!e.repeat) (game.i === 4 ? submitRing : throwBola)();
+          }
+          if (game.i === 4) {
+            if (/^[1-8]$/.test(v)) choosePeg(+v - 1);
+            const d = ["ArrowLeft", "ArrowUp", "a", "w"].includes(v)
+              ? -1
+              : ["ArrowRight", "ArrowDown", "s", "d"].includes(v)
+                ? 1
+                : 0;
+            if (d) {
+              e.preventDefault();
+              choosePeg((game.peg + 8 + d) % 8);
+            }
+          }
+          return;
+        }
         if (v === "g" && !e.repeat && game.i === 0) {
           $("doubleBag")?.click();
           return;
@@ -8301,6 +8404,284 @@
         }
       }
 
+      const duelColors = ["#ffbc36", "#35e4db"],
+        duelShade = ["#d15929", "#1367a4"];
+      function fairText(text, x, y, size = 11, color = snow) {
+        g.save();
+        g.textAlign = "center";
+        g.font = "800 " + size + "px Onest, sans-serif";
+        g.fillStyle = dk;
+        g.fillText(text, round(x), round(y) + 1);
+        g.fillStyle = color;
+        g.fillText(text, round(x), round(y));
+        g.restore();
+      }
+      const ringSpots = Array.from({ length: 8 }, (_, j) => [
+        144 + round(96 * Math.sin((j * Math.PI) / 4)),
+        97 - round(67 * Math.cos((j * Math.PI) / 4)),
+      ]);
+      const sampleField = ringField(false);
+      function ringChoice(a, t) {
+        const stack = t.field.pegs[a.peg];
+        return stack.length === 2
+          ? "Колышек закрыт"
+          : !stack.length
+            ? "Набросить кольцо"
+            : stack[0] === seat(t)
+              ? "Закрепить"
+              : t.field.steals[seat(t)]
+                ? "Перехватить"
+                : "Перехват потрачен";
+      }
+      function drawHoop(x, y, side, height = 8, front = false) {
+        for (let j = 0; j <= 42; j++) {
+          const theta = (front ? 0 : Math.PI) + (j * Math.PI) / 42;
+          const u = x + round(Math.cos(theta) * 17),
+            v = y + round(Math.sin(theta) * height);
+          R(u - 3, v - 3, 7, 8, dk);
+        }
+        for (let j = 0; j <= 42; j++) {
+          const theta = (front ? 0 : Math.PI) + (j * Math.PI) / 42;
+          const u = x + round(Math.cos(theta) * 17),
+            v = y + round(Math.sin(theta) * height);
+          R(u - 2, v - 2, 5, 6, duelShade[side]);
+          R(u - 2, v - 2, 5, 4, duelColors[side]);
+          if (j > 26 && j < 35) R(u - 1, v - 2, 3, 1, snow);
+        }
+      }
+      function ringGame(t, a, now) {
+        const shot = t?.lastRing,
+          f = shot && !reduced ? clamp((now - shot.time) / 0.52, 0, 1) : 1;
+        const field = t?.field || sampleField;
+        const stacks = field.pegs.map((s, i) => (f < 1 && shot.peg === i ? s.slice(0, -1) : s));
+        const active = allowedTurn(t),
+          side = seat(t);
+        const after = active && placeRing(field, a.peg, side);
+        const frame = ringScores({ ...field, pegs: stacks });
+        O(144, 119, 129, 86, "#23153880");
+        O(144, 111, 127, 87, dk);
+        O(144, 109, 125, 87, bark);
+        O(144, 106, 125, 86, "#ac6043");
+        for (let j = -110; j <= 110; j += 11) {
+          const h = round(85 * Math.sqrt(1 - (j / 125) ** 2));
+          R(144 + j, 103 + h, 2, 6, bark);
+        }
+        O(144, 99, 127, 87, dk);
+        O(144, 99, 125, 85, "#ffd594");
+        O(144, 99, 121, 82, "#b96944");
+        O(144, 99, 118, 80, "#e6a063");
+        for (let j = -76; j < 80; j++) {
+          const w = round(118 * Math.sqrt(1 - (j / 80) ** 2));
+          if (j % 18 === 0) {
+            R(144 - w, 99 + j, w * 2, 1, "#914638");
+            R(145 - w, 100 + j, w * 2 - 2, 1, "#ffe2a3");
+          }
+          if (w > 16)
+            R(
+              144 - w + (Math.abs(j * 127) % (w * 2 - 31)),
+              99 + j,
+              8 + Math.abs(j % 21),
+              1,
+              "#94423539",
+            );
+        }
+        for (let i = 0; i < 8; i++) {
+          const [x, y] = ringSpots[i],
+            [u, v] = ringSpots[(i + 1) % 8],
+            d = stacks[i].at(-1);
+          const lit = d !== undefined && d === stacks[(i + 1) % 8].at(-1);
+          L(x, y, u, v, 6, bark);
+          L(x, y, u, v, 3, lit ? duelColors[d] : "#8b4842");
+          if (lit) star(round((x + u) / 2), round((y + v) / 2), 4, snow);
+        }
+        O(144, 98, 59, 38, "#ffc481");
+        O(144, 96, 58, 38, bark);
+        O(144, 96, 55, 35, "#302344");
+        if (active) {
+          fairText(after ? ringChoice(a, t) : "Недоступно", 144, 87, 10);
+          fairText(after ? ringScores(after).join(" : ") : "×", 144, 106, 18, duelColors[side]);
+          fairText(after ? "после хода" : "выбери другой", 144, 119, 9, "#efcfbc");
+        } else if (!t) {
+          fairText("Соседи", 144, 92, 13);
+          fairText("+2", 144, 113, 19, gold);
+        } else {
+          fairText(t.done ? "Итог" : "Счёт", 144, 90, 11);
+          fairText(frame.join(" : "), 144, 111, 18);
+        }
+        ringSpots.forEach(([x, y], i) => {
+          const stack = stacks[i],
+            d = stack.at(-1);
+          O(x, y + 4, 21, 11, "#68343780");
+          O(x, y, 20, 11, bark);
+          O(x, y, 18, 9, "#ffcb89");
+          if (active && i === a.peg) {
+            O(x, y, 25, 15, after ? snow : pink);
+            O(x, y, 22, 12, bark);
+          }
+          stack.forEach((v, j) => drawHoop(x, y - 6 * j, v));
+          B(x - 5, y - 17, 10, 18, "#b26a42");
+          R(x - 4, y - 16, 4, 16, "#ffe8ac");
+          stack.forEach((v, j) => drawHoop(x, y - 6 * j, v, 8, true));
+          O(x, y - 17, 11, 10, dk);
+          O(x, y - 17, 9, 8, d === undefined ? bark : duelShade[d]);
+          fairText(field.values[i], x, y - 13, 12);
+          if (stack.length === 2) {
+            B(x + 11, y - 16, 6, 7, dk, dk, 1);
+            B(x + 12, y - 14, 4, 5, snow, dk, 1);
+            B(x + 9, y - 11, 10, 8, duelColors[d], dk, 1);
+            R(x + 13, y - 9, 2, 4, dk);
+          }
+        });
+        actors(t);
+        for (let d = 0; d < 2; d++) {
+          const x = d ? 252 : 35;
+          O(x, 208, 21, 4, dk);
+          O(x, 207, 19, 3, duelColors[d]);
+          for (let j = 0; j < 5; j++) {
+            const left = 5 - Math.floor(((t?.step || 0) + (d === (t?.starter ?? 0) ? 1 : 0)) / 2);
+            O((d ? 218 : 70) + (d ? -1 : 1) * j * 9, 206, 4, 4, dk);
+            if (j < left) O((d ? 218 : 70) + (d ? -1 : 1) * j * 9, 206, 3, 3, duelColors[d]);
+          }
+        }
+        if (f < 1) {
+          let [x, y] = ringSpots[shot.peg],
+            u = round((shot.side ? 251 : 37) * (1 - f) + x * f),
+            v = round(
+              171 * (1 - f) + (y - 6 * (field.pegs[shot.peg].length - 1)) * f - 195 * f * (1 - f),
+            );
+          const h = round(2 + 6 * Math.abs(Math.cos(f * 6.28)));
+          drawHoop(u, v, shot.side, h);
+          drawHoop(u, v, shot.side, h, true);
+        }
+      }
+      function bolaBall(x, y, d) {
+        O(x, y, 6, 6, dk);
+        O(x, y, 5, 5, duelShade[d]);
+        O(x, y - 1, 5, 4, duelColors[d]);
+        R(x - 3, y - 3, 3, 2, snow);
+      }
+      function bolaGame(t, a, now) {
+        const board = t || { cup: cupMode, step: 0, begin: 0, lock: 0, offset: 0 };
+        if (!t) now = reduced ? 1 : a.t;
+        const shot = t?.shot,
+          age = shot ? now - shot.time : 10,
+          moving = age < 1.38 || t?.over || t?.done;
+        const side = moving ? shot.side : board.turn || 0;
+        const launch = moving ? shot : bolaLaunch(board, now);
+        const id = t?.players[side],
+          skin = peers.find((q) => q[0] === id)?.[1];
+        const shade = ["#ff7064", "#ffbd3e", "#5ddccf"];
+        O(224, 196, 58, 8, "#27174599");
+        for (let x of [193, 259]) {
+          B(x - 7, 184, 22, 9, wood);
+          B(x, 22, 9, 164, "#c57448");
+          R(x + 1, 23, 3, 160, "#ffcd87");
+          B(x - 2, 19, 13, 7, bark);
+          R(x - 2, 19, 13, 2, "#ffd796");
+          O(x + 4, 16, 5, 5, gold);
+          O(x + 3, 15, 2, 2, snow);
+        }
+        for (let i = 0; i < 3; i++) {
+          const y = round(barY(board, i, now));
+          B(189, y - 4, 84, 8, shade[i]);
+          R(190, y - 3, 82, 2, "#ffffffaa");
+          for (let x of [197, 263]) {
+            O(x, y, 4, 4, dk);
+            O(x, y, 2, 2, gold);
+          }
+          O(248, y, 11, 11, dk);
+          O(248, y, 9, 9, "#472855");
+          fairText(3 - i, 248, y + 4, 12);
+          for (let d = 0; d < 2; d++) {
+            const x = d ? 237 : 228;
+            if ((age < flightTime && side === d ? shot.before : t?.masks[d]) & (1 << i)) {
+              L(x, y, x, y + 13, 2, dk);
+              O(x, y + 14, 4, 4, dk);
+              O(x, y + 14, 3, 3, duelColors[d]);
+            }
+          }
+        }
+        O(36, 196, 28, 5, "#29214f88");
+        O(36, 195, 24, 3, duelColors[side]);
+        g.drawImage(
+          id === me ? (worldSkin ? sprites[worldSkin] : pose("front")) : sprites[skin ?? (side ? 4 : 2)],
+          9,
+          140,
+          52,
+          60,
+        );
+        const contact = moving ? age - flightTime : -1;
+        if (!moving) {
+          const forecast = castBola({ ...board, masks: t?.masks || [0, 0] }, now, side);
+          for (let j = 1; j <= 14; j++) {
+            const p = bolaPose(launch, j / 16);
+            O(p.x, p.y, 1, 1, snow);
+          }
+          const y = round(launch.target);
+          const tint = forecast.bar < 0 ? snow : gold;
+          B(164, y - 2, 14, 5, tint, dk, 1);
+          for (let i = 0; i < 10; i++) R(177 + i, y - 10 + i, 1, 21 - 2 * i, dk);
+          for (let i = 0; i < 8; i++) R(178 + i, y - 7 + i, 1, 15 - 2 * i, tint);
+          if (forecast.bar >= 0) {
+            const impact = barY(board, forecast.bar, now + flightTime);
+            O(218, impact, 6, 6, dk);
+            O(218, impact, 5, 5, gold);
+            if (forecast.perfect) star(218, round(impact), 4, snow);
+          }
+          L(48, 171, launch.x, launch.y, 3, dk);
+          L(48, 171, launch.x, launch.y, 1, snow);
+        }
+        if (contact < 0) {
+          const p = bolaPose(launch, moving ? clamp(age / flightTime, 0, 1) : 0);
+          L(p.x - p.dx, p.y - p.dy, p.x + p.dx, p.y + p.dy, 4, dk);
+          L(p.x - p.dx, p.y - p.dy, p.x + p.dx, p.y + p.dy, 2, snow);
+          for (let sign of [-1, 1]) bolaBall(p.x + sign * p.dx, p.y + sign * p.dy, side);
+        } else if (shot.bar >= 0) {
+          const y = barY(board, shot.bar, now);
+          const k = reduced ? 1 : clamp(contact / 0.42, 0, 1);
+          const p = bolaPose(shot, 1);
+          for (let sign of [1, -1]) {
+            const u = sign * p.dx,
+              v = sign * p.dy + shot.gap,
+              angle = k * 5.5;
+            const x = 218 + (1 - k) * (u * Math.cos(angle) - v * Math.sin(angle)) + sign * 6 * k;
+            const h = y + (1 - k) * (v * Math.cos(angle) + u * Math.sin(angle)) + k * (16 + sign * 4);
+            L(218, y - 5, x, h, 4, dk);
+            L(218, y - 5, x, h, 2, snow);
+            bolaBall(x, h, side);
+          }
+        } else if (contact < 0.4) {
+          const p = bolaPose(shot, 1 + contact / flightTime);
+          for (const sign of [-1, 1])
+            bolaBall(p.x + sign * p.dx, p.y + sign * p.dy + contact * 68, side);
+          L(p.x - p.dx, p.y - p.dy + contact * 68, p.x + p.dx, p.y + p.dy + contact * 68, 2, snow);
+        }
+        if (moving && contact >= 0 && contact < 1.2) {
+          fairText(shot.value ? "+" + shot.value : "Мимо", 136, 83, 23, shot.value ? gold : snow);
+          fairText(
+            shot.set
+              ? "Все три!"
+              : shot.perfect
+                ? "Точно!"
+                : !shot.value
+                  ? shot.gap > 0
+                    ? "Бери выше"
+                    : "Бери ниже"
+                  : "Зацеп!",
+            136,
+            100,
+            11,
+          );
+        }
+        for (let d = 0; d < 2; d++) {
+          for (let j = 0; j < 5; j++) {
+            const left = 5 - Math.floor((board.step + (d === 0 ? 1 : 0)) / 2),
+              x = (d ? 182 : 58) + j * 12;
+            O(x, 207, 5, 5, dk);
+            if (j < left) O(x, 207, 4, 4, duelColors[d]);
+          }
+        }
+      }
       function fairFrame() {
         const t = table(),
           a = game,
@@ -8317,132 +8698,12 @@
             towerGame(t, a, now);
             return;
           }
-          if (i !== 1 && i !== 3) actors(t);
-          if (toss(i)) {
-            if (i === 4) {
-              O(144, 146, 92, 9, "#32245680");
-              B(60, 27, 168, 120, bark);
-              R(61, 140, 166, 3, "#b96b44");
-              B(64, 31, 160, 102, "#e3a161");
-              for (let j = 0; j < 60; j++)
-                R(67 + ((j * 51) % 145), 33 + ((j * 137) % 97), 4 + (j % 8), 1, "#aa522c45");
-              for (const x of [68, 220]) for (const y of [34, 130]) O(x, y, 1, 1, bark);
-              for (const [x, y, n] of [
-                [144, 81, 5],
-                [92, 50, 3],
-                [196, 50, 3],
-                [92, 116, 1],
-                [196, 116, 1],
-              ]) {
-                O(x, y, 17, 10, wood);
-                O(x, y - 2, 15, 9, "#efb775");
-                B(x - 2, y - 15, 4, 15, gold);
-                R(x - 2, y - 15, 2, 15, "#fff3b8");
-                const lit = t?.bonus?.[0] === x && t.bonus[1] === y;
-                O(x, y - 16, 4, 4, lit ? gold : berry);
-                if (lit) star(x, y - 16, 5, gold);
-                g.fillStyle = dk;
-                g.font = "bold 11px Onest";
-                g.fillText(n, x + 19, y);
-              }
-            } else if (i === 5) {
-              for (let d of [-1, 1]) {
-                O(144 + d * 65, 151, 24, 4, "#31224277");
-                B(140 + d * 65, 30, 8, 114, "#d78b4f");
-                R(141 + d * 65, 31, 2, 112, "#ffd28e");
-                R(140 + d * 65, 32, 8, 4, bark);
-                B(128 + d * 65, 142, 32, 7, wood);
-              }
-              for (let n = 0; n < 3; n++) {
-                B(82, 41 + n * 39, 124, 6, [teal, gold, pink][n]);
-                R(83, 41 + n * 39, 122, 2, "#fff8be88");
-                O(61, 44 + n * 39, 10, 10, "#352447");
-                g.fillStyle = snow;
-                g.font = "bold 12px Onest";
-                g.fillText(3 - n, 57, 48 + n * 39);
-              }
-            }
-            if (!t) {
-              for (const d of [-1, 1]) {
-                const x = 144 + 30 * d,
-                  c = d > 0 ? "#ff7469" : "#7697ff";
-                if (i === 4) {
-                  for (let j = 0; j < 54; j++)
-                    O(x + round(17 * Math.cos(j * 0.12)), 167 + round(9 * Math.sin(j * 0.12)), 2, 2, c);
-                } else {
-                  L(x - 12, 174, x, 163, 2, "#fff0ce");
-                  L(x, 163, x + 12, 174, 2, "#fff0ce");
-                  for (const j of [-1, 1]) {
-                    O(x + j * 12, 174, 7, 7, "#2a1a42");
-                    O(x + j * 12, 173, 6, 6, c);
-                    O(x + j * 12 - 2, 171, 2, 2, snow);
-                  }
-                }
-              }
-              return;
-            }
-            const wind = t.wind;
-            const end = 144 + round(wind * 153);
-            L(144, 13, end, 13, 2, snow);
-            for (const h of [-4, 4]) L(end, 13, end - Math.sign(wind) * 6, 13 + h, 2, gold);
-            for (const b of t?.bags || []) {
-              const k = reduced ? 1 : clamp((now - b.time) / 0.64, 0, 1);
-              if (k >= 1) {
-                if (!reduced && now - b.time < 1.1) {
-                  g.font = "bold 13px Onest";
-                  g.fillStyle = snow;
-                  g.fillText(
-                    b.v ? "+" + b.v : "Мимо",
-                    b.x - 8,
-                    b.y - 12 - round((now - b.time - 0.64) * 20),
-                  );
-                }
-                if (b.v === 0) continue;
-              }
-              const x = round(144 + (b.x - 144) * k),
-                y = round(183 + (b.y - 183) * k);
-              const color = b.side ? pink : "#659dff",
-                z = y - round(54 * sinArc(k));
-              O(x, y + 3, 7, 3, "#39244977");
-              if (i === 4) {
-                for (let j = 0; j < 54; j++)
-                  O(round(x + 16 * Math.cos(j * 0.12)), round(z + 9 * Math.sin(j * 0.12)), 2, 2, color);
-              } else if (i === 5) {
-                let dx = round(12 * Math.sin(10 * k)),
-                  dy = round(12 * Math.cos(10 * k));
-                L(x - dx, z - dy, x + dx, z + dy, 2, snow);
-                O(x - dx, z - dy, 5, 5, color);
-                O(x + dx, z + dy, 5, 5, color);
-              }
-            }
-            if (allowedTurn(t)) {
-              const u = round(144 + (a.aim + t.wind) * 85);
-              for (let k = 0; k < 10; k++)
-                O(round(144 + ((u - 144) * k) / 10), 183 - 13 * k, 1, 1, snow);
-              O(u, 53, 4, 4, snow);
-              O(u, 53, 2, 2, berry);
-              const start = round(144 + a.aim * 85);
-              if (Math.abs(start - u) > 3) {
-                L(start, 17, u, 17, 2, snow);
-                const d = Math.sign(t.wind);
-                L(u - 4 * d, 13, u, 17, 2, gold);
-                L(u - 4 * d, 21, u, 17, 2, gold);
-              }
-              if (a.charge !== null) {
-                const hitY = round(183 - 169 * strength());
-                O(u, hitY, 4, 4, dk);
-                O(u, hitY, 3, 3, gold);
-              }
-              B(65, 196, 158, 12, dk);
-              for (const y of i === 5 ? [44, 83, 122] : [50, 81, 116])
-                R(68 + round((183 - y) * 0.9) - 6, 197, 12, 10, teal);
-              if (a.charge !== null) {
-                const w = round(152 * strength());
-                R(68, 199, w, 6, gold);
-                R(67 + w, 194, 3, 15, snow);
-              }
-            }
-          } else if (i === 1) {
+          if (i === 4) return ringGame(t, a, now);
+          if (i === 5) {
+            a.seen = now;
+            return bolaGame(t, a, now);
+          }
+          if (i === 1) {
             O(144, 203, 134, 9, "#32245680");
             for (const x of [26, 248]) {
               B(x, 157, 14, 43, "#673b39");
@@ -8581,6 +8842,8 @@
           pucks: "Самая быстрая победа.",
           stage: "Очки за точность и серии без промахов.",
           bags: "Очки за четыре броска в последнем раунде.",
+          ringsV2: "Очки за колышки и связи в конце партии.",
+          bolasV2: "Сумма пяти бросков с бонусами за точность и три высоты.",
         };
         holder.append(
           elem(
@@ -8618,8 +8881,13 @@
             if (rankings[kind]) select.add(new Option(name + " · Архив", kind));
           } else if (trialNames[kind]) select.add(new Option(name, kind));
           else
-            for (let suffix of ["", "Cup"])
-              select.add(new Option(name + (suffix ? " · Кубок" : " · Классика"), kind + suffix));
+            for (let suffix of ["", "Cup"]) {
+              const label = name + (suffix ? " · Кубок" : " · Классика");
+              const entry = fairKey(kind, Boolean(suffix));
+              select.add(new Option(label, entry));
+              if (entry !== kind + suffix && rankings[kind + suffix])
+                select.add(new Option(label + " · Архив", kind + suffix));
+            }
         }
         select.value = k;
         select.onchange = () => {

@@ -1,3 +1,4 @@
+import { placeRing, ringScores, ringField, castBola } from "./duels.mjs";
 // A single physical table per activity in the shared park. Public state contains no session keys.
 const { abs, hypot, round, min, max } = Math;
 const clamp = (v, a, b) => max(a, min(b, v));
@@ -113,16 +114,6 @@ export function cupMove(cells) {
   search(5, 1, -Infinity, Infinity);
   return chosen;
 }
-const pegs = [
-  [144, 81, 5],
-  [92, 50, 3],
-  [196, 50, 3],
-  [92, 116, 1],
-  [196, 116, 1],
-];
-function bonusPeg(t) {
-  return (t.startPeg + Math.floor(t.throws / 2) * 2) % pegs.length;
-}
 function newWind(t) {
   return (Math.random() - 0.5) * (t.cup ? 0.75 : 0.42);
 }
@@ -151,14 +142,19 @@ function reset(table, now) {
     const col = 1 + Math.floor(Math.random() * 2);
     table.cells[35 + col] = table.cells[41 - col] = 3;
   }
-  if (["bags", "rings", "bolas"].includes(table.kind))
+  if (table.kind === "rings" || table.kind === "bolas") {
+    Object.assign(table, { frame: [0, 0], over: 0 });
+    if (table.kind === "rings")
+      Object.assign(table, { field: ringField(table.cup), lastRing: null, turn: table.starter ?? 0 });
+    else Object.assign(table, { masks: [0, 0], shot: null, offset: Math.random() * Math.PI * 2 });
+  }
+  if (table.kind === "bags")
     Object.assign(table, {
       bags: [],
       wind: table.cup ? newWind(table) : 0.08,
       frame: [0, 0],
       over: 0,
       throws: 0,
-      startPeg: Math.floor(Math.random() * 5),
     });
   if (table.kind === "stack")
     Object.assign(table, { blocks: [[0, 68]], drop: null, builders: [], heightRecorded: 0 });
@@ -191,7 +187,25 @@ function play(t, m, now, side) {
     if (t.line.length) settle(t, t.players[side], "Четыре фишки в ряд!");
     else if (t.cells.every(Boolean)) settle(t, 0, "Ничья");
     t.lock = now + 0.45;
-  } else if (["bags", "rings", "bolas"].includes(t.kind)) {
+  } else if (t.kind === "rings") {
+    if (t.over) return;
+    const field = placeRing(t.field, m.peg, side);
+    if (!field) return;
+    t.lastRing = { side, peg: m.peg, time: now };
+    t.field = field;
+    t.frame = ringScores(field);
+    t.lock = now + 0.76;
+    if (t.step === 9) t.over = now + 1.35;
+  } else if (t.kind === "bolas") {
+    if (t.over || m.release !== true) return;
+    const at = Number.isFinite(m.seen) ? clamp(m.seen, max(t.lock, now - 0.18), now) : now;
+    const shot = castBola(t, at, side);
+    t.shot = { ...shot, side, time: at };
+    t.frame[side] += shot.value;
+    t.masks[side] = shot.mask;
+    t.lock = at + 1.38;
+    if (t.step === 9) t.over = at + 1.9;
+  } else if (t.kind === "bags") {
     if (t.over || !Number.isFinite(m.angle) || !Number.isFinite(m.power)) return;
     let x = 144 + clamp(m.angle, -1, 1) * 85 + t.wind * 85,
       y = 183 - clamp(m.power, 0, 1) * 169;
@@ -201,49 +215,18 @@ function play(t, m, now, side) {
         : y >= 29 && y <= 130 && abs(x - 144) <= 43 + (y - 29) * 0.19
           ? 1
           : 0;
-    let target = -1,
-      special = false;
-    if (t.kind === "bags" && t.cup) {
+    let special = false;
+    if (t.cup) {
       special =
         !t.bags.some((b) => b.side === side && b.special) && (m.double === true || t.throws >= 6);
       if (special) v *= 2;
     }
-    if (t.kind === "rings") {
-      target = pegs.findIndex(([u, w]) => hypot(x - u, (y - w) * 1.3) < (t.cup ? 14 : 17));
-      const peg = pegs[target];
-      v = peg?.[2] || 0;
-      if (v) [x, y] = peg;
-      if (t.cup && v) {
-        if (t.bags.some((b) => b.side === side && b.target === target)) v = 0;
-        else if (target === bonusPeg(t)) {
-          special = true;
-          v += 2;
-        }
-      }
-    }
-    if (t.kind === "bolas") {
-      const rung = [44, 83, 122].findIndex((u) => abs(u - y) <= (t.cup ? 9 : 12));
-      v = rung < 0 || abs(x - 144) > 61 ? 0 : 3 - rung;
-      if (v) {
-        y = 44 + rung * 39;
-        target = rung;
-        if (t.cup) {
-          const taken = new Set(
-            t.bags.filter((b) => b.side === side && b.target >= 0).map((b) => b.target),
-          );
-          if (taken.size === 2 && !taken.has(rung)) {
-            special = true;
-            v += 5;
-          }
-        }
-      }
-    }
     t.frame[side] += v;
-    t.bags.push({ x: round(x), y: round(y), v, side, time: now, target, special });
+    t.bags.push({ x: round(x), y: round(y), v, side, time: now, special });
     t.wind = newWind(t);
     t.lock = now + 1.12;
     t.throws++;
-    if (t.throws === (t.kind === "bags" ? 8 : 6)) t.over = now + 1.95;
+    if (t.throws === 8) t.over = now + 1.95;
   } else if (t.kind === "stack") {
     // Compensate for one snapshot interval. The server computes the position.
     const at = Number.isFinite(m.seen) ? clamp(m.seen, max(t.lock, now - 0.18), now) : now;
@@ -372,25 +355,63 @@ function botThrow(t) {
   if (!t.cup)
     return {
       angle: -t.wind + (Math.random() - 0.5) * 0.6,
-      power: (t.kind === "rings" ? 0.6 : 0.72) + (Math.random() - 0.5) * 0.42,
+      power: 0.72 + (Math.random() - 0.5) * 0.42,
     };
-  let x = 144,
-    y = 57;
-  const used = t.bags.filter((b) => b.side === 1).map((b) => b.target);
-  if (t.kind === "rings") {
-    const priority = (i) => pegs[i][2] + (i === bonusPeg(t) ? 2 : 0);
-    const best =
-      [0, 1, 2, 3, 4]
-        .filter((i) => !used.includes(i) && abs((pegs[i][0] - 144) / 85 - t.wind) <= 1)
-        .sort((a, b) => priority(b) - priority(a))[0] ?? 0;
-    [x, y] = pegs[best];
-  }
-  if (t.kind === "bolas") y = 44 + 39 * ([0, 1, 2].find((i) => !used.includes(i)) ?? 0);
+  const y = 57;
   return {
-    angle: (x - 144) / 85 - t.wind + (Math.random() - 0.5) * 0.32,
+    angle: -t.wind + (Math.random() - 0.5) * 0.32,
     power: (183 - y) / 169 + (Math.random() - 0.5) * 0.18,
     double: abs(t.wind) < 0.13,
   };
+}
+// Negamax prefers preserving the single steal until it can break a chain.
+export function ringBot(t, random = Math.random) {
+  function choices(field, side, depth, alpha, beta) {
+    const scores = ringScores(field);
+    if (!depth)
+      return scores[side] - scores[1 - side] + 0.85 * (field.steals[side] - field.steals[1 - side]);
+    for (let i = 0; i < 8; i++) {
+      const next = placeRing(field, i, side);
+      if (!next) continue;
+      alpha = Math.max(alpha, -choices(next, 1 - side, depth - 1, -beta, -alpha));
+      if (alpha >= beta) break;
+    }
+    return alpha;
+  }
+  let best = -Infinity,
+    peg;
+  for (let i = 0; i < 8; i++) {
+    const next = placeRing(t.field, i, t.turn);
+    if (!next) continue;
+    const v =
+      -choices(next, 1 - t.turn, Math.min(9 - t.step, t.cup ? 4 : 2), -Infinity, Infinity) +
+      random() * (t.cup ? 2.2 : 4.5);
+    if (v > best) {
+      peg = i;
+      best = v;
+    }
+  }
+  return peg;
+}
+const botTimers = new WeakMap();
+function botCast(t, now) {
+  let plan = botTimers.get(t);
+  if (!plan || plan.round !== t.round || plan.step !== t.step) {
+    let best = -Infinity;
+    plan = { step: t.step, round: t.round, at: now };
+    for (let dt = 0; dt < 3.6; dt += 0.025) {
+      const shot = castBola(t, now + dt, 1);
+      const fresh = shot.bar >= 0 && !(t.masks[1] & (1 << shot.bar));
+      const v = shot.value + (fresh ? 2.5 : 0) - dt * 0.31 + Math.random() * 0.45;
+      if (v > best) {
+        best = v;
+        plan.at = now + dt;
+      }
+    }
+    plan.at += (Math.random() - 0.5) * (t.cup ? 0.21 : 0.39);
+    botTimers.set(t, plan);
+  }
+  if (now >= plan.at) play(t, { release: true }, now, 1);
 }
 export class Fair {
   tables = new Map();
@@ -468,6 +489,7 @@ export class Fair {
     let side = t.players.indexOf(p.id);
     if (side === -1) return;
     if (m.op === "again" && t.done) {
+      if (kind === "rings") t.starter = 1 - (t.starter ?? 0);
       reset(t, now);
       return;
     }
@@ -536,7 +558,9 @@ export class Fair {
             1,
           );
         }
-      } else if (t.turn === 1)
+      } else if (t.turn === 1 && kind === "rings") play(t, { peg: ringBot(t) }, age, 1);
+      else if (t.turn === 1 && kind === "bolas") botCast(t, age);
+      else if (t.turn === 1)
         play(
           t,
           kind === "four" ? { col: t.cup ? cupMove(t.cells) : choose(t.cells) } : botThrow(t),
@@ -550,7 +574,6 @@ export class Fair {
       ...t,
       now: this.age,
       gate: t.kind === "pucks" ? opening(t, this.age) : undefined,
-      bonus: t.cup && t.kind === "rings" ? pegs[bonusPeg(t)].slice(0, 2) : undefined,
       x: t.kind === "stack" ? blockX(t, this.age) : undefined,
       nextX: t.kind === "stack" ? blockX(t, this.age + 0.1) : undefined,
       pucks: t.pucks?.map(({ x, y }) => ({ x: round(x), y: round(y) })),

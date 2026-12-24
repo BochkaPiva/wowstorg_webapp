@@ -15,6 +15,7 @@ export async function dinoOrders(userId: string) {
     },
     select: {
       id: true,
+      closedAt: true,
       startDate: true,
       endDate: true,
       rentalStartPartOfDay: true,
@@ -50,6 +51,7 @@ export async function dinoOrders(userId: string) {
       const events = order.greenwichRatingEvents;
       return {
         id: order.id,
+        closedAt: order.closedAt?.getTime(),
         base: rentalCoins(roundMoney(rental)),
         perfect:
           order.greenwichRatingOverdueDelta >= 0 &&

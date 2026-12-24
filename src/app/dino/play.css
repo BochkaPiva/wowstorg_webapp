@@ -854,6 +854,7 @@
   font-weight: 720;
   font-size: 13px;
 }
+.da-table .dn-food-price {font: 700 12px/1.4 Onest, sans-serif;color:#704d23;}
 .da-table button:disabled {
   opacity: 0.5;
 }

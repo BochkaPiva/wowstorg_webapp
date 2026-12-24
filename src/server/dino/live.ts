@@ -5,7 +5,19 @@ import { Records } from "../../../docs/dino/park/records.mjs";
 import { fairKey } from "../../../docs/dino/park/duels.mjs";
 import { prisma } from "@/server/db";
 import { change, command, festival } from "./account";
-import { describe, medals, games, gameNames, type Progress, type Result } from "@/lib/park";
+import {
+  artifacts,
+  track,
+  rooms,
+  winPayout,
+  calendar,
+  describe,
+  medals,
+  games,
+  gameNames,
+  type Progress,
+  type Result,
+} from "@/lib/park";
 import { advance, ageAt, stage, type Pet } from "@/app/dino/pet";
 import { parkPortrait } from "@/app/dino/Dino";
 import { day } from "@/lib/dino-rewards";
@@ -223,6 +235,7 @@ async function standings(room: Room) {
     const pet = advance(r.pet as unknown as Pet, Date.now()),
       progress = r.progress as unknown as Progress;
     if (!pet.character && !room.members.some((m) => m.number === r.number)) continue;
+    calendar(progress, Date.now());
     profiles.set(r.number, card(r.number, pet, progress));
     personal.set(r.number, { pet, progress });
   }
@@ -304,7 +317,7 @@ export class Live {
       const member = room.members.find((m) => m.token === token && m.user.id === user.id);
       if (!member) return false;
       const player = room.park.players.get(member.id);
-      if (msg.op === "wear" || msg.op === "festival") {
+      if (["wear", "festival", "claim", "spin", "room"].includes(String(msg.op))) {
         const input = command.parse(msg);
         const s = await change(user, randomUUID(), input, tx);
         player.bird = s.progress.bird;
@@ -471,7 +484,19 @@ export class Live {
               });
               lastBoard = scores;
             }
-            if (welcome) Object.assign(data, { token, id, guest: number, medals, games, gameNames });
+            if (welcome)
+              Object.assign(data, {
+                token,
+                id,
+                guest: number,
+                medals,
+                games,
+                gameNames,
+                artifacts,
+                track,
+                rooms,
+                winPayout,
+              });
             send(data, welcome ? "welcome" : "");
             welcome = false;
             failures = 0;

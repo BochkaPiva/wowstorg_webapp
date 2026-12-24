@@ -15,7 +15,7 @@ import {
   moments,
   actions,
   advance,
-  care,
+  payForCare,
   ageAt,
   purchase,
   stages,
@@ -55,10 +55,10 @@ const sections = [
   "album",
   "wallet",
 ];
-function careAtAction(p: Pet, a: Act, step?: number) {
+function careAtAction(p: Pet, a: Act, unlimited:boolean,step?: number) {
   const at = Date.now();
   const prev = advance(p, at);
-  return { at, prev, next: care(prev, a, at, step) };
+  return { at, prev, next: payForCare(prev,a,at,step,unlimited) };
 }
 function flyout(rect: DOMRect, previous: number, opposite = false) {
   const edge =
@@ -101,6 +101,7 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
   // Access comes from the active session and is never stored with the pet.
   const partner = role === "GREENWICH";
   const unlimited = role === "WOWSTORG";
+  const [theme,setTheme]=useState("");
   const [item, wear] = useState(-1);
   const [parkCoins, earn] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -143,6 +144,7 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
           if (seq !== ticket.current) return;
           update(s.pet);
           wear(s.progress.item);
+          setTheme(s.progress.theme || "");
           earn(s.progress.coins);
           fail(false);
           clock(Date.now());
@@ -308,7 +310,7 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
     </>
   );
   function act(a: Act, step?: number, zone: Zone = "head") {
-    const { at, prev, next } = careAtAction(p, a, step);
+    const { at, prev, next } = careAtAction(p,a,unlimited,step);
     clock(at);
     if (next === prev) return;
 
@@ -397,7 +399,7 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
     eating = tab === "meal";
   return (
     <>
-      <Scenery key="room" sleepMs={sleeping ? NAP_MS : undefined} />
+      <Scenery key="room" theme={theme} sleepMs={sleeping ? NAP_MS : undefined} />
       <div
         className="dn-room"
         data-meal={eating || undefined}
@@ -627,6 +629,8 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
         </nav>
         {eating ? (
           <Feed
+            unlimited={unlimited}
+            busy={busy||failed}
             target={petButton}
             age={actual}
             p={p}

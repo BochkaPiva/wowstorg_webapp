@@ -119,7 +119,19 @@ club = (() => {
     if (!s.mine && !s.team && !s.profiles && !s.issue) return;
     if (s.issue) warn(s.issue);
     const old = scope.mine;
-    for (const key of ["mine", "medals", "team", "visitors", "profiles", "games", "gameNames"])
+    for (const key of [
+      "mine",
+      "medals",
+      "team",
+      "visitors",
+      "profiles",
+      "games",
+      "gameNames",
+      "artifacts",
+      "track",
+      "rooms",
+      "winPayout",
+    ])
       if (s[key]) scope[key] = s[key];
     const p = scope.mine;
     if (!p) return;
@@ -134,19 +146,18 @@ club = (() => {
     buddy = p.bird;
     lastDaily = p.daily & 1 ? p.day : -1;
     dock.replaceChildren();
-    const next = Math.floor(p.level / 5);
-    badge(dock, 6 + Math.min(3, next));
-    const title = node(dock, "Сезон", "span");
-    node(
-      title,
-      next < 4
-        ? scope.medals[6 + next][0] + " · " + (150 * (next + 1) - p.xp) + " XP"
-        : "Все огни зажжены",
-      "small",
+    const available = p.level > 0 && p.claimed !== (1 << p.level) - 1;
+    badge(dock, 6 + Math.min(3, Math.floor(p.level / 5)));
+    const title = node(
+      dock,
+      p.tickets ? "Крутить колесо" : available ? "Забрать приз" : "Сезон",
+      "span",
     );
+    node(title, "Огни аллеи · " + Math.min(20, p.activated) + "/20 дн.", "small");
     dock.title = title.lastChild.textContent;
     dock.setAttribute("aria-label", "Сезон. " + dock.title);
     if (old && s.mine) {
+      if (p.month !== old.month) focusTier = 0;
       const earned = p.coins - old.coins;
       if (p.unlocked.length > old.unlocked.length) warn("В коллекции · " + p.recent[0]);
       else if (p.day === old.day && p.walks > old.walks) {
@@ -211,6 +222,10 @@ club = (() => {
       [25, 0, 31, 30],
       [7, 80, 66, 16],
       [11, 1, 58, 28],
+      [12, 0, 56, 30],
+      [12, 24, 56, 20],
+      [17, 46, 46, 30],
+      [11, 0, 58, 27],
     ][index];
     const s = Math.min(63 / w, 58 / h);
     pen.drawImage(art[index], x, y, w, h, (80 - w * s) / 2, (96 - h * s) / 2, w * s, h * s);
@@ -224,6 +239,369 @@ club = (() => {
     m.max = total;
     m.value = v;
   }
+  let focusTier = 0,
+    wheelView = false,
+    pendingSpin = false,
+    spinTimer;
+  function rewardIcon(el, reward) {
+    if (typeof reward === "number" && reward < 0) return badge(el, -reward);
+    const c = canvas(el, 40, 40);
+    const rect = (x, y, w, h, color) => {
+      c.fillStyle = color;
+      c.fillRect(x, y, w, h);
+    };
+    if (typeof reward === "number") {
+      for (const [x, y] of [
+        [6, 9],
+        [13, 14],
+      ])
+        for (const [i, col] of ["#5a2742", "#ed8636", "#ffce45"].entries()) {
+          rect(x + i * 2, y + 4, 21 - i * 4, 14, col);
+          rect(x + 3, y + i * 2, 15, 22 - i * 4, col);
+        }
+      rect(22, 19, 3, 12, "#d27936");
+      rect(20, 18, 2, 11, "#fff59a");
+    } else {
+      rect(3, 7, 34, 27, "#241931");
+      rect(5, 9, 30, 23, reward === "blue" ? "#6266bc" : "#89ded3");
+      rect(7, 27, 26, 4, "#f8bc7e");
+      rect(10, 12, 9, 11, "#fff4c5");
+      rect(24, 20, 6, 6, "#8a4c51");
+      rect(23, 16, 8, 5, "#419680");
+      rect(25, 13, 4, 6, "#72ca70");
+    }
+  }
+  function mountain(c, m) {
+    const rect = (x, y, w, h, color) => {
+      c.fillStyle = color;
+      c.fillRect(x, y, w, h);
+    };
+    const grad = c.createLinearGradient(0, 0, 0, 75);
+    grad.addColorStop(0, "#24234e");
+    grad.addColorStop(1, "#8274c3");
+    rect(0, 0, 260, 80, grad);
+    for (let j = 0; j < 70; j++) rect((j * 71) % 260, (j * j * 11) % 54, 1, 1, "#fff3efad");
+    for (let y = -14; y <= 14; y++) {
+      const x = Math.floor(Math.sqrt(196 - y * y));
+      rect(208 - x, 24 + y, x * 2, 1, "#ffdda2");
+    }
+    for (let k = 0; k < 2; k++)
+      for (let x = 0; x < 260; x += 2) {
+        const y = Math.round(42 + k * 12 + 6 * Math.sin(x / 16) + 5 * Math.cos(x / 7 + k));
+        rect(x, y, 2, 80 - y, k ? "#3e4879" : "#655f9e");
+      }
+    for (let i = 0; i < 26; i++) {
+      const x = (i * 43) % 260;
+      for (let h = 0; h < 14; h++) {
+        const w = Math.floor(h / 2);
+        rect(x - w, 47 + (i % 5) + 2 * h, 2 * w + 1, 2, "#262b57");
+      }
+    }
+    rect(0, 67, 260, 13, "#aebdee");
+    for (let x = 0; x < 260; x += 3) rect(x, 65 + Math.round(2 * Math.sin(x * 0.24)), 3, 4, "#d9e3ff");
+    for (const [i, x] of [142, 161, 227, 246].entries()) {
+      rect(x - 1, 52, 2, 16, "#312448");
+      rect(x - 4, 47, 8, 10, "#312448");
+      rect(x - 2, 45, 4, 3, "#312448");
+      rect(x - 3, 49, 6, 6, m.level >= (i + 1) * 5 ? "#ffcc64" : "#707eaf");
+      if (m.level >= (i + 1) * 5) rect(x - 1, 49, 2, 6, "#ffffdb");
+    }
+    rect(178, 69, 34, 3, "#7778ac");
+    c.drawImage(sprite(me), 171, 13, 48, 58);
+  }
+  function wheel(m) {
+    const box = node(panel, "", "div", "pp-wheel");
+    const c = canvas(box, 246, 246);
+    const pi = Math.PI;
+    c.translate(123, 123);
+    for (let i = 0; i < 6; i++) {
+      c.save();
+      c.rotate((i * pi) / 3);
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.arc(0, 0, 116, (-pi * 2) / 3, -pi / 3);
+      c.closePath();
+      c.fillStyle = ["#efbe65", "#79dbc1", "#bc9cff"][i % 3];
+      c.fill();
+      c.strokeStyle = "#231733";
+      c.lineWidth = 4;
+      c.stroke();
+      c.fillStyle = "#261e38";
+      c.textAlign = "center";
+      c.font = "bold 14px Onest,Arial";
+      c.fillText(["Пропуск", "Талисман", "Легенда"][i % 3], 0, -73);
+      c.fillRect(-3, -105, 6, 6);
+      c.restore();
+    }
+    c.beginPath();
+    c.arc(0, 0, 36, 0, 2 * pi);
+    c.fillStyle = "#261e38";
+    c.fill();
+    const center = canvas(box, 48, 58);
+    center.canvas.className = "hub";
+    center.drawImage(sprite(me), 0, 0, 48, 58);
+    const result = node(panel, "", "div", "pp-result");
+    function reveal() {
+      result.replaceChildren();
+      if (m.artifact >= 0) {
+        node(result, "+15 монет  ·  Сувенир", "small");
+        node(result, scope.artifacts[m.artifact][0], "h2");
+        node(result, scope.artifacts[m.artifact][1], "p");
+        btn(
+          result,
+          "В инвентарь",
+          () => {
+            wheelView = false;
+            show(1);
+          },
+          "pp-link",
+        );
+      }
+    }
+    if (m.artifact >= 0) c.canvas.style.transform = "rotate(" + -60 * m.artifact + "deg)";
+    if (pendingSpin && m.spins > pendingSpin - 1) {
+      pendingSpin = false;
+      const anim = c.canvas.animate(
+        [{ transform: "rotate(0deg)" }, { transform: "rotate(" + (1440 - 60 * m.artifact) + "deg)" }],
+        { duration: reduced ? 1 : 2700, easing: "cubic-bezier(.11,.57,.14,1)" },
+      );
+      anim.finished.then(reveal);
+    } else reveal();
+    if (m.tickets) {
+      const spin = btn(
+        panel,
+        "Крутить  ·  " + m.tickets,
+        () => {
+          pendingSpin = m.spins + 1;
+          spin.disabled = true;
+          spin.textContent = "Крутим…";
+          persist({ op: "spin", serial: m.spins });
+          clearTimeout(spinTimer);
+          spinTimer = setTimeout(() => {
+            if (pendingSpin) {
+              pendingSpin = false;
+              if (dlg.open && wheelView) show(0);
+            }
+          }, 8500);
+        },
+        "pp-primary",
+      );
+    }
+    node(
+      panel,
+      "Каждое вращение приносит 15 монет и один из трёх сувениров с равным шансом. Скидки и изменение рейтинга пока только для ознакомления.",
+      "p",
+    );
+    btn(
+      panel,
+      "Назад к сезону",
+      () => {
+        wheelView = false;
+        show(0);
+      },
+      "pp-link",
+    );
+  }
+  function season(m) {
+    const head = node(panel, "", "div", "pp-landscape");
+    mountain(canvas(head, 260, 80), m);
+    const info = node(head, "");
+    const [year, month] = m.month.split("-").map(Number);
+    node(
+      info,
+      "До " +
+        new Date(year, month, 0).toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) +
+        " включительно",
+      "small",
+    );
+    node(info, "Огни аллеи", "h2");
+    node(info, "Уровень " + m.level + " из 20  ·  " + m.xp + " XP", "b");
+    const goal = btn(
+      panel,
+      "",
+      () => {
+        wheelView = true;
+        show(0);
+      },
+      "pp-goal",
+    );
+    node(
+      goal,
+      m.tickets ? "Крутить колесо" : m.wheelEarned ? "Колесо сезона" : "Активные дни",
+      "strong",
+    );
+    node(goal, Math.min(m.activated, 20) + " / 20   ›", "b");
+    const lights = node(panel, "", "div", "pp-days");
+    for (let k = 0; k < 20; k++) node(lights, "", "i", k < m.activated ? "lit" : "");
+    node(
+      panel,
+      m.wheelEarned
+        ? "Сезон пройден. Заработанные вещи и вращения останутся в инвентаре."
+        : "Для колеса нужны 1 000 XP и 20 активных дней. За день закончи три разные игры. Дни можно пропускать.",
+      "p",
+    );
+    const claimed = (i) => !!(m.claimed & (1 << (i - 1)));
+    if (!focusTier) focusTier = scope.track.findIndex((_, i) => !claimed(i + 1)) + 1 || 20;
+    const row = node(panel, "", "div", "pp-track");
+    const page = Math.floor((focusTier - 1) / 5) * 5;
+    const step = (i) => {
+      focusTier = i;
+      show(0);
+    };
+    const arrow = (sign, label) => {
+      const a = btn(row, label, () => step(page + 1 + sign * 5));
+      a.disabled = page + sign * 5 < 0 || page + sign * 5 > 15;
+      a.ariaLabel = sign < 0 ? "Предыдущие уровни" : "Следующие уровни";
+    };
+    arrow(-1, "‹");
+    for (let i = page + 1; i <= page + 5; i++) {
+      const prize = scope.track[i - 1];
+      const tile = btn(row, "", () => step(i), focusTier === i ? "focus" : "");
+      tile.ariaLabel = "Уровень " + i;
+      rewardIcon(tile, prize);
+      node(tile, (claimed(i) ? "✓ " : "") + i, "b");
+      if (i <= m.level && !claimed(i)) tile.classList.add("ready");
+    }
+    arrow(1, "›");
+    const i = focusTier,
+      gift = scope.track[i - 1];
+    const name =
+      typeof gift === "string"
+        ? scope.rooms[gift]
+        : gift > 0
+          ? gift + " " + (gift < 5 ? "монеты" : "монет")
+          : scope.medals[-gift][0];
+    const duplicate =
+      typeof gift === "string" ? m.rooms.includes(gift) : gift < 0 && m.unlocked.includes(-gift);
+    const detail = node(panel, "", "div", "pp-detail");
+    const d = node(detail, "");
+    node(d, duplicate && !claimed(i) ? name + " · повтор" : name, "strong");
+    node(
+      d,
+      claimed(i)
+        ? "Получено"
+        : m.level < i
+          ? "Ещё " + (50 * i - m.xp) + " XP"
+          : duplicate
+            ? "За повтор +5 монет"
+            : "Награда за " + i + "-й уровень",
+      "small",
+    );
+    if (!claimed(i) && m.level >= i) {
+      const take = btn(
+        detail,
+        "Забрать",
+        () => {
+          take.disabled = true;
+          persist({ op: "claim", month: m.month, tier: i });
+          setTimeout(() => (take.disabled = false), 5000);
+        },
+        "on",
+      );
+    } else if (claimed(i) && !(gift > 0))
+      btn(
+        detail,
+        "Открыть",
+        () => {
+          selectedLoot = gift < 0 ? -gift : 0;
+          show(1);
+        },
+        "on",
+      );
+    node(panel, "Сегодня   ·   " + m.todayXp + " / 50 XP", "h3");
+    node(
+      panel,
+      (m.walks === 3 ? "✓ День засчитан" : "Разные игры   " + m.walks + "/3") + "   ·   10 + 10 + 20 XP",
+      "strong",
+    );
+    node(
+      panel,
+      m.todayBonus
+        ? "✓ Бонус дня получен   +10 XP"
+        : "Ещё 10 XP за любое одно условие — игру дня, победу, партию с коллегой, закрытую заявку или игру при сытости от 40 и энергии от 30.",
+      "p",
+    );
+    const guide = node(panel, "", "details", "pp-pay");
+    node(guide, "Сколько платят за победу", "summary");
+    node(
+      guide,
+      "В каждой игре за день платим за лучшую победу. Если выиграешь в более сложном режиме, получишь разницу. За победу над коллегой — 4 монеты. В таблице сначала классика, затем Кубок.",
+      "p",
+    );
+    scope.games.forEach((kind, i) => {
+      const amounts = scope.winPayout[kind];
+      const line = node(guide, "", "div", "pp-line");
+      node(line, scope.gameNames[i]);
+      node(line, amounts[0] === amounts[1] ? String(amounts[0]) : amounts.join(" / "), "b");
+    });
+  }
+  function inventory(m) {
+    node(panel, "Монеты   ·   " + m.coins, "h2");
+    const room = node(panel, "", "details", "pp-pay");
+    node(room, "Комната  ·  " + (scope.rooms[m.theme] || "Обычная"), "summary");
+    for (const key of ["", "mint", "blue"]) {
+      const own = !key || m.rooms.includes(key);
+      const line = btn(
+        room,
+        (scope.rooms[key] || "Обычная") +
+          (own
+            ? key === m.theme
+              ? "  ✓"
+              : "  ·  Применить"
+            : key === "mint"
+              ? "  ·  8-й уровень"
+              : "  ·  16-й уровень"),
+        () => persist({ op: "room", theme: key }),
+        "pp-link",
+      );
+      line.disabled = !own || m.theme === key;
+    }
+    const items = node(panel, "", "details", "pp-pay");
+    items.open = m.artifact >= 0;
+    node(items, "Артефакты  ·  " + m.spins, "summary");
+    node(
+      items,
+      "Предпросмотр. Сувениры сохраняются в инвентаре. На цены заявок и рабочий рейтинг они пока не влияют.",
+      "p",
+    );
+    scope.artifacts.forEach(([title, desc], i) => {
+      node(items, title + "   × " + m.relics[i], "strong");
+      node(items, desc, "p");
+    });
+    const sample = node(items, "", "details", "pp-pay");
+    node(sample, "Как это будет работать", "summary");
+    node(sample, "Пример для аренды на 10 000 ₽. Условия расчёта демонстрационные.", "p");
+    const label = node(sample, "Рейтинг до применения", "label");
+    const slider = node(label, "", "input");
+    slider.type = "range";
+    slider.max = 100;
+    slider.value = 85;
+    const quote = node(sample, "", "div");
+    const percent = (n) => (n >= 90 ? 30 : n >= 75 ? 25 : n >= 60 ? 20 : 10);
+    function estimate() {
+      const score = Number(slider.value),
+        discount = percent(score);
+      quote.replaceChildren();
+      node(quote, "Рейтинг " + score + "   ·   Скидка " + discount + "%", "strong");
+      for (const [title, tier] of [
+        ["Без артефакта", discount],
+        ["Пропуск +10", percent(score + 10)],
+        ["Легенда", 30],
+      ]) {
+        const row = node(quote, "", "div", "pp-line");
+        node(row, title);
+        node(row, ((100 - tier) * 100).toLocaleString("ru-RU") + " ₽", "b");
+      }
+      node(
+        quote,
+        "Если идеальный возврат принесёт 2 балла, с талисманом будет 4. На цену этой заявки талисман не влияет.",
+        "p",
+      );
+    }
+    slider.oninput = estimate;
+    estimate();
+    node(panel, "Гардероб", "h3");
+  }
   function show(n = 0) {
     if (!scope.mine) return;
     view = n;
@@ -236,11 +614,12 @@ club = (() => {
     tabbar.replaceChildren();
     const mine = scope.mine,
       t = scope.team;
-    ["Сезон", "Призы", "Каток", "Дино"].forEach((v, i) =>
+    ["Сезон", "Инвентарь", "Каток", "Дино"].forEach((v, i) =>
       btn(
         tabbar,
         v,
         () => {
+          wheelView = false;
           selected = guestNo;
           show(i);
         },
@@ -249,47 +628,12 @@ club = (() => {
     );
     btn(tabbar, "×", close, "pp-close").ariaLabel = "Закрыть";
     if (n === 0) {
-      const head = node(panel, "", "div", "pp-night");
-      const h = node(head, "");
-      const [year, month] = mine.month.split("-").map(Number);
-      const end = new Date(year, month, 0).toLocaleDateString("ru-RU", {
-        day: "numeric",
-        month: "long",
-      });
-      node(h, "До " + end + " включительно", "small");
-      node(h, "Огни аллеи", "h2");
-      node(h, "Уровень " + mine.level + " / 20    ·    " + mine.xp + " XP", "strong");
-      const ctx = canvas(head, 96, 100);
-      ctx.drawImage(sprite(me), 8, 0, 80, 96);
-      const next = Math.floor(mine.level / 5);
-      node(
-        panel,
-        next < 4
-          ? "Зажги четыре фонаря на Снежной аллее. До приза «" +
-              scope.medals[6 + next][0] +
-              "» ещё " +
-              (150 * (next + 1) - mine.xp) +
-              " XP."
-          : "Аллея сияет. Все четыре приза открыты!",
-        "p",
-      );
-      const line = node(panel, "", "div", "pp-path");
-      for (let j = 0; j < 4; j++) {
-        const i = j + 6;
-        const prize = btn(
-          line,
-          "",
-          () => {
-            selectedLoot = i;
-            show(1);
-          },
-          j < next ? "lit" : j === next ? "next" : "",
-        );
-        prize.ariaLabel = scope.medals[i][0];
-        badge(prize, i);
-        node(prize, (mine.unlocked.includes(i) ? "✓ " : "") + 5 * (j + 1) + " ур.", "span");
+      if (wheelView) {
+        wheel(mine);
+        return;
       }
-      const index = mine.day % 6;
+      season(mine);
+      const index = mine.target;
       btn(
         panel,
         "Игра дня  ·  " + scope.gameNames[index] + "   →",
@@ -303,15 +647,9 @@ club = (() => {
         },
         "pp-primary",
       );
-      node(panel, "Сегодня", "h3");
-      mine.tasks.forEach((name, j) => {
-        const row = node(panel, "", "div", "pp-line");
-        node(row, name);
-        node(row, mine.done[j] ? "Готово" : "+10 XP", "b");
-      });
-      const ready = mine.sat >= 40 && mine.energy >= 30;
       const care = node(panel, "", "div", "pp-care");
-      node(care, "Прогулка   ·   " + mine.walks + " из 3 игр", "strong");
+      const ready = mine.sat >= 40 && mine.energy >= 30;
+      node(care, "Дино после прогулки", "strong");
       const stats = node(care, "", "div", "pp-stats");
       for (const [text, v] of [
         ["Сытость", mine.sat],
@@ -331,7 +669,6 @@ club = (() => {
               "Сыграй в три разные игры, чтобы получить +1 к доверию. Победа даёт +8 к настроению, другая партия +5. Каждая стоит 4 сытости и 3 энергии.",
         "p",
       );
-      if (mine.walks < 3) node(care, "+5 XP за каждую при сытости от 40 и энергии от 30.", "small");
       if (!ready && mine.walks < 3) node(care, "Позаботиться о Дино →", "a").href = "/dino";
       btn(
         panel,
@@ -344,15 +681,11 @@ club = (() => {
       );
       node(panel, "За три победы на арене — ледяная корона.", "p");
       meter("Победы за неделю в разных играх", mine.week, 5);
-      node(
-        panel,
-        "За пять побед в разных играх — 20 монет и 30 XP. За обычную победу — 5 XP, за ничью или поражение — 1 XP.",
-        "p",
-      );
+      node(panel, "Пять побед в разных играх приносят ещё 20 монет сверх дневного лимита.", "p");
       meter("Монеты за игры сегодня", mine.paid, 15);
       node(
         panel,
-        "Первая победа +5, игра дня +5, победа над коллегой +3, над ботом или на трассе +1. Улучшение рекорда +3. Недельный приз сверх лимита.",
+        "Первые три разные игры дают по монете. Первая победа дня и победа в игре дня дают ещё по две. Первое улучшение рекорда за день даёт одну.",
         "p",
       );
       node(
@@ -372,6 +705,7 @@ club = (() => {
         "pp-link",
       );
     } else if (n === 1) {
+      inventory(mine);
       const list = node(panel, "", "div", "pp-list");
       const idx = selectedLoot;
       scope.medals.forEach(([title], j) => {
@@ -682,7 +1016,12 @@ club = (() => {
     }
     requestAnimationFrame(frame);
   }
-  dock.onclick = () => show(0);
+  dock.onclick = () => {
+    focusTier = 0;
+    selectedLoot = scope.mine.item >= 0 ? scope.mine.item : 0;
+    wheelView = !!scope.mine.tickets;
+    show(0);
+  };
   return {
     sync,
     load,

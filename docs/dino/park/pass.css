@@ -261,68 +261,6 @@ body:not(.live) > :is(button, footer, #keys) {
     padding: 14px;
   }
 }
-#passport .pp-night {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: linear-gradient(100deg, #312662, #454881);
-  margin: -20px -20px 16px;
-  padding: 16px 24px;
-  color: #fff;
-}
-#passport .pp-night h2 {
-  color: white;
-  margin: 3px 0;
-  font-size: clamp(22px, 6vw, 31px);
-  letter-spacing: -0.04em;
-}
-#passport .pp-night strong {
-  color: #ffdb83;
-  font-size: 14px;
-}
-#passport .pp-night canvas {
-  width: 26%;
-  max-width: 96px;
-}
-#passport .pp-path {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  margin: 10px 0 0;
-  position: relative;
-}
-.pp-path:before {
-  content: "";
-  position: absolute;
-  top: 40%;
-  left: 12%;
-  right: 12%;
-  height: 3px;
-  background: #50466e;
-}
-#passport .pp-path button {
-  padding: 4px;
-  position: relative;
-  display: grid;
-  justify-items: center;
-  color: #cbbee0;
-  font-size: 12px;
-  gap: 6px;
-}
-#passport .pp-path canvas {
-  border-radius: 50%;
-  background: #383153;
-  width: min(60px, 15vw);
-  aspect-ratio: 1;
-  object-fit: contain;
-  height: auto;
-}
-#passport .pp-path .next canvas {
-  box-shadow: 0 0 0 2px #ffda74;
-  background: #56416a;
-}
-#passport .pp-path .lit canvas {
-  box-shadow: 0 0 0 2px #7de0c4;
-}
 #passport .pp-care {
   margin: 8px 0 14px;
   padding: 14px 16px;
@@ -381,10 +319,6 @@ body:not(.live) > :is(button, footer, #keys) {
   }
 }
 @media (max-width: 520px) {
-  #passport .pp-night {
-    margin: -14px -14px 12px;
-    padding: 12px 16px;
-  }
   header {
     padding-left: 8px;
     padding-right: 8px;
@@ -417,4 +351,170 @@ body:not(.live) > :is(button, footer, #keys) {
 .pp-stats b {
   font-size: 18px;
   color: #8aeacd;
+}
+
+#passport .pp-landscape {
+  margin: -20px -20px 8px;
+  position: relative;
+  isolation: isolate;
+}
+#passport .pp-landscape canvas {
+  width: 100%;
+  min-height: 116px;
+  object-fit: cover;
+  object-position: right;
+}
+.pp-landscape > div {
+  position: absolute;
+  inset: 0;
+  padding: 5% 5% 0;
+  background: linear-gradient(90deg, #211e47 0%, #211e47a0 43%, transparent 69%);
+}
+#passport .pp-landscape h2 {
+  color: #fff;
+  font-size: clamp(22px, 6vw, 31px);
+  letter-spacing: -0.045em;
+  margin: 3px 0;
+}
+#passport .pp-landscape b {
+  color: #ffe08a;
+  font-size: 13px;
+}
+#passport .pp-goal {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  padding: 8px 0;
+  font-size: 16px;
+  align-items: center;
+}
+.pp-goal b {
+  color: #ffdd84;
+}
+.pp-days {
+  display: flex;
+  gap: 3px;
+}
+.pp-days i {
+  height: 8px;
+  flex: 1;
+  background: #50436c;
+  border-radius: 2px;
+}
+.pp-days i:nth-of-type(5n):not(:last-child) {
+  margin-right: 4px;
+}
+.pp-days .lit {
+  background: #ffd977;
+}
+#passport .pp-track {
+  display: grid;
+  grid-template-columns: 22px repeat(5, minmax(0, 1fr)) 22px;
+  gap: 6px;
+  margin: 16px 0 10px;
+}
+#passport .pp-track button {
+  padding: 0;
+  font-size: 26px;
+}
+#passport .pp-track button[aria-label^="Уровень"] {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  font-size: 13px;
+  background: #393255;
+  padding: 5px 0;
+  color: #e0dbff;
+}
+#passport .pp-track button.ready {
+  background: #254a54;
+  color: #9dffda;
+}
+#passport .pp-track button.focus {
+  outline: 2px solid #ffda74;
+  color: #ffda74;
+}
+#passport .pp-track canvas {
+  width: 76%;
+  aspect-ratio: 1;
+  height: auto;
+  object-fit: contain;
+}
+.pp-detail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 60px;
+  border-bottom: 1px solid #534673;
+  padding-bottom: 8px;
+}
+#passport .pp-detail small {
+  display: block;
+}
+.pp-pay {
+  margin: 12px 0;
+  padding: 10px 0;
+  border-block: 1px solid #ffffff1c;
+}
+.pp-pay summary {
+  color: #99edd8;
+  cursor: pointer;
+  font-weight: 650;
+}
+.pp-wheel {
+  margin: 8px auto 16px;
+  width: min(68vw, 246px);
+  position: relative;
+}
+.pp-wheel:after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: calc(50% - 13px);
+  border: 13px solid transparent;
+  border-top: 23px solid #fff2d2;
+}
+#passport .pp-result {
+  text-align: center;
+}
+@media (max-width: 520px) {
+  #passport .pp-landscape {
+    margin: -14px -14px 6px;
+  }
+  #passport .pp-track {
+    gap: 4px;
+    grid-template-columns: 18px repeat(5, minmax(0, 1fr)) 18px;
+  }
+  #passport nav button {
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+  #passport .pp-landscape small {
+    font-size: 11px;
+  }
+}
+#passport .pp-wheel .hub {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 19.5%;
+}
+#passport .pp-pay input {
+  display: block;
+  accent-color: #86e4ce;
+  width: 100%;
+  margin: 14px 0;
+}
+#passport .pp-pay p,
+#passport .pp-result p,
+#passport .pp-days + p {
+  margin: 10px 0 14px;
+}
+#passport .pp-link + p {
+  margin-top: 10px;
+}
+#passport .pp-landscape small {
+  color: #eee9ff;
 }

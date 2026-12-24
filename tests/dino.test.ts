@@ -231,19 +231,19 @@ describe("Дино", () => {
   it("еда помогает разным показателям", () => {
     const p = { ...initial(start), energy: 44, mood: 43 };
     expect(care(p, "apple", start)).toMatchObject({
-      sat: 76,
+      sat: 78,
       energy: 59,
       mood: 43,
     });
     expect(care(p, "berry", start)).toMatchObject({
-      sat: 70,
-      mood: 61,
+      sat: 60,
+      mood: 45,
       energy: 44,
     });
     expect(care(p, "soup", start)).toMatchObject({
       sat: 90,
       energy: 44,
-      mood: 43,
+      mood: 55,
       heavy: false,
     });
     expect(care({ ...p, sat: 100 }, "berry", start).mood).toBe(43);

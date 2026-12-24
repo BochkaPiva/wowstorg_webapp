@@ -359,8 +359,9 @@ function drawing({
   character = null,
 }: Appearance) {
   const [skin, hat, neck, hands, specs = 0, shirt = 0] = look.map((v, i) => {
-    if (i === 1 && [0, 4, 9, 11].includes(trophy)) return 0;
-    if (i === 2 && [1, 5, 6].includes(trophy)) return 0;
+    if (i === 1 && [0, 4, 9, 11, 12, 15].includes(trophy)) return 0;
+    if (i === 2 && [1, 5, 6, 14].includes(trophy)) return 0;
+    if (i === 4 && trophy === 13) return 0;
     if (i === 5 && trophy === 1) return 0;
     return v;
   }),

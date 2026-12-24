@@ -18,6 +18,7 @@ export function rentalCoins(rubles: number) {
 }
 export type OrderReward = {
   id: string;
+  closedAt?: number;
   base: number;
   perfect: boolean;
   review: boolean;

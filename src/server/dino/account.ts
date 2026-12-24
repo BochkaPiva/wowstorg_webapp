@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
@@ -5,7 +6,7 @@ import {
   advance,
   initial,
   petName,
-  care,
+  payForCare,
   purchase,
   collect,
   remember,
@@ -17,7 +18,19 @@ import {
   type MemoryId,
 } from "@/app/dino/pet";
 import { day, rewardStart, type OrderReward } from "@/lib/dino-rewards";
-import { award, calendar, describe, newProgress, unlock, type Progress, type Result } from "@/lib/park";
+import {
+  artifacts,
+  takeGift,
+  spinWheel,
+  seasonBonus,
+  award,
+  calendar,
+  describe,
+  newProgress,
+  unlock,
+  type Progress,
+  type Result,
+} from "@/lib/park";
 import { dinoOrders } from "./orders";
 
 const look = z.array(z.number().int().nonnegative()).length(6).refine(validLook);
@@ -70,6 +83,13 @@ const old = z.object({
 });
 export const command = z.discriminatedUnion("op", [
   z.object({ op: z.literal("open"), legacy: old.optional(), last: z.number().int().optional() }),
+  z.object({
+    op: z.literal("claim"),
+    tier: z.number().int().min(1).max(20),
+    month: z.string().regex(/^\d{4}-\d{2}$/),
+  }),
+  z.object({ op: z.literal("spin"), serial: z.number().int().nonnegative() }),
+  z.object({ op: z.literal("room"), theme: z.enum(["", "blue", "mint"]) }),
   z.object({ op: z.literal("visit") }),
   z.object({
     op: z.literal("name"),
@@ -89,7 +109,7 @@ export const command = z.discriminatedUnion("op", [
   z.object({
     op: z.literal("wear"),
     slot: z.enum(["bird", "item", "title"]),
-    index: z.number().int().min(-1).max(11),
+    index: z.number().int().min(-1).max(15),
   }),
   z.object({
     op: z.literal("festival"),
@@ -169,10 +189,13 @@ export async function change(
       d = day(now);
     let p = advance(row ? (row.pet as unknown as Pet) : initial(now), now);
     const g = row ? (row.progress as unknown as Progress) : newProgress();
+    const balance = p.coins;
+    const parkBalance = g.coins;
     calendar(g, now);
+    p.coins += g.coins - parkBalance;
     if (row && (await tx.dinoEvent.findUnique({ where: { userId_key: { userId, key } } })))
       return { pet: p, progress: g, number: row.number };
-    const balance = p.coins;
+
     const unlimited = user.role === "WOWSTORG";
     if (input.op === "open" && input.legacy && !p.character && input.legacy.character) {
       const imported = restore(input.legacy, orders, now, unlimited);
@@ -185,13 +208,23 @@ export async function change(
       g.visit = d;
       p = collect(p, p.visits + 1, []);
     }
-    if (input.op === "open") p = collect(p, p.visits, orders);
+    if (input.op === "open") {
+      if (orders.some((o) => o.closedAt && day(o.closedAt) === d)) seasonBonus(g);
+      p = collect(p, p.visits, orders);
+    }
+    if (input.op === "claim" || input.op === "spin") {
+      const before = g.coins;
+      if (input.op === "claim" && input.month === g.month) takeGift(g, input.tier);
+      if (input.op === "spin") spinWheel(g, input.serial, () => randomInt(artifacts.length));
+      p.coins += g.coins - before;
+    }
+    if (input.op === "room" && (!input.theme || g.rooms.includes(input.theme))) g.theme = input.theme;
     if (input.op === "name")
       p = { ...p, name: petName(input.name), character: p.character ?? input.character ?? null };
     if (input.op === "buy" && p.character) p = purchase(p, input.look, unlimited);
     if (input.op === "care" && p.character) {
       const a = input.action;
-      const next = care(p, a, now, input.step);
+      const next = payForCare(p, a, now, input.step, unlimited);
       const memory =
         a === "pet"
           ? (input.zone ?? "head")

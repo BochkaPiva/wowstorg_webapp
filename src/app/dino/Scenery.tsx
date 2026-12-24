@@ -270,8 +270,9 @@ export const Rug = memo(function Rug() {
   );
 });
 const Interior = memo(function Interior({
-  night = false,
+  night = false, theme,
 }: {
+  theme?:string;
   night?: boolean;
 }) {
   return (
@@ -279,8 +280,8 @@ const Interior = memo(function Interior({
       <Pixel scenery width={264} height={224} className="dn-wall" stretch>
         <defs>
           <linearGradient id="wall" x2="0" y2="1">
-            <stop stopColor={night ? "#47458c" : "#f2bce1"} />
-            <stop offset="1" stopColor={night ? "#8883c7" : "#ffceab"} />
+            <stop stopColor={night ? "#47458c" : theme==="mint"?"#89ded3":theme==="blue"?"#6873be":"#f2bce1"} />
+            <stop offset="1" stopColor={night ? "#8883c7" : theme==="mint"?"#ffe6b3":theme==="blue"?"#cfb9ef":"#ffceab"} />
           </linearGradient>
           <pattern
             id="mark"
@@ -293,6 +294,10 @@ const Interior = memo(function Interior({
         </defs>
         <rect width="264" height="224" fill="url(#wall)" />
         <rect width="264" height="224" fill="url(#mark)" />
+        {theme && Array.from({length:12},(_,k)=>
+          <g key={k} transform={"translate("+(15+k*22)+" "+(54+((k*17)%6)*12)+")"}>
+            {theme==="blue"?<path fill="#fff4b9" d="M-4 -4h4v2h-2v4h4v-2h2v4h-8zM3 -4h2v2H3z"/>:<path fill="#419595" opacity=".48" d="M0 0v-4h5v2H3v2H1v3H-1V1H-4v-4h2v2h2z"/>}
+          </g>)}
         <path
           d="M0 90L206 224H240L0 50ZM0 103L187 224H142L0 139Z"
           opacity={night ? ".09" : ".26"}
@@ -313,7 +318,7 @@ const Interior = memo(function Interior({
     </div>
   );
 });
-export function Scenery({ sleepMs }: { sleepMs?: number }) {
+export function Scenery({ sleepMs,theme }: { sleepMs?: number;theme?:string }) {
   return (
     <div
       className="dn-world"
@@ -321,8 +326,8 @@ export function Scenery({ sleepMs }: { sleepMs?: number }) {
       style={{ "--night": sleepMs + "ms" } as CSSProperties}
       aria-hidden="true"
     >
-      <Interior />
-      {sleepMs && <Interior night />}
+      <Interior theme={theme} />
+      {sleepMs && <Interior night theme={theme}/>}
     </div>
   );
 }

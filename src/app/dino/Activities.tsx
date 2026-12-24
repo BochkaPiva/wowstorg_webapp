@@ -8,7 +8,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Dino } from "./Dino";
-import { actions, DAY, type Pet, type Act } from "./pet";
+import { actions,mealCost, DAY, type Pet, type Act } from "./pet";
 import { Icon } from "../_ui/Playroom";
 
 type Session = {
@@ -658,7 +658,7 @@ function Bath({ p, age, act, route }: Session) {
   );
 }
 
-const foods = ["apple", "soup", "berry"] as const;
+const foods = ["berry", "apple", "soup"] as const;
 type Food = (typeof foods)[number];
 function Dish({ id }: { id: Food }) {
   return (
@@ -721,6 +721,7 @@ function Dish({ id }: { id: Food }) {
 }
 
 export function Feed({
+  busy,unlimited,
   target,
   p,
   age,
@@ -730,6 +731,7 @@ export function Feed({
   route,
 }: Session & {
   target: HTMLButtonElement | null;
+  busy:boolean;unlimited:boolean;
   now: number;
   message: string;
 }) {
@@ -738,7 +740,7 @@ export function Feed({
     [dish, serve] = useState<Food | null>(null);
   const later = useLater();
   function feed(id: Food) {
-    if (dish || p.heavy) return;
+    if (dish || busy || p.heavy || (!unlimited && mealCost[id]>p.coins)) return;
     serve(id);
     later(() => {
       act(id);
@@ -792,7 +794,7 @@ export function Feed({
                   : "Перетащи угощение ко рту")}
         </strong>
         <span>
-          Сытость {p.sat} / 100 {ready ? " · Рост +12 ч" : ""}
+          Сытость {p.sat}/100 · Монеты {unlimited ? "∞" : p.coins}{ready ? " · Рост +12 ч" : ""}
         </span>
         <div>
           {p.heavy ? (
@@ -803,7 +805,7 @@ export function Feed({
             foods.map((id) => (
               <button
                 key={id}
-                disabled={!!dish}
+                disabled={!!dish||busy||(!unlimited&&mealCost[id]>p.coins)}
                 value={id}
                 onPointerDown={(e) => {
                   if (!e.isPrimary || e.button !== 0) return;
@@ -823,6 +825,7 @@ export function Feed({
               >
                 <Dish id={id} />
                 {actions[id][0]}
+                <b className="dn-food-price">{unlimited||!mealCost[id]?"Бесплатно":mealCost[id]===1?"1 монета":"2 монеты"}</b>
                 <small>
                   {p.sat < 100 ? "+" + actions[id][1] + " сытости" : " "}
                 </small>
@@ -832,8 +835,8 @@ export function Feed({
                     : id === "apple"
                       ? "+15 энергии"
                       : id === "berry"
-                        ? "+18 настроения"
-                        : "Сытный обед"}
+                        ? "+2 настроения"
+                        : "+12 настроения"}
                 </span>
               </button>
             ))

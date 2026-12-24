@@ -39,6 +39,9 @@ const message = z
       "turn",
       "walk",
       "wear",
+      "claim",
+      "spin",
+      "room",
       "festival",
     ]),
   })
@@ -58,7 +61,7 @@ export async function POST(req: Request) {
   }
   const m = message.safeParse(input);
   if (!m.success) return jsonError(400, "Действие недоступно");
-  if (m.data.op === "wear" || m.data.op === "festival") {
+  if (["wear", "festival", "claim", "spin", "room"].includes(m.data.op)) {
     const action = command.safeParse(input);
     if (!action.success) return jsonError(400, "Проверьте данные");
   }

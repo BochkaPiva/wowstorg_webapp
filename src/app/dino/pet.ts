@@ -304,9 +304,9 @@ export function loadPet(key: string) {
   }
 }
 export const actions = {
-  apple: ["Яблоко", 18, 0, 15, 0, "Хрум!"],
-  soup: ["Тыквенный суп", 32, 0, 0, 0, "Вот это обед!"],
-  berry: ["Ягоды", 12, 18, 0, 0, "Кажется, я весь в ягодах!"],
+  apple: ["Яблоко", 20, 0, 15, 0, "Хрум!"],
+  soup: ["Тыквенный суп", 32, 12, 0, 0, "Вот это обед!"],
+  berry: ["Ягоды", 2, 2, 0, 0, "Кажется, я весь в ягодах!"],
   pet: ["Погладить", 0, 12, 0, 0, "Ещё за ушком!"],
   walk: ["Прогулка", -15, 16, -14, -8, "Вот это прогулка!"],
   bath: ["Искупать", 0, 6, 0, 50, "Чистые лапки!"],
@@ -363,6 +363,15 @@ export function care(p: Pet, a: Act, now: number, step?: number) {
     coins: p.coins + bonus,
   };
 }
+export const mealCost = { berry:0, apple:1, soup:2 } as const;
+export function payForCare(p:Pet,a:Act,now:number,step?:number,unlimited=false){
+  const cost=unlimited?0:(a==="apple"||a==="soup"?mealCost[a]:0);
+  if(cost>p.coins)return p;
+  const next=care(p,a,now,step);
+  if(next===p||!cost)return next;
+  return {...next,coins:next.coins-cost};
+}
+
 function validReward(x: OrderReward) {
   return (
     x &&

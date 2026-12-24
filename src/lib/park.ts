@@ -128,6 +128,8 @@ export function newProgress() {
     won: false,
     daily: 0,
     weekly: 0,
+    weekGames: 0,
+    weekDays: 0,
     coins: 0,
     plays: games.map(() => 0),
     wins: games.map(() => 0),
@@ -163,6 +165,8 @@ export function calendar(p: Progress, now: number) {
     });
   }
   p.payouts ??= games.map(() => 0);
+  p.weekGames ??= 0;
+  p.weekDays ??= 0;
   // Profiles created before the Snow King season have nine counters.
   p.outings ??= 0;
   while (p.plays.length < games.length) p.plays.push(0);
@@ -183,6 +187,8 @@ export function calendar(p: Progress, now: number) {
   if (week !== p.week) {
     p.week = week;
     p.weekly = 0;
+    p.weekGames = 0;
+    p.weekDays = 0;
   }
   if (d !== p.day) {
     p.day = d;
@@ -200,6 +206,7 @@ export function describe(p: Progress) {
     target,
     todayBonus: !!(p.daily & 8),
     week: count(p.weekly),
+    variety: count(p.weekGames),
     walks: count(p.outings ?? 0),
     level: level(p.xp),
     birds: [1, 3, 6].map((n) => count(p.cups) >= n || p.feathers >= n * 2),
@@ -225,20 +232,23 @@ export function takeGift(p: Progress, tier: number) {
   else unlock(p, -prize);
   return true;
 }
+// Three prizes and a blank, each repeated twice on the wheel.
+export const wheelOutcomes = artifacts.length + 1;
 export function spinWheel(p: Progress, serial: number, draw: () => number) {
   if (p.tickets <= 0 || p.spins !== serial) return false;
   const index = draw();
-  if (!Number.isInteger(index) || index < 0 || index >= artifacts.length) return false;
+  if (!Number.isInteger(index) || index < 0 || index >= wheelOutcomes) return false;
   p.tickets--;
   p.spins++;
-  p.artifact = index;
+  p.artifact = index === artifacts.length ? -1 : index;
+  if (p.artifact === -1) return true;
   p.relics[index]++;
   p.coins += 15;
   return true;
 }
-function seasonXp(p: Progress, value: number) {
-  const delta = Math.min(50 - p.todayXp, value);
-  p.todayXp += delta;
+function seasonXp(p: Progress, value: number, weekly = false) {
+  const delta = weekly ? value : Math.min(50 - p.todayXp, value);
+  if (!weekly) p.todayXp += delta;
   p.xp = Math.min(1000, p.xp + delta);
   p.levels = level(p.xp);
   if (!p.wheelEarned && p.xp === 1000 && p.activated >= 20) {
@@ -265,12 +275,19 @@ export function award(p: Progress, r: Result, now: number, pet?: Pet) {
     return 0;
   }
   p.plays[i]++;
+  if (!(p.weekGames & (1 << i))) {
+    p.weekGames |= 1 << i;
+    if (count(p.weekGames) === 6) seasonXp(p, 10, true);
+  }
   // Three distinct games per Omsk day count as playtime. Repeats stay free.
   const active = count(p.outings) < 3 && !(p.outings & (1 << i));
   const cared = pet && pet.sat >= 40 && pet.energy >= 30;
   if (active) {
     p.outings |= 1 << i;
-    if (count(p.outings) === 3) p.activated++;
+    if (count(p.outings) === 3) {
+      p.activated++;
+      if (++p.weekDays === 3) seasonXp(p, 20, true);
+    }
     seasonXp(p, count(p.outings) === 3 ? 20 : 10);
     coins++;
   }

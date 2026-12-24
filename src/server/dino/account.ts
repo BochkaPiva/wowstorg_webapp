@@ -19,7 +19,7 @@ import {
 } from "@/app/dino/pet";
 import { day, rewardStart, type OrderReward } from "@/lib/dino-rewards";
 import {
-  artifacts,
+  wheelOutcomes,
   takeGift,
   spinWheel,
   seasonBonus,
@@ -85,7 +85,7 @@ export const command = z.discriminatedUnion("op", [
   z.object({ op: z.literal("open"), legacy: old.optional(), last: z.number().int().optional() }),
   z.object({
     op: z.literal("claim"),
-    tier: z.number().int().min(1).max(20),
+    tier: z.union([z.number().int().min(1).max(20), z.literal("all")]),
     month: z.string().regex(/^\d{4}-\d{2}$/),
   }),
   z.object({ op: z.literal("spin"), serial: z.number().int().nonnegative() }),
@@ -214,8 +214,12 @@ export async function change(
     }
     if (input.op === "claim" || input.op === "spin") {
       const before = g.coins;
-      if (input.op === "claim" && input.month === g.month) takeGift(g, input.tier);
-      if (input.op === "spin") spinWheel(g, input.serial, () => randomInt(artifacts.length));
+      if (input.op === "claim" && input.month === g.month) {
+        if (input.tier === "all") {
+          for (let i = 1; i <= describe(g).level; i++) takeGift(g, i);
+        } else takeGift(g, input.tier);
+      }
+      if (input.op === "spin") spinWheel(g, input.serial, () => randomInt(wheelOutcomes));
       p.coins += g.coins - before;
     }
     if (input.op === "room" && (!input.theme || g.rooms.includes(input.theme))) g.theme = input.theme;

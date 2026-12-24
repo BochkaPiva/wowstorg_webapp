@@ -74,7 +74,8 @@ it("requires twenty different active days, pays once and carries unclaimed prize
   for (let i = 0; i < 20; i++) {
     const t = seasonStart + (i + Math.floor(i / 4)) * DAY;
     for (const kind of games) award(p, play(kind), t);
-    expect(p.xp).toBe(50 * (i + 1));
+    expect(p.xp).toBeGreaterThanOrEqual(50 * (i + 1));
+    expect(p.todayXp).toBe(50);
     expect(p.activated).toBe(i + 1);
     expect(p.tickets).toBe(i === 19 ? 1 : 0);
   }
@@ -96,6 +97,27 @@ it("requires twenty different active days, pays once and carries unclaimed prize
   expect(spinWheel(p, 0, () => 2)).toBe(false);
   expect(p.relics).toEqual([0, 1, 0]);
   expect(p.coins).toBe(coins + 15);
+});
+it("consumes a blank ticket once without paying out or overwriting owned items", () => {
+  const p = { ...newProgress(), tickets: 2 };
+  expect(spinWheel(p, 0, () => 0)).toBe(true);
+  expect(spinWheel(p, 1, () => 4)).toBe(false);
+  expect(spinWheel(p, 1, () => 3)).toBe(true);
+  expect(spinWheel(p, 1, () => 2)).toBe(false);
+  expect(p).toMatchObject({ tickets: 0, coins: 15, spins: 2, artifact: -1, relics: [1, 0, 0] });
+});
+it("awards weekly variety and attendance once and resets both on Monday in Omsk", () => {
+  const p = newProgress();
+  for (let i = 0; i < 4; i++) {
+    for (const kind of games) award(p, play(kind), now + i * DAY);
+    expect(p.xp).toBe((i + 1) * 50 + 10 + (i >= 2 ? 20 : 0));
+    expect(p.weekDays).toBe(i + 1);
+    expect(describe(p).variety).toBe(10);
+  }
+  calendar(p, Date.parse("2026-12-27T18:00Z"));
+  expect(p.weekDays).toBe(0);
+  expect(describe(p).variety).toBe(0);
+  expect(p.xp).toBe(230);
 });
 it("has a second gate even when XP was already full", () => {
   const p = newProgress();

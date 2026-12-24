@@ -14,6 +14,7 @@ export async function GET(req: Request) {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
   if (new URL(req.url).searchParams.has("events")) return live.join(auth.user, req);
+  if (process.env.NODE_ENV === "development") html = undefined;
   html ??= read("tour.html")
     .replace("/* TRIALS */", () =>
       ["trials", "duels"].map((n) => read(n + ".mjs").replaceAll("export ", "")).join("\n"),

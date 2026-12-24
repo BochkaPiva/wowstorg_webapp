@@ -2179,7 +2179,7 @@
     <header>
       <div>
         <div id="name">Тёплый двор</div>
-        <small id="presence">На связи…</small>
+        <small id="presence">Входим…</small>
       </div>
       <button id="sky">
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
@@ -8199,11 +8199,7 @@
           O(x, base, 23, 4, "#33245366");
           const h = 49 + (reduced ? 0 : round(Math.sin(game.t * 3 + d) * 1.1));
           g.drawImage(
-            id && id === me
-              ? worldSkin
-                ? sprites[worldSkin]
-                : pose("front")
-              : sprites[skin ?? (d ? 4 : 2)],
+            club?.sprite(id) || (id && id===me ? (worldSkin ? sprites[worldSkin] : pose("front")) : sprites[skin ?? (d ? 4 : 2)]),
             x - 21,
             base - h + 6,
             42,
@@ -8658,7 +8654,7 @@
         O(36, 196, 28, 5, "#29214f88");
         O(36, 195, 24, 3, duelColors[side]);
         g.drawImage(
-          id === me ? (worldSkin ? sprites[worldSkin] : pose("front")) : sprites[skin ?? (side ? 4 : 2)],
+          club?.sprite(id) || (id === me ? (worldSkin ? sprites[worldSkin] : pose("front")) : sprites[skin ?? (side ? 4 : 2)]),
           9,
           140,
           52,
@@ -8882,6 +8878,7 @@
       };
       function formatScore(k, n) {
         if (!n) return "—";
+        if(k==="snow")return n.toFixed(1).replace(".",",")+" с";
         if (k === "pucks" || k === "rope") return (n / 1000).toFixed(2).replace(".", ",") + " с";
         return n + ({ stack: " эт.", four: " ход.", golf: " уд." }[k] || " очк.");
       }
@@ -9293,7 +9290,7 @@
             }
           }
         }
-        g.drawImage(pose("front"), 5, 136, 51, 61);
+        g.drawImage(club?.sprite(me) || pose("front"), 5, 136, 51, 61);
       }
       function setupGolf(a) {
         const caddie = elem("div", "", "caddie"),
@@ -9302,7 +9299,7 @@
         canvas.height = 84;
         withInk(canvas, () => {
           O(43, 76, 36, 6, "#140f2b70");
-          g.drawImage(pose("front"), 8, 0, 66, 79);
+          g.drawImage(club?.sprite(me) || pose("front"), 8, 0, 66, 79);
           L(64, 52, 74, 76, 2, snow);
           B(70, 73, 13, 5, ice, dk, 1);
           O(85, 75, 2, 2, snow);
@@ -9535,7 +9532,7 @@
           B(x - 9, 4, 18, 10, dk);
           O(x, 14, 7, 3, gold);
           const jump = reduced ? 0 : round(Math.max(0, Math.sin(a.t * 13)) * 5);
-          g.drawImage(d < 0 ? pose("front") : sprites[2], x - 28, 112 - jump, 56, 67);
+          g.drawImage(d < 0 ? club?.sprite(me) || pose("front") : sprites[2], x - 28, 112 - jump, 56, 67);
           B(x - d * 16, 148, 3, 30, dk);
           O(x - d * 16, 146, 5, 5, ice);
           for (let j = 0; j < 5; j++)
@@ -9649,18 +9646,45 @@
         gameActors = [],
         result = null;
       const peersById = new Map();
-      const actorName = (id) => (id === me ? "Вы" : id < 0 ? "Бот " + -id : "Дино " + id);
-      function emit(body) {
-        if (!token) return;
-        fetch(club ? location.pathname : "/play", {
-          method: "POST",
-          headers: { "X-Park-Player": token, "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-          cache: "no-store",
-        }).catch(() => {});
+      const actorName = (id) => (id === me ? "Вы" : id < 0 ? "Бот " + -id : club?.label(id) || "Дино " + id);
+      const motion = new Map();
+      let identifyUntil=0, joining, padState="";
+      async function emit(body) {
+        if (!token) return false;
+        const session=token;
+        const continuous=(body.op==="walk" && !body.wave && body.call==null)||
+          (body.op==="pad" && !body.fire && !body.dash);
+        if (continuous) {
+          if(motion.has(body.op)){
+            motion.set(body.op,body);
+            return true;
+          }
+          motion.set(body.op,null);
+        }
+        try {
+          const res=await fetch(club ? location.pathname : "/play", {
+            method: "POST",
+            headers: { "X-Park-Player": session, "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+            signal:AbortSignal.timeout(6000),
+            cache: "no-store",
+          });
+          if(!res.ok)throw Error();
+          return session===token;
+        } catch {
+          if(body.op==="walk")lastPos="";
+          if(body.op==="pad")padState="";
+          if(!continuous&&session===token&&body.op!=="join")club?.warn("Не удалось выполнить действие. Повтори ещё раз.");
+          return false;
+        } finally {
+          if(continuous){
+            const latest=motion.get(body.op);
+            motion.delete(body.op);
+            if(latest && session===token && (body.op!=="pad"||viewMatch))void emit(latest);
+          }
+        }
       }
-      function welcome(e) {
-        const s = JSON.parse(e.data);
+      function welcome(s) {
         me = s.id;
         guestNo = s.guest;
         token = s.token;
@@ -9668,6 +9692,7 @@
         const p = s.players.find((p) => p[0] === me);
         if (!started) {
           started = true;
+          identifyUntil=clock+6;
           if (club) void restoreCards().then(() => {
             if (!photos.has(0) && !pendingPhoto) queuePhoto(0, 0.25);
           });
@@ -9694,20 +9719,50 @@
           notice.showModal();
           return;
         }
-        link = new EventSource(club ? location.pathname + "?events=1" : "/events");
-        if (club)
-          link.addEventListener("duplicate", () => {
-            link.close();
-            club.warn("Парк уже открыт на другом устройстве. Закрой его там и обнови страницу.");
-          });
-        link.addEventListener("welcome", welcome);
-        link.addEventListener("renew", () => { renewing = true; });
-        link.onmessage = (e) => sync(JSON.parse(e.data));
+        link?.close();
+        const source = link = new EventSource(club ? location.pathname + "?events=1" : "/events");
+        let incoming=Promise.resolve();
+        const waiting=setTimeout(()=>{
+          if(source===link&&!token)club?.status("Парк долго не отвечает",()=>location.reload());
+        },10000);
+        const stop=(message,label)=>{
+          clearTimeout(waiting);
+          source.close();
+          if(link!==source)return;
+          token="";
+          document.body.classList.remove("live");
+          $("presence").textContent="Пауза";
+          if(viewMatch)showMatch(false);
+          for (const d of document.querySelectorAll("dialog[open]"))d.close();
+          club?.status(message,()=>location.reload(),label);
+        };
+        source.addEventListener("replaced",()=>stop("Игра продолжена в другой вкладке", "Играть здесь"));
+        source.addEventListener("renew", () => { renewing = true; });
+        const receiveFrame=(e,first)=>{
+          const s=JSON.parse(e.data);
+          incoming=incoming.then(async()=>{
+            if(source!==link||source.readyState===EventSource.CLOSED)return;
+            if(s.portraits)await club?.load(s);
+            if(first&&club&&!s.portraits?.[s.guest])throw Error("Missing player");
+            if(source!==link||source.readyState===EventSource.CLOSED)return;
+            if(first){
+              clearTimeout(waiting);
+              welcome(s);
+              paintInvite();
+              club?.status("");
+            }else sync(s);
+          }).catch(()=>stop("Не удалось загрузить парк"));
+        };
+        source.addEventListener("welcome",e=>receiveFrame(e,true));
+        source.onmessage=e=>receiveFrame(e,false);
         link.onerror = () => {
+          if(link!==source)return;
+          if(club && source.readyState===EventSource.CLOSED) return stop("Соединение прервано", "Войти снова");
           if (renewing) { renewing = false; return; }
           token = "";
           document.body.classList.remove("live");
           $("presence").textContent = "Переподключение…";
+          club?.status("Возвращаемся в парк…",()=>location.reload());
           $("launch").disabled = true;
           if (viewMatch) {
             showMatch(false);
@@ -9733,6 +9788,8 @@
         resetStick();
         scores = "";
         if (enabled) {
+          clearTimeout(joining);
+          padState="";
           for (const d of document.querySelectorAll("dialog[open]")) d.close();
           P.route = [];
           destName = "";
@@ -9762,7 +9819,7 @@
         const old = match;
         match = s.match;
         peers = s.players;
-        let msg = "В парке " + peers.length + " · Вы — " + (innerWidth < 370 ? "№" : "Дино ") + me;
+        let msg = (club?.profiles[guestNo]?.name || "Дино") + " · В парке " + peers.length;
         if ($("presence").textContent !== msg) $("presence").textContent = msg;
         for (let i = 0; i < 2; i++)
           if (s.ducks[i] > 0) {
@@ -9886,7 +9943,7 @@
         ctx.save();
         ctx.translate(x, y - jump);
         if (e.last < 0) ctx.scale(-1, 1);
-        let src = e.i ? sprites[e.i] : pose("front", 0, false);
+        let src = club?.sprite(e.id) || (e.i ? sprites[e.i] : pose("front", 0, false));
         if (e.ice) ctx.rotate(0.12);
         if (e.moving && !reduced) {
           ctx.drawImage(src, 0, 0, 80, 72, -20, -43, 40, 36);
@@ -10008,7 +10065,7 @@
             ? "Матч уже идёт"
             : "Снежный король";
         $("rule").textContent = !have
-          ? "Для общей игры открой парк с сервера."
+          ? "Подключаемся к матчу…"
           : r
             ? "Сколько секунд каждый удерживал корону"
             : "Удержи корону 12 секунд в сумме. Попади снежком в лидера, чтобы забрать её. Используй укрытия и рывок.";
@@ -10043,7 +10100,7 @@
       function paintInvite() {
         withInk($("duo"), () => {
           g.drawImage(sprites[2], 18, 5, 35, 42);
-          g.drawImage(pose("front"), 0, 2, 36, 44);
+          g.drawImage(club?.sprite(me) || pose("front"), 0, 2, 36, 44);
           snowball(31, 30, 5);
         });
         withInk($("posterArt"), () => {
@@ -10060,7 +10117,7 @@
             g.save();
             g.translate(x, y);
             if (x > 144) g.scale(-1, 1);
-            g.drawImage(i ? sprites[i] : pose("front"), -25, -58, 50, 60);
+            g.drawImage(i ? sprites[i] : club?.sprite(me) || pose("front"), -25, -58, 50, 60);
             snowball(18, -22, 6);
             g.restore();
           }
@@ -10078,8 +10135,18 @@
       $("exitArena").onclick = () => $("arena").close();
       $("launch").onclick = () => {
         ending = false;
-        emit({ op: "join" });
-        $("arena").close();
+        if(!token||$("launch").disabled)return;
+        $("launch").disabled=true;
+        $("launch").textContent="Выходим на лёд…";
+        const retry=()=>{
+          clearTimeout(joining);
+          if(viewMatch||!$("arena").open)return;
+          $("launch").disabled=!token;
+          $("launch").textContent="Ещё раз";
+          $("rule").textContent="Не удалось выйти на лёд. Проверь соединение и попробуй ещё раз.";
+        };
+        joining=setTimeout(retry,8000);
+        emit({op:"join"}).then(ok=>{if(!ok)retry()});
       };
       $("watch").onclick = () => {
         if (!match) return;
@@ -10111,8 +10178,12 @@
           x = held.x;
           y = held.y;
         }
+        const state=x+","+y;
+        const now=performance.now();
+        if(!fire&&!dash && state===padState && ((!x&&!y)||now-lastPad<210))return;
+        padState=state;
+        lastPad=now;
         emit({ op: "pad", x, y, fire, dash, ax, ay });
-        lastPad = performance.now();
       }
       function combatTick(t) {
         if (!match) return;
@@ -10148,7 +10219,7 @@
             c.width = 30;
             c.height = 28;
             withInk(c, () => {
-              g.drawImage(skin ? sprites[skin] : pose("front"), 0, 0, 80, 72, 0, 0, 30, 27);
+              g.drawImage(club?.sprite(id) || (skin ? sprites[skin] : pose("front")), 0, 0, 80, 72, 0, 0, 30, 27);
             });
             b.append(c, elem("strong", String(v)), elem("small", actorName(id)));
             list.append(b);
@@ -10223,7 +10294,7 @@
         keys.clear();
         controls();
       });
-      window.addEventListener("pagehide", () => link?.close());
+      window.addEventListener("pagehide", () => { link?.close(); link=null; token="";document.body.classList.remove("live"); });
       window.addEventListener("pageshow", (e) => {
         if (e.persisted) connectPark();
       });
@@ -10236,7 +10307,7 @@
           festivalTick(dt, t);
           return;
         }
-        if (club?.open || $("atlas").open || $("post").open || $("arena").open) return;
+        if ((club && !token) || club?.open || $("atlas").open || $("post").open || $("arena").open) return;
         clock += dt;
         if (viewMatch) combatTick(t);
         if (keys.size || (press && clock - press.t > 0.21)) {
@@ -10291,8 +10362,12 @@
         let marker;
         for (let e of [...drawActors, ...visible].sort((a, b) => (a.z ?? a.y) - (b.z ?? b.y))) {
           if (e.canvas) {
+            const cover=viewMatch && gameActors.some(q=>
+              q.x>e.x-12 && q.x<e.x+e.w+12 && q.y>e.y && q.y-48<e.y+e.h && q.y<=(e.z??e.y));
+            if(cover)ctx.globalAlpha=0.36;
             ctx.drawImage(e.canvas, e.x - xoff, e.y - yoff);
-            showGate(e);
+            if(cover)ctx.globalAlpha=1;
+            if(!viewMatch)showGate(e);
             continue;
           }
           if (e.guest) {
@@ -10331,8 +10406,8 @@
             if (e.moving) e.facingUntil = clock + 0.96;
             const dir = e.facingUntil > clock ? e.dir : "front",
               phase = reduced || !e.moving ? 0 : Math.floor(e.dist / 4) % 8;
-            if (worldSkin && e.moving && !reduced) {
-              const src = sprites[worldSkin];
+            if ((club || worldSkin) && e.moving && !reduced) {
+              const src = club?.sprite(me) || sprites[worldSkin];
               ctx.drawImage(src, 0, 0, 80, 72, -20, -43, 40, 36);
               for (let u = 0; u < 2; u++)
                 ctx.drawImage(
@@ -10348,7 +10423,7 @@
                 );
             } else
               ctx.drawImage(
-                worldSkin ? sprites[worldSkin] : pose(dir, phase, !reduced && clock % 4.1 > 3.98),
+                club?.sprite(me) || (worldSkin ? sprites[worldSkin] : pose(dir, phase, !reduced && clock % 4.1 > 3.98)),
                 -20,
                 -43 + (e.moving ? lift : 0),
                 40,
@@ -10363,7 +10438,7 @@
           } else ctx.drawImage(sprites[e.i], -20, -43, 40, 48);
           ctx.restore();
           if (e === P) club?.equip(me, x, y - lift);
-          if (!e.i) marker = { x, v: Math.max(3, y - 56 - lift) };
+          if (e===P) marker = { x, v: Math.max(3, y - 56 - lift) };
         }
         atmosphere(visible);
         dusk = reduced ? +night : clamp(dusk + (night ? 1 : -1) * dt * 1.35, 0, 1);
@@ -10374,6 +10449,18 @@
         fireworks();
         matchPaint();
         if (viewMatch) return;
+        if (club && marker && clock < identifyUntil) {
+          ctx.save();
+          const {x,v}=marker;
+          ctx.fillStyle="#191733";
+          ctx.fillRect(x-12,v-8,24,13);
+          ctx.fillRect(x-3,v+5,6,2);
+          ctx.fillStyle="#fff6be";
+          ctx.textAlign="center";
+          ctx.font="bold 9px Onest,Arial";
+          ctx.fillText("Вы",x,v+2);
+          ctx.restore();
+        }
         exposure();
         if (debug) {
           ctx.fillStyle = "#aa145c66";
@@ -10647,7 +10734,7 @@
         q.beginPath();
         q.arc(30, 29, 23, 0, 7);
         q.clip();
-        q.drawImage(worldSkin ? sprites[worldSkin] : pose("front"), -6, 5, 72, 86);
+        q.drawImage(club?.sprite(me) || (worldSkin ? sprites[worldSkin] : pose("front")), -6, 5, 72, 86);
         q.restore();
       }
       function landmark(a, i, btn) {
@@ -10763,7 +10850,7 @@
             const icon = document.createElement("canvas");
             icon.width = 80;
             icon.height = 96;
-            icon.getContext("2d").drawImage(outfit ? sprites[outfit] : pose("front"), 0, 0, 80, 96);
+            icon.getContext("2d").drawImage(club?.sprite(id) || (outfit ? sprites[outfit] : pose("front")), 0, 0, 80, 96);
             btn.append(icon, document.createTextNode(id));
             btn.onclick = () => meet(id);
             portraits.set(id, btn);
@@ -11230,7 +11317,7 @@
         paintInvite();
         connectPark();
         requestAnimationFrame(render);
-      });
+      }).catch(()=>club?.status("Не удалось загрузить графику парка",()=>location.reload()));
     </script>
   </body>
 </html>

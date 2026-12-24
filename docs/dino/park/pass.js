@@ -24,7 +24,11 @@ club = (() => {
   };
   const back = node(document.body, "В комнату", "a", "park-back");
   back.href = "/dino";
-  document.body.append(dock, dlg, notice);
+  const header = document.querySelector("header");
+  header.prepend(back);
+  back.setAttribute("aria-label", "В комнату");
+  header.insertBefore(dock, $("sky"));
+  document.body.append(dlg, notice);
   dlg.append(tabbar, panel);
   const art = prizeArt.map((s) => {
     let i = new Image();
@@ -70,9 +74,48 @@ club = (() => {
   function player(id) {
     return scope.profiles?.[scope.visitors?.[id]];
   }
+  const pictures = new Map();
+  const blank = document.createElement("canvas");
+  blank.width = 80;
+  blank.height = 96;
+  const banner = node(document.body, "", "div", "park-wait");
+  banner.setAttribute("role", "status");
+  function status(message, action, label = "Повторить") {
+    banner.hidden = !message;
+    banner.replaceChildren();
+    if (message) node(banner, message, "span");
+    if (action) btn(banner, label, action);
+  }
+  status("Входим в парк…");
+  async function load(s) {
+    await Promise.all(
+      Object.entries(s.portraits || {}).map(async ([number, svg]) => {
+        const img = new Image();
+        img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+        await img.decode();
+        const frame = document.createElement("canvas");
+        frame.width = 80;
+        frame.height = 96;
+        const ink = frame.getContext("2d");
+        ink.imageSmoothingEnabled = false;
+        ink.drawImage(img, 0, 0, 80, 96);
+        const prize = art[s.profiles[number].item];
+        if (prize) {
+          await prize.decode();
+          ink.drawImage(prize, 0, 0, 80, 96);
+        }
+        pictures.set(Number(number), frame);
+      }),
+    );
+  }
+  function sprite(id) {
+    if (id <= 0 || id == null) return null;
+    return pictures.get(scope.visitors?.[id]) || blank;
+  }
   const X = 1100,
     Y = 1580;
   function sync(s) {
+    if (s.visitors) scope.visitors = s.visitors;
     if (!s.mine && !s.team && !s.profiles && !s.issue) return;
     if (s.issue) warn(s.issue);
     const old = scope.mine;
@@ -90,11 +133,35 @@ club = (() => {
     days = p.feathers;
     buddy = p.bird;
     lastDaily = p.daily & 1 ? p.day : -1;
-    dock.textContent = "Сезон  ·  " + p.level + "/20";
+    dock.replaceChildren();
+    const next = Math.floor(p.level / 5);
+    badge(dock, 6 + Math.min(3, next));
+    const title = node(dock, "Сезон", "span");
+    node(
+      title,
+      next < 4
+        ? scope.medals[6 + next][0] + " · " + (150 * (next + 1) - p.xp) + " XP"
+        : "Все огни зажжены",
+      "small",
+    );
+    dock.title = title.lastChild.textContent;
+    dock.setAttribute("aria-label", "Сезон. " + dock.title);
     if (old && s.mine) {
       const earned = p.coins - old.coins;
       if (p.unlocked.length > old.unlocked.length) warn("В коллекции · " + p.recent[0]);
-      else if (earned > 0) warn("+" + earned + " монет   ·   Баланс " + p.coins);
+      else if (p.day === old.day && p.walks > old.walks) {
+        const gain = p.mood - old.mood;
+        warn(
+          [
+            gain > 0 && "Настроение +" + gain,
+            p.trust > old.trust && "Доверие +1",
+            p.xp > old.xp && "+" + (p.xp - old.xp) + " XP",
+            earned > 0 && "+" + earned + " монет",
+          ]
+            .filter(Boolean)
+            .join("  ·  "),
+        );
+      } else if (earned > 0) warn("+" + earned + " монет   ·   Баланс " + p.coins);
       else if (p.xp > old.xp) warn("+" + (p.xp - old.xp) + " опыта сезона");
     }
     if (dlg.open && view !== 4) {
@@ -114,6 +181,23 @@ club = (() => {
   function badge(el, index) {
     const pen = canvas(el, 80, 96);
     if (!art[index]?.naturalWidth) return;
+    if (index === 7) {
+      const c = pen;
+      for (const [x, y] of [
+        [13, 59],
+        [33, 39],
+        [50, 55],
+      ]) {
+        c.fillStyle = "#448bb8";
+        c.fillRect(x, y, 16, 9);
+        c.fillStyle = "#72e4ff";
+        c.fillRect(x, y - 3, 16, 8);
+        c.fillStyle = "#c6fffe";
+        c.fillRect(x + 4, y - 9, 10, 10);
+        c.fillRect(x + 20, y - 8, 4, 4);
+      }
+      return;
+    }
     const [x, y, w, h] = [
       [7, 1, 66, 30],
       [19, 50, 42, 31],
@@ -126,6 +210,7 @@ club = (() => {
       [43, 44, 30, 29],
       [25, 0, 31, 30],
       [7, 80, 66, 16],
+      [11, 1, 58, 28],
     ][index];
     const s = Math.min(63 / w, 58 / h);
     pen.drawImage(art[index], x, y, w, h, (80 - w * s) / 2, (96 - h * s) / 2, w * s, h * s);
@@ -164,38 +249,104 @@ club = (() => {
     );
     btn(tabbar, "×", close, "pp-close").ariaLabel = "Закрыть";
     if (n === 0) {
-      const head = node(panel, "", "div", "pp-hero");
+      const head = node(panel, "", "div", "pp-night");
       const h = node(head, "");
-      node(
-        h,
-        ["Зимние каникулы", "Весенний сбор", "Летний тур", "Осенняя ярмарка"][
-          Math.floor((Number(mine.month.slice(-2)) % 12) / 3)
-        ],
-        "h2",
-      );
-      node(h, "Уровень " + mine.level + " из 20   ·   Баланс " + mine.coins, "b");
-      const ctx = canvas(head, 80, 96);
-      ctx.drawImage(worldSkin ? sprites[worldSkin] : pose("front"), 0, 0, 80, 96);
-      if (art[mine.item]?.naturalWidth) ctx.drawImage(art[mine.item], 0, 0);
-      meter("Опыт за месяц", mine.xp, 600);
+      const [year, month] = mine.month.split("-").map(Number);
+      const end = new Date(year, month, 0).toLocaleDateString("ru-RU", {
+        day: "numeric",
+        month: "long",
+      });
+      node(h, "До " + end + " включительно", "small");
+      node(h, "Огни аллеи", "h2");
+      node(h, "Уровень " + mine.level + " / 20    ·    " + mine.xp + " XP", "strong");
+      const ctx = canvas(head, 96, 100);
+      ctx.drawImage(sprite(me), 8, 0, 80, 96);
       const next = Math.floor(mine.level / 5);
       node(
         panel,
-        next === 4
-          ? "Все призы сезона открыты"
-          : scope.medals[6 + next][0] + " на уровне " + (next + 1) * 5,
-        "small",
+        next < 4
+          ? "Зажги четыре фонаря на Снежной аллее. До приза «" +
+              scope.medals[6 + next][0] +
+              "» ещё " +
+              (150 * (next + 1) - mine.xp) +
+              " XP."
+          : "Аллея сияет. Все четыре приза открыты!",
+        "p",
+      );
+      const line = node(panel, "", "div", "pp-path");
+      for (let j = 0; j < 4; j++) {
+        const i = j + 6;
+        const prize = btn(
+          line,
+          "",
+          () => {
+            selectedLoot = i;
+            show(1);
+          },
+          j < next ? "lit" : j === next ? "next" : "",
+        );
+        prize.ariaLabel = scope.medals[i][0];
+        badge(prize, i);
+        node(prize, (mine.unlocked.includes(i) ? "✓ " : "") + 5 * (j + 1) + " ур.", "span");
+      }
+      const index = mine.day % 6;
+      btn(
+        panel,
+        "Игра дня  ·  " + scope.gameNames[index] + "   →",
+        () => {
+          close();
+          const j = 36 + index;
+          if (nearby === j) return stall(index);
+          const site = sites[j];
+          setRoute(site.x, site.y, site.n);
+          intent = j;
+        },
+        "pp-primary",
       );
       node(panel, "Сегодня", "h3");
       mine.tasks.forEach((name, j) => {
-        const line = node(panel, "", "div", "pp-line");
-        node(line, (mine.done[j] ? "✓  " : "○  ") + name);
-        node(line, mine.done[j] ? "Готово" : "+10 XP", "b");
+        const row = node(panel, "", "div", "pp-line");
+        node(row, name);
+        node(row, mine.done[j] ? "Готово" : "+10 XP", "b");
       });
-      meter("Неделя · победы в разных играх", mine.week, 5);
+      const ready = mine.sat >= 40 && mine.energy >= 30;
+      const care = node(panel, "", "div", "pp-care");
+      node(care, "Прогулка   ·   " + mine.walks + " из 3 игр", "strong");
+      const stats = node(care, "", "div", "pp-stats");
+      for (const [text, v] of [
+        ["Сытость", mine.sat],
+        ["Энергия", mine.energy],
+        ["Настроение", mine.mood],
+        ["Доверие", mine.trust],
+      ]) {
+        const cell = node(stats, "");
+        node(cell, String(v), "b");
+        node(cell, text, "small");
+      }
+      node(
+        care,
+        mine.walks === 3
+          ? "Доверие +1. Сегодня можно играть без расхода сил."
+          : (ready ? "Бонус активен. " : "") +
+              "Сыграй в три разные игры, чтобы получить +1 к доверию. Победа даёт +8 к настроению, другая партия +5. Каждая стоит 4 сытости и 3 энергии.",
+        "p",
+      );
+      if (mine.walks < 3) node(care, "+5 XP за каждую при сытости от 40 и энергии от 30.", "small");
+      if (!ready && mine.walks < 3) node(care, "Позаботиться о Дино →", "a").href = "/dino";
+      btn(
+        panel,
+        "Снежный король   ·   " + Math.min(3, mine.wins[9]) + "/3 побед",
+        () => {
+          close();
+          openArena();
+        },
+        "pp-link",
+      );
+      node(panel, "За три победы на арене — ледяная корона.", "p");
+      meter("Победы за неделю в разных играх", mine.week, 5);
       node(
         panel,
-        "Победи в пяти разных играх за неделю и получи 20 монет и 30 опыта. Победа даёт 5 опыта, поражение или ничья — 1. Уровни обновляются первого числа, вещи остаются.",
+        "За пять побед в разных играх — 20 монет и 30 XP. За обычную победу — 5 XP, за ничью или поражение — 1 XP.",
         "p",
       );
       meter("Монеты за игры сегодня", mine.paid, 15);
@@ -204,14 +355,21 @@ club = (() => {
         "Первая победа +5, игра дня +5, победа над коллегой +3, над ботом или на трассе +1. Улучшение рекорда +3. Недельный приз сверх лимита.",
         "p",
       );
+      node(
+        panel,
+        "На счету " +
+          mine.coins +
+          " монет. Первого числа огни и уровни сбрасываются. Вещи остаются в коллекции.",
+        "small",
+      );
       btn(
         panel,
-        "К играм",
+        "Все игры ярмарки",
         () => {
           close();
           fairGuide();
         },
-        "pp-primary",
+        "pp-link",
       );
     } else if (n === 1) {
       const list = node(panel, "", "div", "pp-list");
@@ -517,9 +675,7 @@ club = (() => {
       block(x - 8, 155, 2, 15, "#fff9");
       block(x + 6, 155, 2, 15, "#fff9");
       if (flash > 0) block(9, 0, 270, 170, "#fa782038");
-      pen.drawImage(worldSkin ? sprites[worldSkin] : pose("front"), Math.round(x) - 16, 116, 32, 40);
-      const accessory = art[scope.mine.item];
-      if (accessory?.naturalWidth) pen.drawImage(accessory, Math.round(x) - 16, 116, 32, 40);
+      pen.drawImage(sprite(me), Math.round(x) - 16, 116, 32, 40);
       label.textContent = "Звёзды " + stars + "   ·   Жизни " + lives;
       if (lives > 0) requestAnimationFrame(frame);
       else btn(panel, "Ещё заезд", () => show(4), "pp-primary");
@@ -529,6 +685,9 @@ club = (() => {
   dock.onclick = () => show(0);
   return {
     sync,
+    load,
+    status,
+    sprite,
     warn,
     wear,
     save: (_, data) => loaded && persist({ op: "festival", data }),
@@ -547,8 +706,7 @@ club = (() => {
     },
     equip(id, x = 0, y = 0) {
       const p = player(id);
-      const img = art[p?.item];
-      if (img?.naturalWidth) ctx.drawImage(img, x - 20, y - 43, 40, 48);
+      if (!p) return;
       if (id === me && p?.title) {
         ctx.save();
         ctx.font = "bold 8px Onest";
@@ -588,6 +746,23 @@ club = (() => {
     },
     ice() {
       if (scope.team) rink(ctx, X - xoff, Y - yoff, 1);
+      if (!scope.mine) return;
+      const lit = Math.floor(scope.mine.level / 5);
+      ctx.save();
+      for (const [j, d] of [-78, -54, 54, 78].entries()) {
+        const x = X - xoff + d,
+          y = Y - yoff - 29;
+        if (x < -16 || x > w + 16 || y < -16 || y > h + 32) continue;
+        ctx.fillStyle = "#352c52";
+        ctx.fillRect(x - 1, y, 2, 10);
+        ctx.fillRect(x - 4, y - 7, 8, 9);
+        ctx.fillRect(x - 2, y - 9, 4, 2);
+        ctx.fillStyle = j < lit ? "#ffca57" : "#696791";
+        ctx.fillRect(x - 3, y - 6, 6, 6);
+        ctx.fillStyle = j < lit ? "#fffbd0" : "#9797b5";
+        ctx.fillRect(x - 2, y - 5, 4, 4);
+      }
+      ctx.restore();
     },
   };
 })();

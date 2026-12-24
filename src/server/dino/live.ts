@@ -6,7 +6,8 @@ import { fairKey } from "../../../docs/dino/park/duels.mjs";
 import { prisma } from "@/server/db";
 import { change, command, festival } from "./account";
 import { describe, medals, games, gameNames, type Progress, type Result } from "@/lib/park";
-import type { Pet } from "@/app/dino/pet";
+import { advance, ageAt, stage, type Pet } from "@/app/dino/pet";
+import { parkPortrait } from "@/app/dino/Dino";
 import { day } from "@/lib/dino-rewards";
 
 type User = { id: string; role: string };
@@ -49,7 +50,7 @@ class Room {
   park = new Park();
   instance: string = randomUUID();
   members: Member[] = [];
-  applied: Record<string, { round: number; heights: Record<number, number> }> = {};
+  applied: Record<string, { table: number; round: number; heights: Record<number, number> }> = {};
   awards: Award[] = [];
   board = 0;
   time = Date.now();
@@ -97,7 +98,34 @@ class Room {
     const dt = 1000 / 30;
     this.time = Math.max(now - 500, this.time);
     while (this.time + dt <= now) {
+      const previous = this.park.last;
       this.park.step();
+      const last = this.park.last as {
+        id: number;
+        winner: number | null;
+        team: { id: number; score: number }[];
+      } | null;
+      if (last && previous !== last) {
+        const participants = last.team.filter((f) => f.id > 0);
+        let team = true;
+        for (const f of participants) {
+          const m = this.members.find((m) => m.id === f.id);
+          if (!m) continue;
+          this.awards.push({
+            user: m.user,
+            key: this.instance + "/snow/" + last.id,
+            result: {
+              kind: "snow",
+              key: "snow",
+              win: last.winner === m.id,
+              social: participants.length > 1,
+              score: f.score,
+              team,
+            },
+          });
+          team = false;
+        }
+      }
       this.time += dt;
     }
   }
@@ -119,8 +147,8 @@ class Room {
     if (!t.done && (!stack || height < 12)) return;
     if (stack && height === 0) return;
     let run = this.applied[t.kind];
-    if (!run || run.round !== t.round) {
-      run = { round: t.round, heights: {} };
+    if (!run || run.table !== t.id || run.round !== t.round) {
+      run = { table: t.id, round: t.round, heights: {} };
       this.applied[t.kind] = run;
     }
     const people = t.players.filter((id) => id > 0 && (!stack || t.builders?.includes(id)));
@@ -192,7 +220,7 @@ async function standings(room: Room) {
   const profiles = new Map<number, ReturnType<typeof card>>();
   const personal = new Map<number, { pet: Pet; progress: Progress }>();
   for (const r of list) {
-    const pet = r.pet as unknown as Pet,
+    const pet = advance(r.pet as unknown as Pet, Date.now()),
       progress = r.progress as unknown as Progress;
     if (!pet.character && !room.members.some((m) => m.number === r.number)) continue;
     profiles.set(r.number, card(r.number, pet, progress));
@@ -230,7 +258,15 @@ export class Live {
     const room = new Room(version.data);
     const now = Date.now();
     const active = room.park.game || room.park.fair.tables.size;
-    if ((active && now - room.time >= 58) || room.members.some((m) => m.until <= now)) {
+    const advanceInterval =
+      room.park.game ||
+      room.park.fair.tables.has("pucks") ||
+      room.park.fair.tables.has("stack") ||
+      room.park.fair.tables.has("bolas") ||
+      room.park.fair.tables.has("bags")
+        ? 58
+        : 180;
+    if ((active && now - room.time >= advanceInterval) || room.members.some((m) => m.until <= now)) {
       room.advance(now);
       if (room.awards.length) room.board++;
       const data = room.encode();
@@ -290,21 +326,23 @@ export class Live {
   async join(user: User, req: Request) {
     const tokenHash = await currentSessionHash();
     if (!tokenHash) return new Response(null, { status: 401 });
-    const state = await change(user, randomUUID(), { op: "open" });
+    const state = await change(user, randomUUID(), { op: "visit" });
     const resume = req.headers.get("last-event-id");
     const { value: member, snapshot } = await locked(async (room) => {
       let m = room.members.find((m) => m.user.id === user.id);
-      if (m && m.token !== resume) return null;
+      // Explicit entry wins. An older tab reconnecting automatically cannot steal it back.
+      if (m && resume && m.token !== resume) return null;
       const p = m ? room.park.players.get(m.id) : room.park.add();
       Object.assign(p, {
         guest: state.number,
         bird: state.progress.bird,
-        skin: state.pet.outfit[0] % 10,
+        skin: 0,
       });
       if (!m) {
         m = { user, id: p.id, number: state.number, token: randomUUID(), until: 0 };
         room.members.push(m);
       }
+      m.user = user;
       m.until = Date.now() + 25000;
       m.token = randomUUID();
       room.board++;
@@ -316,7 +354,7 @@ export class Live {
       "Cache-Control": "private, no-store, no-transform",
       "X-Accel-Buffering": "no",
     };
-    if (!member) return new Response("event: duplicate\ndata: {}\n\n", { headers });
+    if (!member) return new Response("event: replaced\ndata: {}\n\n", { headers });
     const { token, number, id } = member;
     const encoder = new TextEncoder();
     const start = Date.now();
@@ -324,6 +362,7 @@ export class Live {
     let timer: ReturnType<typeof setTimeout>;
     let lastCheck = start;
     let lastBoard: ReturnType<Live["scores"]> | undefined;
+    const rendered = new Map<number, string>();
     let welcome = true;
     let failures = 0;
     const close = (renew = false) => {
@@ -355,6 +394,10 @@ export class Live {
             ),
           );
         };
+        function replaced() {
+          send({}, "replaced");
+          end(true);
+        }
         const loop = async () => {
           if (closed) return;
           const now = Date.now();
@@ -378,24 +421,53 @@ export class Live {
                 m.until = Date.now() + 25000;
                 return true;
               });
-              if (!refreshed.value) return end();
+              if (!refreshed.value) return replaced();
               this.remember(refreshed.snapshot);
               lastCheck = now;
             }
-            const room = await this.tick();
-            if (!room.members.some((m) => m.token === token)) return end();
+            let room = await this.tick();
+            if (!room.members.some((m) => m.token === token)) room = await this.tick();
+            if (!room.members.some((m) => m.token === token)) return replaced();
             const scores = this.scores(room);
             const data: Record<string, unknown> = gameState(room);
             if (!room.park.game && !room.park.fair.tables.size)
-              delay = room.members.length > 1 ? 99 : 180;
+              delay = room.members.length > 1 ? 140 : 500;
             if (scores !== lastBoard) {
               const result = await scores.result;
               let own = result.personal.get(number);
               if (result.public.team.opened && own && !own.progress.unlocked.includes(10))
                 own = await change(user, randomUUID(), { op: "visit" });
               if (!own) return end();
+              const portraits: Record<number, string> = {};
+              for (const m of room.members) {
+                const record = result.personal.get(m.number);
+                if (!record) continue;
+                const { pet, progress } = record;
+                const appearance = {
+                  look: pet.outfit,
+                  age: stage(ageAt(pet, Date.now())),
+                  sat: pet.sat,
+                  mood: pet.mood,
+                  heavy: pet.heavy,
+                  character: pet.character,
+                  trophy: progress.item,
+                };
+                const key = JSON.stringify(appearance);
+                if (rendered.get(m.number) === key) continue;
+                portraits[m.number] = parkPortrait(appearance);
+                rendered.set(m.number, key);
+              }
               Object.assign(data, result.public, {
-                mine: { ...own.progress, ...describe(own.progress), coins: own.pet.coins },
+                portraits,
+                mine: {
+                  ...own.progress,
+                  ...describe(own.progress),
+                  coins: own.pet.coins,
+                  sat: own.pet.sat,
+                  energy: own.pet.energy,
+                  mood: own.pet.mood,
+                  trust: own.pet.trust,
+                },
               });
               lastBoard = scores;
             }
@@ -417,4 +489,4 @@ export class Live {
   }
 }
 const scope = globalThis as typeof globalThis & { wowPark?: Live };
-export const live = (scope.wowPark ??= new Live());
+export const live = process.env.NODE_ENV === "development" ? new Live() : (scope.wowPark ??= new Live());

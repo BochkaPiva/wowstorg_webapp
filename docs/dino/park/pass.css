@@ -1,30 +1,97 @@
+header {
+  align-items: center;
+  z-index: 10;
+}
+header > div {
+  min-width: 0;
+  padding-left: 5px;
+}
+#presence,
+#name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+header :is(button, a) {
+  flex: none;
+}
+header #sky {
+  margin-left: 0;
+}
 #park-pass,
-.park-back {
-  position: fixed;
-  z-index: 12;
-  right: 16px;
-  top: 76px;
-  border: 0;
-  border-radius: 12px;
-  padding: 10px 15px;
-  background: #ffd875;
-  color: #382341;
-  box-shadow: 0 3px #863f50;
+.park-back,
+.park-wait button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: auto;
+  min-height: 44px;
+  width: auto;
+  padding: 0 15px;
+  border: none;
+  border-radius: 24px;
+  color: white;
+  background: #191933ce;
   font:
-    800 14px Onest,
+    750 14px/1.15 Onest,
     sans-serif;
   text-decoration: none;
 }
-.park-back {
-  left: 16px;
-  right: auto;
-  background: #262148e8;
-  color: #fff;
-  box-shadow: none;
+.park-back:before {
+  content: "←";
+  font: 600 20px Arial;
 }
-body.combat :is(#park-pass, .park-back),
-body:not(.live) #park-pass {
-  display: none;
+#park-pass,
+.park-wait button {
+  background: #ffda74;
+  color: #352243;
+  cursor: pointer;
+}
+#park-pass {
+  margin-left: auto;
+  text-align: left;
+  gap: 4px;
+  padding: 4px 15px 4px 8px;
+}
+#park-pass canvas {
+  width: 31px;
+  image-rendering: pixelated;
+}
+#park-pass small {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+}
+#park-pass:hover,
+.park-wait button:hover {
+  background: #ffebaa;
+}
+.park-back:hover {
+  background: #272355;
+}
+body:not(.live) header > :not(.park-back),
+body:not(.live) > :is(button, footer, #keys) {
+  visibility: hidden;
+}
+.park-wait:not([hidden]) {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: 88vw;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 14px;
+  padding: 22px;
+  background: #19172ff5;
+  color: white;
+  z-index: 22;
+  font-size: 16px;
+  font-weight: 700;
+  border-radius: 20px;
 }
 #park-alert:not(:empty):not([hidden]) {
   position: fixed;
@@ -186,12 +253,6 @@ body:not(.live) #park-pass {
   color: #7de0c4;
 }
 @media (max-width: 520px) {
-  #park-pass,
-  .park-back {
-    top: 66px;
-    font-size: 12px;
-    padding: 8px 11px;
-  }
   #passport button {
     padding: 9px 7px;
     font-size: 13px;
@@ -199,4 +260,161 @@ body:not(.live) #park-pass {
   #passport section {
     padding: 14px;
   }
+}
+#passport .pp-night {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(100deg, #312662, #454881);
+  margin: -20px -20px 16px;
+  padding: 16px 24px;
+  color: #fff;
+}
+#passport .pp-night h2 {
+  color: white;
+  margin: 3px 0;
+  font-size: clamp(22px, 6vw, 31px);
+  letter-spacing: -0.04em;
+}
+#passport .pp-night strong {
+  color: #ffdb83;
+  font-size: 14px;
+}
+#passport .pp-night canvas {
+  width: 26%;
+  max-width: 96px;
+}
+#passport .pp-path {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 10px 0 0;
+  position: relative;
+}
+.pp-path:before {
+  content: "";
+  position: absolute;
+  top: 40%;
+  left: 12%;
+  right: 12%;
+  height: 3px;
+  background: #50466e;
+}
+#passport .pp-path button {
+  padding: 4px;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  color: #cbbee0;
+  font-size: 12px;
+  gap: 6px;
+}
+#passport .pp-path canvas {
+  border-radius: 50%;
+  background: #383153;
+  width: min(60px, 15vw);
+  aspect-ratio: 1;
+  object-fit: contain;
+  height: auto;
+}
+#passport .pp-path .next canvas {
+  box-shadow: 0 0 0 2px #ffda74;
+  background: #56416a;
+}
+#passport .pp-path .lit canvas {
+  box-shadow: 0 0 0 2px #7de0c4;
+}
+#passport .pp-care {
+  margin: 8px 0 14px;
+  padding: 14px 16px;
+  background: #353050;
+  border-radius: 14px;
+}
+#passport .pp-care small {
+  display: block;
+  margin-top: 6px;
+  color: #ede6fa;
+}
+#passport .pp-care p {
+  margin: 8px 0;
+}
+#passport .pp-care a {
+  display: block;
+  color: #86f7d7;
+  margin-top: 10px;
+}
+@media (max-width: 900px) {
+  .park-back {
+    font-size: 0;
+    gap: 0;
+    width: 42px;
+    padding: 0;
+  }
+  #park-pass small {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  header {
+    gap: 4px;
+  }
+  header #park-pass {
+    padding: 0 10px;
+    min-height: 40px;
+    font-size: 13px;
+  }
+  #park-pass canvas {
+    display: none;
+  }
+  header :is(#sky, #pass, #map, .park-back) {
+    width: 38px;
+    min-height: 40px;
+    padding: 7px;
+  }
+  header #name {
+    font-size: 16px;
+  }
+  header #presence {
+    font-size: 11px;
+  }
+  header > div {
+    padding-left: 0;
+  }
+}
+@media (max-width: 520px) {
+  #passport .pp-night {
+    margin: -14px -14px 12px;
+    padding: 12px 16px;
+  }
+  header {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  #park-alert {
+    width: max-content;
+    max-width: 92vw;
+    text-align: center;
+    font-size: 13px;
+  }
+}
+@media (max-width: 375px) {
+  header #sky {
+    position: absolute;
+    right: 8px;
+    top: calc(max(var(--pad), env(safe-area-inset-top)) + 48px);
+  }
+}
+.pp-stats {
+  display: flex;
+  justify-content: space-between;
+  text-align: center;
+  gap: 4px;
+  margin: 12px 0;
+}
+#passport .pp-stats small {
+  font-size: clamp(10px, 2.7vw, 12px);
+  margin: 0;
+}
+.pp-stats b {
+  font-size: 18px;
+  color: #8aeacd;
 }

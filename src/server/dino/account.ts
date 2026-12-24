@@ -89,7 +89,7 @@ export const command = z.discriminatedUnion("op", [
   z.object({
     op: z.literal("wear"),
     slot: z.enum(["bird", "item", "title"]),
-    index: z.number().int().min(-1).max(10),
+    index: z.number().int().min(-1).max(11),
   }),
   z.object({
     op: z.literal("festival"),
@@ -202,7 +202,7 @@ export async function change(
     }
     if (input.op === "result") {
       const result = input.result;
-      p = { ...p, coins: p.coins + award(g, result, now) };
+      p.coins += award(g, result, now, p);
       // Count each match once, even in cooperative play.
       if (result.team)
         await tx.dinoFestival.update({

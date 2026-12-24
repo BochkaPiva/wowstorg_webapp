@@ -336,17 +336,7 @@ export function ItemArt({ slot, index }: { slot: number; index: number }) {
   );
 }
 // Only fixed SVG fragments and numeric indices from the local wardrobe are used here.
-export function Dino({
-  trophy = -1,
-  look,
-  sat,
-  mood,
-  age,
-  heavy = false,
-  seated = false,
-  asleep = false,
-  character = null,
-}: {
+type Appearance = {
   look: number[];
   sat: number;
   mood: number;
@@ -356,9 +346,20 @@ export function Dino({
   seated?: boolean;
   asleep?: boolean;
   character?: Character | null;
-}) {
+};
+function drawing({
+  trophy = -1,
+  look,
+  sat,
+  mood,
+  age,
+  heavy = false,
+  seated = false,
+  asleep = false,
+  character = null,
+}: Appearance) {
   const [skin, hat, neck, hands, specs = 0, shirt = 0] = look.map((v, i) => {
-    if (i === 1 && [0, 4, 9].includes(trophy)) return 0;
+    if (i === 1 && [0, 4, 9, 11].includes(trophy)) return 0;
     if (i === 2 && [1, 5, 6].includes(trophy)) return 0;
     if (i === 5 && trophy === 1) return 0;
     return v;
@@ -418,23 +419,6 @@ export function Dino({
   }
   const ink = "#301038",
     zoom = [1, 0.88, 0.78][age];
-  const layer = (markup: string, name: string, origin?: string) => (
-    <Pixel
-      width={80}
-      height={96}
-      viewBox="0 0 400 480"
-      className={name}
-      ink={
-        '<g fill="' +
-        C +
-        '" stroke="' +
-        ink +
-        '" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">' +
-        (origin ? '<g transform="' + origin + '">' + markup + "</g>" : markup) +
-        "</g>"
-      }
-    />
-  );
   const mirror = (shape: string) =>
     shape + '<g transform="translate(400 0) scale(-1 1)">' + shape + "</g>";
   const headphones = !asleep && neck === 7;
@@ -463,11 +447,7 @@ export function Dino({
       D +
       '" d="M358 300Q391 436 201 415Q168 410 204 394Q280 385 301 324Z"/><path d="M350 304Q361 393 205 405Q282 384 295 334Z" stroke="none"/>' +
       '<path d="M88 408Q101 376 138 392Q160 418 123 418H91Z"/>';
-    return (
-      <span className="dn-art">
-        <span className="dn-body dn-curled">{layer(rest, "dn-resting")}</span>
-      </span>
-    );
+    return { rest, C, ink };
   }
   const tail = seated
     ? '<path fill="' +
@@ -496,6 +476,41 @@ export function Dino({
       : '<path d="M112 395Q146 372 176 394Q193 406 182 419H105Q93 406 112 395Z"/><path fill="#fff1d2" stroke-width="5" d="M104 418Q103 388 122 417Q126 390 142 417Z"/>',
   );
   const head = "translate(200 252) scale(" + zoom + ") translate(-200 -252)";
+  return { C, ink, Y, arm, face, feet, tail, head, body, neck };
+}
+
+// One source of geometry for the room and the 80 × 96 sprites used in the park.
+function wrap(C: string, ink: string, markup: string, origin?: string) {
+  return '<g fill="' + C + '" stroke="' + ink +
+    '" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">' +
+    (origin ? '<g transform="' + origin + '">' + markup + "</g>" : markup) + "</g>";
+}
+
+export function parkPortrait(props: Appearance) {
+  const d = drawing({...props, asleep:false, seated:false});
+  if(!d.face) throw Error("Unexpected sleeping pose");
+  const { C, ink, arm, face, feet, tail, head, body, neck }=d;
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="288" viewBox="0 0 400 480" shape-rendering="crispEdges">'+
+    wrap(C,ink,tail+body+arm(0)+arm(1)+(neck!==7&&neck>0?necks[neck]:""))+
+    wrap(C,ink,face(),head)+wrap(C,ink,feet)+'</svg>';
+}
+
+export function Dino(props:Appearance) {
+  const {seated=false,asleep=false,trophy=-1}=props;
+  const d=drawing(props);
+  const layer = (markup: string, name: string, origin?: string) => (
+    <Pixel width={80} height={96} viewBox="0 0 400 480" className={name}
+      ink={wrap(d.C,d.ink,markup,origin)} />
+  );
+  if(!d.face) {
+    const rest=d.rest;
+    return (
+      <span className="dn-art">
+        <span className="dn-body dn-curled">{layer(rest, "dn-resting")}</span>
+      </span>
+    );
+  }
+  const { Y, arm, face, feet, tail, head, body, neck }=d;
   return (
     <span className="dn-art">
       <span className="dn-body">

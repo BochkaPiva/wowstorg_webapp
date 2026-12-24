@@ -11,4 +11,5 @@ export const prizeArt = [
   '<path fill="#ffdf58" d="M58 48l3 6 8 1-6 5 1 8-6-4-7 4 2-8-6-5 8-1Z"/>',
   '<path fill="#fe613b" d="M29 20l3-11 6 5L45 1l1 11 7-4-1 12-12 6Z"/><path fill="#ffe073" d="M35 21l6-8 4 8-5 3Z"/>',
   '<path fill="#a8edff" d="M13 85h22v6H13zm32 0h22v6H45Z"/><path d="M10 93h26m8 0h26"/>',
+  '<path fill="#60bdf5" d="M15 10l11 7 5-13 9 12 9-12 5 13 11-7-5 15H20Z"/><path fill="#c0f6ff" d="M19 20h42v6H19z"/><path fill="#fff" d="M40 9l6 9-6 8-6-8Z"/>',
 ].map((s) => '<g stroke="#331942" stroke-width="1.6">' + s + "</g>");

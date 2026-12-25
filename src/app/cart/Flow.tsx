@@ -30,10 +30,10 @@ export function ResponsiveAction({total,disabled,label,action,pending}:{
   </div>;
 }
 
-export function PriceSummary({rows,children,caption}:{rows:[string,string][];children:ReactNode;caption:string}) {
+export function PriceSummary({rows,children,caption}:{rows:[string,string,"coupon"?][];children:ReactNode;caption:string}) {
   return <section className="cf-card cf-summary">
     <h2>Ваша корзина</h2>
-    <dl>{rows.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    <dl aria-live="polite">{rows.map(([label,value,kind])=><div key={label} data-dino={kind}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     {children}
     <p>{caption}</p>
   </section>;

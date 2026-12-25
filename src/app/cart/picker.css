@@ -1,0 +1,90 @@
+.cf-card.gw-picker {
+  padding: 16px;
+  font: 500 15px/1.4 var(--pr-font);
+  border-radius: 20px;
+}
+.gw-picker button,
+.gw-picker a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 4px;
+  color: var(--dn-accent);
+  font-weight: 700;
+  font-size: 13px;
+}
+.gw-picker button:disabled { opacity: .6 }
+.gw-toggle > button {
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding-left: 0;
+  scroll-margin-top: 100px;
+}
+.gw-toggle > button span {
+  flex: 1;
+  font-size: 18px;
+  letter-spacing: -.03em;
+  line-height: 1.2;
+  color: var(--dn-ink);
+}
+.gw-options, .gw-alert, .gw-toggle .gw-option { margin-top: 14px }
+.gw-options { display: grid; gap: 10px }
+.gw-option {
+  border: 1px solid var(--dn-line);
+  padding: 12px 11px 8px;
+  border-radius: 14px;
+}
+.gw-option[data-selected="true"] {
+  border-color: var(--dn-accent);
+  box-shadow: inset 0 0 0 .5px var(--dn-accent);
+  background: var(--dn-panel);
+}
+.gw-label, .gw-validity, .gw-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 9px;
+}
+.gw-label svg { color: var(--dn-accent) }
+.gw-label strong { letter-spacing: -.015em }
+.gw-label b {
+  margin-left: auto;
+  color: var(--dn-ok);
+  font-variant-numeric: tabular-nums;
+}
+.gw-picker p, .gw-alert {
+  margin-bottom: 0;
+  color: var(--dn-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.gw-option p { margin-top: 9px }
+.gw-picker .gw-reason, .gw-alert { color: var(--dn-danger) }
+.gw-validity {
+  justify-content: space-between;
+  margin-top: 9px;
+  min-height: 44px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--dn-muted);
+}
+.gw-validity time { flex: 1 1 140px }
+.gw-option[data-selected="false"] button {
+  border-radius: 12px;
+  background: var(--dn-key);
+  padding: 0 12px;
+}
+.gw-alert button { margin-left: auto }
+@media (hover: hover) {
+  .gw-picker button:not(:disabled):hover, .gw-picker a:hover { color: #421ca2 }
+  .gw-option[data-selected="false"] button:not(:disabled):hover {
+    color: white;
+    background: var(--dn-accent);
+  }
+}
+.cf-summary dl [data-dino="coupon"] { font: inherit; color: var(--dn-ok) }
+.cf-summary dl [data-dino="coupon"] dt { color: inherit }
+.cf-summary dl [data-dino="coupon"] dd { white-space: nowrap }

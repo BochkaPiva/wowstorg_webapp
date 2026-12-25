@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/server/auth/require";
 import { prisma } from "@/server/db";
 import { jsonError, jsonOk } from "@/server/http";
+import { live } from "@/server/dino/live";
 
 const params = z.object({
   owner: z.coerce.number().int().positive(),
@@ -12,6 +13,7 @@ const params = z.object({
     .transform(Number)
     .optional(),
   night: z.enum(["0", "1"]).optional(),
+  dispatch: z.coerce.number().int().nonnegative().optional(),
 });
 const headers = { "Cache-Control": "private, no-store" };
 async function identify(req: Request) {
@@ -22,7 +24,7 @@ async function identify(req: Request) {
   const userId = auth.user.id;
   const profile = await prisma.dinoProfile.findUnique({ where: { userId }, select: { number: true } });
   if (profile?.number !== input.data.owner) return jsonError(409, "Заново войдите в парк");
-  return { ...input.data, userId };
+  return { ...input.data, userId, authUser: auth.user };
 }
 export async function GET(req: Request) {
   const who = await identify(req);
@@ -70,5 +72,12 @@ export async function PUT(req: Request) {
     create: { userId, place, ...data },
     update: data,
   });
+  if (who.dispatch !== undefined) {
+    const token = z.string().uuid().safeParse(req.headers.get("x-park-player"));
+    const delivered = token.success && await live.command(who.authUser, token.data, {
+      op: "deliver", place, day: who.dispatch,
+    });
+    return jsonOk({ ok: true, delivered });
+  }
   return jsonOk({ ok: true });
 }

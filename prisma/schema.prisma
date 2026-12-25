@@ -50,6 +50,7 @@ enum GreenwichReminderResponse {
 }
 
 enum GreenwichRatingEventType {
+  BONUS_RECOVERY
   CONFIRMATION_RESPONDED
   CONFIRMATION_REPEAT_MISSED
   CONFIRMATION_FINAL_MISSED
@@ -630,11 +631,21 @@ model GreenwichPersonalOfferItem {
 }
 
 /// Персональный одноразовый бонус победителя месяца.
+enum GreenwichBonusKind {
+  MONTHLY
+  RATING_BOOST
+  RECOVERY
+  LEGEND
+}
+
 model GreenwichMonthlyBonus {
   id              String                      @id @default(cuid())
   userId          String
   user            User                        @relation("greenwich_bonus_recipient", fields: [userId], references: [id], onDelete: Cascade)
-  earnedMonth     DateTime                    @unique
+  earnedMonth     DateTime?                   @unique
+  kind            GreenwichBonusKind          @default(MONTHLY)
+  sourceKey       String?                     @unique
+  appliedPercent  Decimal?                    @db.Decimal(5, 2)
   validFrom       DateTime
   validUntil      DateTime
   discountPercent Int

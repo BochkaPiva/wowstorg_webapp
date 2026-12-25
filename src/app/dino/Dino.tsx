@@ -1,4 +1,5 @@
 import { prizeArt } from "@/lib/park-art";
+import { prizeCovers } from "@/lib/park";
 import { hair, pendants, dresses } from "./collection";
 import { portrait } from "./portrait";
 import { Pixel } from "./Pixel";
@@ -342,13 +343,13 @@ type Appearance = {
   mood: number;
   age: number;
   heavy?: boolean;
-  trophy?: number;
+  gear?: number[];
   seated?: boolean;
   asleep?: boolean;
   character?: Character | null;
 };
 function drawing({
-  trophy = -1,
+  gear = [],
   look,
   sat,
   mood,
@@ -359,10 +360,7 @@ function drawing({
   character = null,
 }: Appearance) {
   const [skin, hat, neck, hands, specs = 0, shirt = 0] = look.map((v, i) => {
-    if (i === 1 && [0, 4, 9, 11, 12, 15].includes(trophy)) return 0;
-    if (i === 2 && [1, 5, 6, 14].includes(trophy)) return 0;
-    if (i === 4 && trophy === 13) return 0;
-    if (i === 5 && trophy === 1) return 0;
+    if (gear.some(id => prizeCovers(id, i))) return 0;
     return v;
   }),
     C = paints[skin],
@@ -487,17 +485,31 @@ function wrap(C: string, ink: string, markup: string, origin?: string) {
     (origin ? '<g transform="' + origin + '">' + markup + "</g>" : markup) + "</g>";
 }
 
+// Keep the layer order identical on the client and in the shared park sprite.
+function accessories({ gear = [], age, asleep, seated }: Appearance) {
+  const ink = (ids: number[]) => ids.filter(id => gear.includes(id)).map(id => prizeArt[id]).join("");
+  const scale = [1, 0.88, 0.78][age] ?? 1;
+  const head = ink([13,0,4,9,11,12,15]);
+  return {
+    body: asleep ? "" : ink([5,1,16,14,6,3,8,2]),
+    head: head && !asleep ? '<g transform="translate(40 50.4) scale('+scale+') translate(-40 -50.4)">'+head+'</g>' : "",
+    feet: asleep || seated ? "" : ink([7,10]),
+  };
+}
+
 export function parkPortrait(props: Appearance) {
   const d = drawing({...props, asleep:false, seated:false});
   if(!d.face) throw Error("Unexpected sleeping pose");
   const { C, ink, arm, face, feet, tail, head, body, neck }=d;
+  const gear = accessories({...props, asleep:false, seated:false});
+  const overlay = (markup:string) => '<g transform="scale(5)">'+markup+'</g>';
   return '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="288" viewBox="0 0 400 480" shape-rendering="crispEdges">'+
     wrap(C,ink,tail+body+arm(0)+arm(1)+(neck!==7&&neck>0?necks[neck]:""))+
-    wrap(C,ink,face(),head)+wrap(C,ink,feet)+'</svg>';
+    overlay(gear.body)+wrap(C,ink,face(),head)+overlay(gear.head)+wrap(C,ink,feet)+overlay(gear.feet)+'</svg>';
 }
 
 export function Dino(props:Appearance) {
-  const {seated=false,asleep=false,trophy=-1}=props;
+  const {seated=false}=props;
   const d=drawing(props);
   const layer = (markup: string, name: string, origin?: string) => (
     <Pixel width={80} height={96} viewBox="0 0 400 480" className={name}
@@ -512,6 +524,9 @@ export function Dino(props:Appearance) {
     );
   }
   const { Y, arm, face, feet, tail, head, body, neck }=d;
+  const gear = accessories(props);
+  const accessory = (markup:string, name="dn-trophy") => markup &&
+    <Pixel width={80} height={96} viewBox="0 0 80 96" ink={markup} className={name} />;
   return (
     <span className="dn-art">
       <span className="dn-body">
@@ -525,22 +540,16 @@ export function Dino(props:Appearance) {
             {layer(arm(1), "dn-paw")}
           </span>
           {neck !== 7 && neck > 0 && layer(necks[neck], "dn-neck")}
+          {accessory(gear.body, props.gear?.includes(5) ? "dn-trophy cloak" : "dn-trophy")}
           <span className="head">
             {layer(face(2), "dn-shut", head)}
             {layer(face(), "eyes", head)}
             {layer(face(1), "dn-winking", head)}
+            {accessory(gear.head)}
           </span>
         </span>
         {layer(feet, seated ? "dn-sole" : "dn-feet")}
-        {!asleep && prizeArt[trophy] && (
-          <Pixel
-            width={80}
-            height={96}
-            viewBox="0 0 80 96"
-            ink={prizeArt[trophy]}
-            className={trophy === 5 ? "dn-trophy cloak" : "dn-trophy"}
-          />
-        )}
+        {accessory(gear.feet)}
       </span>
     </span>
   );

@@ -26,5 +26,6 @@
 | 020 | [020-api-origin-and-session-lifecycle.md](./020-api-origin-and-session-lifecycle.md) | Общая origin-защита API и атомарный отзыв сессий |
 | 022 | [022-telegram-director-tasks.md](./022-telegram-director-tasks.md) | Поручения директора, приватное меню бота и уведомления о переносах |
 | 023 | [023-dino-accounts.md](./023-dino-accounts.md) | Аккаунты Дино и единый процесс парка |
+| 024 | [024-greenwich-account-coupons.md](./024-greenwich-account-coupons.md) | Купоны Grinvich, колесо и возврат бонусов |
 
 **Правило:** менять принятое решение только с новым ADR или явным обновлением старого (с датой внизу файла).

@@ -1,0 +1,230 @@
+/* Game frame. Field pixels and input share the same 288:220 coordinate space. */
+:is(#festival[data-mode],#arena,#playMenu)[data-dino] {
+  background:var(--dn-bg); color:var(--dn-ink); border:0; border-radius:26px;
+  box-shadow:0 0 0 1px var(--dn-line),0 22px 80px #07062185;
+  max-height:94dvh; overscroll-behavior:contain; scrollbar-color:var(--dn-key) var(--dn-bg);
+}
+:is(#festival[data-mode],#arena,#playMenu)[data-dino]::backdrop {
+  background:#0d0b24bc; backdrop-filter:blur(8px);
+}
+#festival[data-dino] [hidden] { display:none!important }
+#festival[data-dino][data-mode] #cap {
+  position:sticky;top:0;z-index:2;gap:8px;padding:10px var(--dn-gutter);
+  background:var(--dn-bg);color:var(--dn-ink);border-bottom:1px solid var(--dn-line);
+}
+#festival[data-dino][data-mode] #cap button {
+  display:grid;place-items:center;background:#ffffff0e;border:0;box-shadow:none;
+  width:44px;height:44px;flex:none;padding:0;border-radius:50%;color:inherit;margin:0;
+}
+#festival[data-dino][data-mode] #cap button:hover { background:var(--dn-key) }
+#festival[data-dino][data-mode] #cap button::before,
+#festival[data-dino][data-mode] #cap button::after { content:none }
+#festival[data-dino] #cap svg {
+  width:22px;height:22px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;
+}
+#festival[data-dino][data-mode] #cap h2 {
+  font-size:clamp(17px,4.7vw,23px);margin-right:auto;line-height:1.1;font-weight:800;
+}
+#matchFormat,#gameKeys {color:var(--dn-muted);font-size:13px}
+#matchFormat { margin-right:10px }
+#matchFormat:empty,#gameKeys small {display:none}
+#gameKeys {text-align:center}
+#gameKeys kbd {
+  display:inline-block;font:inherit;border-radius:6px;border:1px solid var(--dn-line);
+  background:var(--dn-panel);padding:3px 8px;margin-right:3px;color:var(--dn-ink);
+}
+#festival[data-dino][data-mode] #copy {
+  font-size:15px;line-height:1.42;font-weight:600;color:var(--dn-muted);min-height:0;
+}
+#festival[data-dino][data-mode] #copy strong {
+  color:var(--dn-ink);font-size:clamp(20px,3vw,26px);line-height:1.15;margin:0 0 6px;letter-spacing:-.035em;
+}
+#festival[data-dino][data-phase=play] #copy strong {color:var(--dn-accent)}
+#festival[data-dino][data-mode] #tools {
+  gap:10px;justify-content:center;
+}
+#festival[data-dino][data-mode] #tools > button,
+#arena[data-dino] #choose button {
+  min-height:48px;width:auto;flex:1 1 105px;
+  display:inline-flex;align-items:center;justify-content:center;
+  font:inherit;font-size:15px;border:0;border-radius:15px;
+  background:var(--dn-key);color:var(--dn-ink);text-decoration:none;
+  box-shadow:none;padding:6px 10px;
+}
+#festival[data-dino][data-mode] #tools > button.prime:first-of-type,
+#festival[data-dino][data-phase=result] #tools > button.prime,
+#arena[data-dino] #choose button:first-child {
+  flex-basis:100%;font-size:17px;min-height:54px;font-weight:800;
+  background:linear-gradient(#ffe789,#ffcf56);color:#352038;
+  box-shadow:inset 0 1px #fff4c6,0 3px #cc802e;
+}
+#festival[data-dino][data-mode] #tools > button:disabled:first-of-type {
+  color:var(--dn-muted);background:var(--dn-panel);box-shadow:none;
+}
+#festival[data-dino] #tools .catalogLink {
+  flex:1 0 100%;justify-content:center;color:var(--dn-muted);min-height:44px;
+}
+#festival[data-dino][data-mode=craft] #tools > button.mail-found {
+  flex:1 0 100%;color:var(--dn-ok);text-align:center;background:var(--dn-panel);margin:0;
+}
+#festival[data-dino] :is(.leg,.leg em,.leg small,#persist) {color:var(--dn-muted)}
+#festival[data-dino] .leg {background:var(--dn-panel);box-shadow:none;border:0;color:var(--dn-ink)}
+#festival[data-dino] .leg:is(:hover,:focus-visible) {background:var(--dn-key)}
+#festival[data-dino] :is(.difficulty,.coursePicker) button { min-height:44px }
+#festival[data-dino] button:focus-visible,#arena[data-dino] button:focus-visible {
+  outline:3px solid #91eaff;outline-offset:2px
+}
+#festival[data-dino][data-mode=craft][open] {
+  display:grid;width:min(96vw,1110px,153dvh);max-width:96vw;
+  grid-template-columns:minmax(0,1fr) clamp(315px,33vw,370px);
+  grid-template-rows:auto auto minmax(min-content,1fr) auto auto auto;
+  align-items:center;column-gap:var(--dn-gutter);padding:0 var(--dn-gutter) var(--dn-gutter);
+}
+#festival[data-dino][data-mode=craft] #cap {
+  grid-area:1/1/2/-1;margin:0 calc(-1 * var(--dn-gutter)) var(--dn-gutter);
+  padding-block:14px;
+}
+#festival[data-dino][data-mode=craft] #scene {
+  width:100%;margin:0;height:auto;max-height:none;
+  border-radius:16px;aspect-ratio:288/220;grid-area:2/1/7/2;
+}
+#festival[data-dino][data-mode=craft] #matchScore { grid-area:2/2 }
+#festival[data-dino][data-mode=craft] #copy {grid-area:3/2;margin:12px 0;min-height:0}
+#festival[data-dino][data-mode=craft] #throwMeter {grid-area:4/2;margin:0 0 20px}
+#festival[data-dino][data-mode=craft] #tools {grid-area:5/2;margin:0}
+#festival[data-dino][data-mode=craft] #gameKeys {grid-area:6/2;margin:17px 0 0}
+#festival[data-dino][data-mode=craft] #persist {grid-column:1/-1}
+.match-pair,.match-stats {display:grid;align-items:center;grid-template-columns:1fr auto 1fr;gap:10px}
+.match-pair span {
+  display:flex;align-items:center;gap:4px;color:var(--dn-accent);font-weight:800;min-width:0;overflow-wrap:anywhere;
+}
+.match-pair span:last-child {flex-direction:row-reverse;color:var(--dn-ok);text-align:right}
+.match-pair strong {font-size:32px;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.match-pair canvas {width:42px;flex:none}
+[data-kind=four] .match-pair span:last-child {color:#ffabad}
+[data-kind=four] .match-pair strong {font-size:20px;color:var(--dn-muted)}
+[data-kind=pucks] .match-pair strong {font-size:23px}
+.match-round,.match-stats {
+  background:var(--dn-panel);border-radius:11px;padding:9px 14px;font-size:14px;margin-top:11px;
+}
+.match-round {display:flex;justify-content:space-between}
+.match-stats {grid-template-columns:1fr 1fr;text-align:center;padding-block:15px}
+.match-stats b {display:block;font-size:23px;color:var(--dn-ink)}
+.match-stats span + span {border-left:1px solid var(--dn-line)}
+#festival[data-dino] #copy > small {display:block;margin-bottom:6px;font-size:14px}
+#throwMeter {font-weight:800;font-size:16px}
+#throwMeter output {float:right;color:var(--dn-accent);font-variant-numeric:tabular-nums}
+#throwMeter .force-bar {
+  height:22px;position:relative;margin-top:9px;overflow:hidden;border-radius:8px;
+  background:linear-gradient(to right,var(--dn-key) 69%,var(--dn-ok) 69% 80%,var(--dn-key) 80%);
+}
+#throwMeter .force-bar::after {
+  content:"";position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0 calc(5% - 2px),var(--dn-bg) calc(5% - 2px) 5%);
+}
+#throwMeter i {position:absolute;inset:0 auto 0 0;width:var(--power,0%);background:#ffc539b5}
+#throwMeter i::after {content:"";position:absolute;right:-2px;width:4px;inset-block:0;background:white;z-index:1}
+#festival[data-dino][data-kind=bags][data-phase=play] #tools > button.prime:first-of-type {
+  flex:1 1 160px;user-select:none;-webkit-touch-callout:none;touch-action:none;
+}
+#festival[data-dino] #tools #doubleBag {flex:0 1 115px;min-height:50px}
+#festival[data-dino][data-kind=bags][data-phase=play] #tools > button.prime:enabled::before {
+  content:"";width:21px;height:21px;flex:none;margin-right:9px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23352038' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 13V5a1.5 1.5 0 013 0v6-2a1.5 1.5 0 013 0v2-1a1.5 1.5 0 013 0v2a1.5 1.5 0 013 0v4a6 6 0 01-6 6h-2a5 5 0 01-4-2l-5-7a1.8 1.8 0 012.8-2.2L9 13zM5 7a5.5 5.5 0 0111 0'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+#festival[data-dino][data-mode=fair] #copy strong {
+  font-size:clamp(16px,4.2vw,19px);white-space:normal;color:var(--dn-accent);margin:0;
+}
+#festival[data-dino][data-mode=fair] #copy { background:var(--dn-panel);font-size:14px }
+#festival[data-dino][data-mode=fair] #tools .catalogLink {flex:1 0 auto}
+#festival[data-dino] #board.pad button {background:var(--dn-key);color:var(--dn-ink);box-shadow:none}
+#festival[data-dino] #board.pad button.lit {background:var(--dn-accent);color:#352038}
+#festival[data-dino]:is([data-mode="0"],[data-mode="1"],[data-mode="2"]) #tools button.prime {
+  background:var(--dn-accent);color:#352038;
+}
+#festival[data-dino] #board .note {color:var(--dn-muted)}
+#festival[data-dino] #board .trial {border-color:var(--dn-line)}
+#festival[data-dino] #copy .scoreStrip {
+  background:var(--dn-key);padding:8px 12px;border-radius:11px;border:0;
+  margin:0 0 12px;align-items:center;
+}
+#festival[data-dino] #board .leg {color:var(--dn-ink)}
+#festival[data-dino] #board .leg:enabled:hover {background:var(--dn-key)}
+#festival[data-dino][data-mode=prizes] #board .leg {padding:10px 14px}
+#festival[data-dino][data-mode=prizes] #board .leg + .leg {border-top:1px solid var(--dn-line)}
+#match #score {background:#1b1934eb}
+#match #out,#arena #exitArena {border-radius:50%;background:var(--dn-key);width:44px;height:44px}
+#match #combat #fire {background:var(--dn-accent);color:#352038}
+#match #combat button {border-radius:50%;background:var(--dn-panel)}
+#match #score small {overflow:hidden;text-overflow:ellipsis;max-width:82px}
+@media (max-width:690px){
+  #match #score {max-width:calc(100% - 76px);padding:8px;gap:6px;left:10px;translate:none}
+  #match #score div {min-width:0;grid-template-columns:22px minmax(0,1fr)}
+  #match #score div small {font-size:10px}
+  #match #score canvas {width:22px}
+  #match #out {top:max(10px,env(safe-area-inset-top))}
+  #match #callout {left:50%;translate:-50% 0;top:calc(68px + env(safe-area-inset-top));max-width:94vw;white-space:normal;text-align:center}
+}
+@media (max-width:380px){
+  #festival[data-dino][data-kind=bags][data-phase=play] #tools > button.prime:enabled::before {display:none}
+  #festival[data-dino][data-mode=fair] #copy {padding:10px;font-size:13px}
+  #festival[data-dino][data-mode=fair] #copy .rankLink {padding:8px;font-size:13px;min-height:44px}
+  #match #stick {left:12px}
+  #match #combat {right:12px}
+}
+#arena[data-dino] #podium,#playInfo {color:var(--dn-muted)}
+#arena[data-dino] #choose {flex-wrap:wrap}
+#playMenu[data-dino] {width:min(92vw,390px);padding:24px}
+#playMenu h2 {font-size:23px;line-height:1.2;letter-spacing:-.035em;margin:0}
+#playInfo {white-space:pre-line;margin:16px 0;font-weight:600}
+#playMenu[data-dino] button {width:100%;margin-top:10px}
+@media (max-width:819px) and (orientation:portrait), (max-width:680px) {
+  #matchFormat,#gameKeys span {display:none}
+  #gameKeys small {display:block;font-size:13px}
+  #festival[data-dino][data-mode=craft][open] {
+    display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;
+    width:100%;height:100dvh;max-height:100dvh;max-width:100%;border-radius:0;
+    gap:12px;padding:env(safe-area-inset-top) var(--dn-gutter) max(18px,env(safe-area-inset-bottom));
+  }
+  #festival[data-dino][data-mode=craft] > * {flex:none}
+  #festival[data-dino][data-mode=craft] #scene {width:min(100%,51dvh);align-self:center}
+  #festival[data-dino][data-mode=craft] #cap {margin-bottom:0;padding-block:9px}
+  #festival[data-dino][data-mode=craft] :is(#copy,#tools,#throwMeter,#gameKeys) {margin:0}
+  #festival[data-dino][data-mode=craft][data-phase=play] #copy {
+    padding:12px 15px;background:var(--dn-panel);border-radius:16px;font-size:14px;
+  }
+  #festival[data-dino][data-mode=craft][data-phase=play] #copy strong {font-size:20px}
+  #festival[data-dino][data-mode=craft] #tools > button {font-size:14px}
+  #festival[data-dino][data-mode=craft][data-phase=intro] #scene {width:min(100%,40dvh)}
+  #festival[data-dino][data-mode=craft][data-phase=play]:has(#tools:empty) {
+    justify-content:flex-start;gap:clamp(14px,4dvh,36px);
+  }
+  #festival[data-dino][data-mode=craft][data-phase=play]:has(#tools:empty) #matchScore {
+    margin-top:auto;
+  }
+  #festival[data-dino][data-mode=craft][data-phase=play]:has(#tools:empty) #copy {
+    margin-bottom:auto;
+  }
+}
+@media (max-height:730px) {
+  #festival[data-dino][data-mode=craft][open] {gap:8px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+  #festival[data-dino][data-mode=craft] #cap {padding-block:4px;margin-bottom:0}
+  #festival[data-dino][data-mode=craft][data-phase] #copy {font-size:13px;margin:0;padding:0;background:transparent}
+  #festival[data-dino][data-mode=craft][data-phase] #copy strong {font-size:18px;margin-bottom:4px}
+  #festival[data-dino][data-mode=craft] #throwMeter {margin:0;font-size:14px}
+  #throwMeter .force-bar {margin-top:5px;height:17px}
+  #festival[data-dino][data-mode=craft] #tools > button.prime:first-of-type {min-height:44px;font-size:15px}
+  .match-pair canvas {width:30px}
+  .match-pair strong {font-size:24px}
+  .match-round {font-size:13px;margin-top:4px;padding:5px 10px}
+  #festival[data-dino][data-mode=craft] #gameKeys {margin:0}
+}
+@media (max-height:730px) and (orientation:portrait) {
+  #festival[data-dino][data-mode=craft][data-phase=play] #scene {width:min(100%,max(188px,calc(131dvh - 467px)))}
+}
+@media (max-height:540px) and (orientation:landscape) and (min-width:681px) {
+  #festival[data-dino][data-mode=craft][open] {
+    width:100%;max-width:100%;max-height:100dvh;border-radius:0;grid-template-columns:minmax(0,1fr) 45%;
+  }
+  #festival[data-dino][data-mode=craft] #scene {width:min(100%,106dvh);justify-self:center}
+  #festival[data-dino][data-mode=craft] #gameKeys {display:none}
+}

@@ -44,6 +44,7 @@ const EVENT_LABELS: Record<string, string> = {
   APPROVAL_WARNING_MISSED: "Просрочено согласование",
   RETURN_OVERDUE: "Просрочен возврат",
   PERFECT_RETURN: "Идеальный возврат",
+  BONUS_RECOVERY: "Талисман восстановления",
   RETURN_DIRTY: "Возврат загрязнённым",
   RETURN_DAMAGED: "Повреждение при возврате",
   RETURN_MISSING: "Потеря при возврате",

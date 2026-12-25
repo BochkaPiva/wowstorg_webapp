@@ -165,6 +165,7 @@ function reset(table, now) {
     table.drift = 0;
   }
   if (table.kind === "pucks") {
+    table.shots = [0, 0];
     table.deadline = now + 75;
     table.pucks = [];
     for (const d of [-1, 1])
@@ -260,6 +261,7 @@ function play(t, m, now, side) {
     const speed = (235 + clamp(m.power, 0, 1) * 205) * Math.min(1, Math.SQRT2 / Math.hypot(slope, 1));
     p.dx = slope * speed;
     p.dy = -speed * sign;
+    (t.shots ??= [0, 0])[side]++;
     t.cool[side] = now + 0.22;
   }
   t.activity = now;

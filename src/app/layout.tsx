@@ -6,6 +6,7 @@ import "react-resizable/css/styles.css";
 import "./playroom.css";
 import "./control.css";
 import "./festive.css";
+import "./dino.css";
 import { Providers } from "@/app/providers";
 
 export const viewport: Viewport = {

@@ -2,6 +2,33 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Park, serve } from "./room.mjs";
 
+test("three connected bridge decks are the only walkable midstream crossings", () => {
+  const park = new Park(), p = park.add();
+  for (const x of [768,1536,2384]) {
+    for (let y=1300; y<=1548; y+=4) {
+      park.input(p, { op:"walk", x, y });
+      assert.deepEqual([p.x,p.y], [x,y]);
+    }
+  }
+  for (let x=20; x<3050; x+=4) {
+    if ([768,1536,2384].some(u => Math.abs(x-u)<32)) continue;
+    park.input(p, { op:"walk", x, y:1424 });
+    assert.notEqual(p.y,1424);
+  }
+});
+
+test("snowball spectators receive no participation flag, real shots count", () => {
+  const park = new Park(), idle = park.add(), active = park.add();
+  park.start(idle);
+  park.start(active);
+  for (let i=0; i<68*30+1; i++) {
+    if(i===101 || i===141) park.input(active,{op:"pad",fire:true,ax:1,ay:0});
+    park.step();
+  }
+  assert.equal(park.last.team.find(f=>f.id===idle.id).played,false);
+  assert.equal(park.last.team.find(f=>f.id===active.id).played,true);
+});
+
 test("the room shares only a valid companion sprite and allows removing it", () => {
   const park = new Park(),
     p = park.add();

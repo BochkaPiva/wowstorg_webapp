@@ -1,5 +1,6 @@
 "use client";
 import { syncDino } from "./account";
+import { wornPrizes } from "@/lib/park";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Dino } from "./Dino";
@@ -26,7 +27,7 @@ function disposition(p: Pet) {
 }
 
 export function DinoTile({ user }: { user: string }) {
-  const [item, wear] = useState(-1);
+  const [gear, wear] = useState<number[]>([]);
   const ref = useRef<HTMLAnchorElement>(null);
   const [state, set] = useState<(Pet & { age: number }) | null>(null);
   useEffect(() => {
@@ -71,7 +72,7 @@ export function DinoTile({ user }: { user: string }) {
       void syncDino(user)
         .then((s) => {
           if (alive) {
-            wear(s.progress.item);
+            wear(wornPrizes(s.progress));
             sequence = gestures[disposition(s.pet)];
             set({ ...s.pet, age: stage(ageAt(s.pet, Date.now())) });
           }
@@ -140,7 +141,7 @@ export function DinoTile({ user }: { user: string }) {
           heavy={state.heavy}
           mood={state.mood}
           look={state.outfit}
-          trophy={item}
+          gear={gear}
         />
       )}
     </Link>

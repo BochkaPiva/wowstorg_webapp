@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
-  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>
-    Дино-парк XII · Дуэли на ярмарке</title
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" /><title>
+    Дино-парк · WowStorg</title
   ><style>
     @font-face {
       font-family: Onest;
@@ -2173,6 +2173,34 @@
         min-height: 0;
       }
     }
+    #park-actions {
+      position: fixed;
+      inset: auto 0 max(16px,env(safe-area-inset-bottom));
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:8px;
+      pointer-events:none;
+    }
+    #park-actions > div { display:flex; justify-content:center; gap:8px; }
+    #park-actions > div:not(:has(button:not([hidden]))) { display:none; }
+    #park-actions button:is(#souvenir,#action,#leave,#toast,#atPlay) {
+      position:static;
+      pointer-events:auto;
+      translate:none;
+      max-width:94vw;
+      white-space:normal;
+      overflow-wrap:anywhere;
+    }
+    body:has(#park-actions button:not([hidden])) #hint { display:none; }
+    @media (max-width: 740px) {
+      body:has(#park-actions button:not([hidden])) #jack {display:none;}
+      #park-actions > div { max-width:94vw; }
+    }
+    @media (max-height: 450px) {
+      #park-actions { gap:4px; bottom:6px; }
+      #park-actions button { padding-block:7px; }
+    }
   </style>
   <body>
     <canvas id="walk"></canvas>
@@ -2207,12 +2235,16 @@
     <footer id="hint">
       <div>Нажми на тропинку, чтобы пойти<span class="desktop"> · Стрелки или WASD</span></div>
     </footer>
-    <button type="button" id="toast" hidden></button><button id="atPlay" hidden></button
-    ><button id="action" hidden></button>
+    <div id="park-actions">
+      <button hidden id="souvenir" aria-live="polite"></button>
+      <button type="button" id="toast" hidden></button>
+      <button id="atPlay" hidden></button>
+      <div><button id="action" hidden></button><button hidden id="leave">Сойти</button></div>
+    </div>
     <button id="jack">
       <canvas width="54" height="44" id="duo"></canvas><span>Снежный король</span>
     </button>
-    <dialog id="arena" aria-labelledby="royal">
+    <dialog id="arena" data-dino="game" aria-labelledby="royal">
       <canvas width="288" height="104" id="posterArt"></canvas>
       <div id="invite">
         <button aria-label="Закрыть" id="exitArena">×</button>
@@ -2230,17 +2262,31 @@
       <div id="combat"><button id="dodge">Рывок</button><button id="fire">Снежок</button></div>
       <span id="guideGame"></span>
     </div>
-    <dialog id="festival" aria-labelledby="festTitle">
+    <dialog id="festival" data-dino="game" aria-labelledby="festTitle">
       <div id="cap">
-        <button id="backFest" aria-label="К афише">←</button>
+        <button id="backFest" aria-label="К афише"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
         <h2 id="festTitle"></h2>
-        <button id="closeFest" aria-label="В парк">×</button>
+        <span id="matchFormat"></span>
+        <button id="festRules" aria-label="Правила" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4.4 2.7Q12 12.5 12 14m0 3v.1"/></svg></button>
+        <button id="festPause" aria-label="Меню партии" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="4" height="16" rx="1"/><rect x="15" y="4" width="4" height="16" rx="1"/></svg></button>
+        <button id="closeFest" aria-label="В парк"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
       </div>
+      <div id="matchScore" hidden></div>
       <canvas id="scene" width="288" height="109" aria-hidden="true"></canvas>
       <div id="copy" aria-live="polite"></div>
       <div id="board"></div>
+      <div id="throwMeter" hidden>
+        <div>Сила броска <output aria-live="off">0%</output></div>
+        <div class="force-bar"><i></i></div>
+      </div>
       <div id="tools"></div>
+      <div id="gameKeys" hidden><span><kbd>←</kbd> <kbd>→</kbd> Прицел　<kbd>Пробел</kbd> Бросок</span><small>Коснись доски, чтобы прицелиться</small></div>
       <div id="persist" hidden>Хранилище недоступно. Прогресс останется до закрытия страницы.</div>
+    </dialog>
+    <dialog id="playMenu" data-dino="game" aria-labelledby="playTitle">
+      <h2 id="playTitle"></h2><p id="playInfo"></p>
+      <button class="dx-action dx-main" id="resumePlay">Продолжить</button>
+      <button class="dx-action" id="exitPlay">Выйти в парк</button>
     </dialog>
     <button id="dash" hidden>
       <canvas width="120" height="22" id="beat"></canvas><span id="dashText"></span>
@@ -2268,8 +2314,6 @@
       </div>
       <div id="notes"></div>
     </div>
-    <button hidden id="souvenir" aria-live="polite"></button>
-    <button hidden id="leave">Сойти</button>
     <dialog id="atlas" aria-labelledby="park-title">
       <div class="top">
         <svg viewBox="0 0 28 28" fill="none" stroke="#362745" stroke-width="1.8" stroke-linejoin="round">
@@ -2451,12 +2495,20 @@
         [37, 128],
         [166, 100],
       ].map(([x, y, n]) => ({ x: x * 16, y: y * 16, n, edges: [] }));
+      const crossings = [10, 1, 16];
+      const rail = crossings.map(i => sites[i].x);
       let roads = [],
         trail = [],
         grid = new Uint8Array(192 * 144);
       function edge(i, j, narrow) {
+        // The bridge deck and both abutments are one straight through route.
+        // Branches meet at the ends, never halfway along the railing.
         // Trail junctions are separate from the interaction targets at the foot of props.
         const junction = (k) => {
+          if (k <= -20) {
+            const centre = sites[Math.floor((-k-20)/2)];
+            return { x: centre.x, y: centre.y + (k % 2 ? 124 : -124), edges: [] };
+          }
           const coords = {
             [-1]: [1550, 2136],
             [-2]: [2290, 1812],
@@ -2494,6 +2546,12 @@
 
           return coords ? { x: coords[0], y: coords[1], edges: sites[k]?.edges || [] } : sites[k];
         };
+        if (crossings.includes(i) || crossings.includes(j)) {
+          const bridge = crossings.includes(i) ? i : j;
+          const other = bridge === i ? j : i;
+          const south = junction(other).y > sites[bridge].y;
+          return edge(-20 - bridge*2 - Number(south), other, narrow);
+        }
         let a = junction(i),
           b = junction(j),
           d = hypot(a.x - b.x, a.y - b.y),
@@ -2549,10 +2607,11 @@
         [1, [28, 19]],
         [1, [16, 35]],
         [1, [20, 24, 16]],
-        [1, [17, 35, -6, 23]],
+        [1, [35, -6, 23]],
         [1, [4, 23]],
       ])
         for (let k = 1; k < route.length; k++) edge(route[k - 1], route[k], i);
+      for (const i of crossings) edge(-20-i*2, -21-i*2, false);
       function free(x, y) {
         return !grid[round(y / 16) * 192 + round(x / 16)];
       }
@@ -2649,7 +2708,7 @@
               let w = (p.w + rn(7) + 5) * d,
                 xx = round(p.x + (y * w) / len),
                 yy = round(p.y - (x * w) / len);
-              if (trailAt(xx, yy)) continue;
+              if (trailAt(xx, yy) || Math.abs(yy-1424) < 78) continue;
               let a = 4 + rn(10);
               O(xx, yy + 2, a, 4, shade);
               O(xx, yy, a, 4, ice);
@@ -2790,9 +2849,9 @@
           }
         }
       }
-      for (let x of [48, 96, 149]) {
-        bridge(x * 16);
-        bridgeLights(x * 16, 1424);
+      for (const x of rail) {
+        bridge(x);
+        bridgeLights(x, 1424);
       }
       water(548, 1640, 173, 85);
       water(251, 1902, 93, 56);
@@ -2819,9 +2878,7 @@
         cost = new Uint8Array(total);
       const idx = (x, y) => round(x / D) + N * round(y / D),
         xy = (i) => ({ x: (i % N) * D, y: Math.floor(i / N) * D });
-      const solids = [],
-        objects = [],
-        rail = [48, 96, 149].map((x) => x * 16);
+      const solids = [], objects = [];
       function solid(kind, l, t, r, b, ellipse = false) {
         const a = { kind, l, t, r, b, ellipse };
         solids.push(a);
@@ -4065,35 +4122,36 @@
       }
       for (let u of [1364, 1536]) string(u, 158, 172);
 
-      // Pick level ground along an actual trail edge. Reject the whole bench footprint
-      // where it would touch a trail, a landing, a river bank or previous scenery.
+      // A clear view over a straight trail, with the full seat and approach visible.
       function restAt(u, v) {
-        for (let dist = 0; dist <= 124; dist += 8)
-          for (let k = 0; k < (dist ? 24 : 1); k++) {
-            const x = round(u + dist * Math.cos((k * Math.PI) / 12)),
-              y = round(v + dist * Math.sin((k * Math.PI) / 12));
-            if (x < 70 || x > W - 70 || y < 60 || y > H - 24 || Math.abs(y - 1424) < 100) continue;
-            if (solids.some((o) => o.r > x - 46 && o.l < x + 46 && o.b > y - 37 && o.t < y + 10))
-              continue;
-            let gap = Infinity;
-            for (const p of trail)
-              gap = Math.min(
-                gap,
-                hyp(Math.max(0, Math.abs(p.x - x) - 40), Math.max(0, Math.abs(p.y - y + 9) - 12)) - p.w,
-              );
-            if (sites.some((s) => s.n && hyp(s.x - x, s.y - y) < 72) || gap < 10 || gap > 37) continue;
-            O(x, y - 4, 46, 12, ice);
-            O(x, y - 5, 44, 10, light);
-            bench(x, y);
-            return;
-          }
+        const options = [];
+        for (const road of roads) for (let i=7; i<road.length-7; i+=2) {
+          const p = road[i], x=p.x, y=p.y-p.w-22;
+          const tilt = Math.abs(road[i-7].y-road[i+7].y);
+          const distance = hyp(u-x,v-y);
+          if (tilt>17 || distance>365 || Math.abs(y-1424)<124) continue;
+          if (Math.abs(x-1100)<155 && Math.abs(y-1580)<112) continue;
+          if (x<60 || x>W-60 || y<55 || y>H-50) continue;
+          if (objects.some(o=>o.x+o.w>x-46 && o.x<x+46 && o.y+o.h>y-36 && o.y<y+26)) continue;
+          if (solids.some(o=>o.r>x-48 && o.l<x+48 && o.b>y-38 && o.t<y+28)) continue;
+          if (sites.some(s=>s.n && hyp(s.x-x,s.y-y)<90)) continue;
+          if (objects.some(o=>o.kind==="bench" && hyp(x-o.x-39,y-o.z)<270)) continue;
+          options.push({x,y,score:distance+tilt*5});
+        }
+        for (const {x,y} of options.sort((a,b)=>a.score-b.score)) {
+          if (trail.some(p=>hyp(Math.max(0,Math.abs(p.x-x)-40),Math.max(0,Math.abs(p.y-y+9)-12)) < p.w+10)) continue;
+          O(x,y-4,46,12,ice);
+          O(x,y-5,44,10,light);
+          bench(x,y);
+          return;
+        }
       }
       for (const [x, y] of restAreas) restAt(x, y);
 
       // Retain the connected part of the park. A diagonal needs space on both sides.
-      for (let i of [5, 7]) {
-        const x = sites[i].x + 58,
-          y = sites[i].y - 4;
+      {
+        const x = sites[7].x + 58,
+          y = sites[7].y - 4;
         layer(
           "soon",
           x - 27,
@@ -4691,15 +4749,16 @@
           ctx.globalAlpha = 1;
         }
 
+        const icy = club?.mine?.gear?.includes(7) ?? (club?.mine?.item === 7);
         while (tracks.length && clock - tracks[0].at > 3.5) tracks.shift();
         for (let a of tracks) {
           let x = a.x - xoff,
             y = a.y - yoff;
           ctx.fillStyle = "rgba(85,62,96," + 0.29 * (1 - (clock - a.at) / 3.5) + ")";
-          if (trailColor) {
+          if (icy || trailColor) {
             ctx.save();
             ctx.fillStyle =
-              trailColor === 3
+              icy ? "#adf9ff" : trailColor === 3
                 ? inks[Math.abs(a.x + a.y) % 7]
                 : trailColor === 2
                   ? "#54ffd5"
@@ -4709,7 +4768,7 @@
           ctx.fillRect(x - 2, y, 4, 3);
           ctx.fillRect(x - 2, y - 2, 1, 1);
           ctx.fillRect(x + 1, y - 2, 1, 1);
-          if (trailColor) ctx.restore();
+          if (icy || trailColor) ctx.restore();
         }
         if (reduced) return;
         const old = g;
@@ -4776,7 +4835,7 @@
 
       let gag = null,
         nearGate = null;
-      const jokes = ["Вытянуть снимки", "Включить софит", "Дать старт"];
+      const jokes = ["Сделать снимки", "Включить софит", "Дать старт"];
       function playGate(a) {
         if (gag || !a) return;
         gag = { a, start: clock };
@@ -4835,12 +4894,12 @@
         37: "Играть в 4 в ряд",
         38: "Строить башню",
         39: "Играть в Эластику",
-        0: "Открыть почту",
+        0: "Мои открытки",
         1: "Спустить кораблик",
         2: "Плеснуть водой",
         3: "Позвать утят",
         4: "Сесть на качели",
-        5: "Вытянуть снимки",
+        5: "Сделать снимки",
         6: "Выступить на сцене",
         7: "Дать старт",
         8: "Сыграть мелодию",
@@ -4920,7 +4979,7 @@
         $("leave").hidden = true;
       }
       $("leave").onclick = endPlay;
-      $("action").onclick = () => actionAt(nearby);
+      $("action").onclick = () => { if (!club?.shootCard()) actionAt(nearby); };
       $("endSong").onclick = endPlay;
       function swingUpdate(dt) {
         if (!ride) return;
@@ -5305,14 +5364,18 @@
       const saving = new Map();
       function writeCard(i, p) {
         if (club) {
-          const dest = cardUrl() + "&place=" + i + "&night=" + Number(p.night);
+          const delivery = p.dispatch != null;
+          const dest = cardUrl() + "&place=" + i + "&night=" + Number(p.night)
+            + (delivery ? "&dispatch=" + p.dispatch : "");
           const task = (saving.get(i) || Promise.resolve()).then(async () => {
             const blob = await new Promise(resolve => p.cut.toBlob(resolve));
             if (p !== photos.get(i)) return;
             if (!blob) throw Error();
-            const res = await fetch(dest, {method: "PUT", body:blob, keepalive: blob.size < 60000});
+            const res = await fetch(dest, {method: "PUT", body:blob, keepalive: blob.size < 60000,
+              headers:delivery ? {"X-Park-Player":token} : {}});
             if (!res.ok) throw Error();
-          }).catch(albumOffline);
+            if (delivery && !(await res.json()).delivered) club.warn("Снимок сохранён. Вернись к месту съёмки и повтори.");
+          }).catch(albumOffline).finally(()=>{if(delivery) club.photoFinished()});
           saving.set(i,task);
           return;
         }
@@ -5335,15 +5398,19 @@
       let pendingPhoto = null,
         page = 0,
         notice = 0;
-      function queuePhoto(i, wait) {
-        pendingPhoto = { i, at: clock + wait };
+      function queuePhoto(i, wait, dispatch) {
+        if (pendingPhoto?.dispatch != null) return;
+        pendingPhoto = { i, at: clock + wait, dispatch };
       }
       function exposure() {
         if (!pendingPhoto || clock < pendingPhoto.at || (club && !guestNo)) return;
-        let { i } = pendingPhoto;
+        let { i, dispatch } = pendingPhoto;
         pendingPhoto = null;
         const a = sites[i];
-        if (hyp(P.x - a.x, P.y - a.y) > 130) return;
+        if (hyp(P.x - a.x, P.y - a.y) > 130) {
+          if (dispatch != null) { club.photoFinished(); club.warn("Подойди ближе, чтобы сделать снимок."); }
+          return;
+        }
         const cut = document.createElement("canvas");
         cut.width = 800;
         let width = Math.min(w, (h * 16) / 9, 390),
@@ -5366,9 +5433,9 @@
         );
         let fresh = !photos.has(i);
         photos.get(i)?.cut.close?.();
-        photos.set(i, { cut, night });
+        photos.set(i, { cut, night, dispatch });
         writeCard(i, photos.get(i));
-        if (i && fresh) {
+        if (i && fresh && dispatch == null) {
           notice = clock + 2.4;
           $("souvenir").textContent = "Открытка · " + a.n;
           $("souvenir").onclick = () => openPost(i);
@@ -5551,28 +5618,22 @@
         if (reduced) t = 2.3;
         if (i === 5) {
           const a = x - 49,
-            b = y - 83;
+            b = y - 86;
           B(a - 4, b - 2, 30, 4, bark);
           ctx.save();
           ctx.beginPath();
-          ctx.rect(a - 2, b, 26, 72);
+          ctx.rect(a - 2, b, 26, 43);
           ctx.clip();
-          let h = b - 66 + round(66 * clamp(Math.min(t * 1.4, (3.3 - t) * 2), 0, 1));
-          B(a, h, 22, 63, snow, dk, 1);
-          for (let j = 0; j < 3; j++) {
+          let h = b - 43 + round(43 * clamp(Math.min(t * 1.4, (3.3 - t) * 2), 0, 1));
+          B(a, h, 22, 42, snow, dk, 1);
+          for (let j = 0; j < 2; j++) {
             let v = h + 2 + j * 20;
-            R(a + 2, v, 18, 18, [ice, gold, pink][j]);
-            if (j === 2) {
-              L(a + 2, v + 12, a + 9, v + 13, 6, dk);
-              L(a + 9, v + 13, a + 15, v + 6, 5, dk);
-              R(a + 13, v + 3, 4, 5, dk);
-            } else {
-              ctx.save();
-              ctx.translate(a + 11, v + 9);
-              if (j === 1) ctx.scale(-1, 1);
-              ctx.drawImage(pose(j ? "side" : "front"), -9, -9, 18, 19);
-              ctx.restore();
-            }
+            R(a + 2, v, 18, 18, j ? gold : ice);
+            ctx.save();
+            ctx.translate(a + 11, v + 9);
+            if (j === 1) ctx.scale(-1, 1);
+            ctx.drawImage(club?.sprite(me) || pose(j ? "side" : "front"), -8, -9, 16, 18);
+            ctx.restore();
           }
           ctx.restore();
         } else if (i === 6) {
@@ -5845,7 +5906,7 @@
       pen.imageSmoothingEnabled = false;
       const stations = [1, 3, 23],
         titles = ["Огни на реке", "Утиный хор", "Свет в беседке"],
-        labels = ["Подбери 10 огней на воде", "Разучи сигнал для пилота", "Почини гирлянду"];
+        labels = ["Подбери 10 огней на воде", "Разучи сигнал для Деда Мороза", "Почини гирлянду"];
       const patterns = [
         [
           "Лисёнок",
@@ -5994,7 +6055,7 @@
         }
       }
 
-      let dayIndex = () => Math.floor((Date.now() + 21600000) / 86400000);
+      let dayIndex = () => club?.mine?.day ?? Math.floor((Date.now() + 21600000) / 86400000);
       const storageKey = "wowstorg.winter.festival.v1";
       let stamps = 0,
         stars = [0, 0, 0],
@@ -6114,25 +6175,168 @@
           renew();
           checkDay = clock + 15;
         }
-        const label = "Фестиваль · " + qty() + "/3";
+        const label = (club ? "Узор дня · " : "Фестиваль · ") + qty() + "/3";
         $("pass").setAttribute("aria-label", label);
         if ($("quest").textContent !== label) $("quest").textContent = label;
         $("pass").hidden = debug || !!ride || !$("keys").hidden;
       }
-      function airship(x, y) {
-        O(x, y, 32, 13, dk);
-        O(x, y - 1, 30, 11, berry);
-        O(x - 4, y - 4, 23, 6, pink);
-        for (let j = -2; j <= 2; j++)
-          for (let k = -9; k <= 9; k++) R(x + j * 10 + round(j * k * k * 0.022), y + k, 2, 2, gold);
-        O(x, y, 10, 10, dk);
-        B(x - 7, y - 4, 15, 10, snow, wood, 1);
-        L(x - 6, y - 3, x, y + 1, 1, berry);
-        L(x, y + 1, x + 6, y - 3, 1, berry);
-        for (let d of [-9, 9]) R(x + d, y + 11, 2, 6, dk);
-        B(x - 10, y + 16, 22, 8, wood);
-        R(x - 8, y + 17, 17, 2, gold);
-        for (let j = 0; j < 3; j++) R(x - 6 + j * 5, y + 19, 3, 3, snow);
+      // Coordinates are integer pixels. The portrait, map and sleigh share one face.
+      function moroz(c,x,y,wave=false,blink=false,seated=false) {
+        c.save();
+        c.translate(x,y);
+        const line="#301d49", coat="#e4313e", dark="#a21938", sky="#ff7961", ice="#dfd4ec",
+          white="#fffbea", gold="#ffd36b";
+        const r=(x,y,w,h,col)=>{ c.fillStyle=col; c.fillRect(x,y,w,h); };
+        function oval(x,y,w,h,col){
+          for(let j=-h;j<=h;j++){
+            const k=Math.round(w*Math.sqrt(1-(j/(h+.2))**2));
+            r(x-k,y+j,k*2+1,1,col);
+          }
+        }
+        function jewel(x,y){
+          r(x-3,y,7,1,white);r(x,y-3,1,7,white);
+          for(const d of [-1,1]) for(const f of [-1,1]) r(x+d*2,y+f*2,1,1,ice);
+          r(x-1,y-1,3,3,gold);r(x,y,1,1,white);
+        }
+        // Fur hem and little felt boots, hanging over the sill when seated.
+        for(const d of [-1,1]) {
+          oval(d*8,23,5,3,line); oval(d*9,23,3,2,"#80547b");
+        }
+        for(let j=3;j<=22;j++) {
+          const w=10+Math.floor((j-2)/4);
+          r(-w-1,j,2*w+3,1,line);
+          if(j<22) r(-w,j,2*w+1,1,j>18?ice:dark);
+          if(j<21) r(2-w,j,2*w-3,1,j>17?white:coat);
+        }
+        r(-2,8,5,11,white); r(-2,8,1,11,ice);
+        for(const d of [-1,1]) jewel(d*8,14);
+        if(seated) for(const d of [-1,1]) {
+          oval(d*8,20,5,6,line);oval(d*8,19,4,5,coat);
+          r(d*8-4,20,9,3,white);
+          oval(d*9,25,5,4,line);oval(d*9,25,4,3,"#704067");
+          r(d*9-2,23,4,1,"#d8878f");
+        }
+        // A staff with an ice crystal.
+        if(!seated) {
+          r(20,-10,3,35,line);r(21,-10,1,34,gold);
+          for(let i=-8;i<22;i+=6)r(21,i,1,2,white);
+          for(let j=-7;j<=7;j++) {
+            const k=Math.ceil((7-Math.abs(j))*.75);
+            r(21-k,j-15,k*2+1,1,line);
+            if(k>0)r(22-k,j-15,k*2-1,1,j<0?"#8efffb":"#569af4");
+          }
+          jewel(21,-15);r(18,-9,7,2,gold);
+        }
+        for(const d of [-1,1]) {
+          const high=d<0&&wave, a=high?-2:9;
+          oval(d*14,high?6:10,5,5,line);oval(d*14,high?6:10,4,4,coat);
+          oval(d*18,a+3,4,3,ice);r(d*18-3,a+2,7,2,white);
+          oval(d*21,a,4,4,line);oval(d*21,a,3,3,"#d5355a");
+          r(d*21-2,a-2,4,2,"#ff7367");r(d*17-1,a,3,3,"#f34358");
+        }
+        // Layer the fur behind the cheeks, the moustache and the soft beard curls.
+        const peach="#ffcea1", blush="#ff8882", shade="#f6a178";
+        oval(0,-4,18,15,line); oval(0,-4,17,14,ice);
+        oval(0,4,12,10,line); oval(0,4,11,9,ice);
+        oval(0,5,10,7,white);
+        for(const d of [-1,1]) {
+          oval(d*11,2,5,6,white);
+          oval(d*7,6,5,4,white);
+          oval(d*13,-5,4,7,white);
+          r(d*11-1,7,3,1,ice);
+        }
+        oval(0,-7,14,10,shade); oval(0,-6,14,10,peach);
+        for(const d of [-1,1]) {
+          const u=d*7;
+          oval(d*10,-3,4,2,blush);
+          r(d*10-2,-4,3,1,"#ffb8a0");
+          oval(u,-11,3,1,white);
+          r(u+3*d,-11,1,2,white);
+          if(blink) r(u-2,-6,5,1,line);
+          else if(wave) {
+            r(u-2,-7,5,2,line);
+            r(u-3,-6,2,2,line);r(u+2,-6,2,2,line);
+          } else {
+            oval(u,-6,2,3,line);
+            r(u-1,-8,2,2,"#fff"); r(u+1,-5,1,1,"#bd87a2");
+          }
+        }
+        // Upturned corners stay visible at the small scale of the park sprite.
+        for(let j=0;j<5;j++) r(j-6,1+j,13-2*j,1,"#682041");
+        r(-2,4,5,1,"#ff7184"); r(-1,5,3,1,"#ff9d9b");
+        for(const d of [-1,1]) {
+          oval(d*8,0,5,2,"#ffebd9");oval(d*7,-1,5,2,white);
+          r(10*d-1,-3,3,3,white);
+          r(11*d-1,-4,2,1,white);
+        }
+        oval(0,-3,3,2,"#de5354"); oval(0,-4,3,2,"#ff8268");r(-2,-5,3,1,"#ffdcad");
+        // A rounded embroidered cap with a scalloped fur band.
+        oval(0,-21,15,8,line);oval(0,-21,14,7,dark);oval(-2,-22,12,6,coat);
+        r(-10,-24,5,2,sky);r(-7,-26,6,2,sky);
+        for(const d of [-1,1]) { r(d*9-1,-23,2,2,gold); r(d*12,-21,1,1,white); }
+        for(let u=-15;u<=15;u+=5) oval(u,-18+Math.floor(Math.abs(u)/6),4,4,line);
+        for(let u=-15;u<=15;u+=5) oval(u,-18+Math.floor(Math.abs(u)/6),3,3,ice);
+        for(let u=-15;u<=15;u+=5) oval(u,-19+Math.floor(Math.abs(u)/6),3,3,white);
+        jewel(0,-24);
+        c.restore();
+      }
+
+      function troika(c,x,y,phase=0,scale=1){
+        c.save();
+        c.translate(x,y);c.scale(scale,scale);
+        const ink="#341d49",gold="#ffd463",red="#cc2e50";
+        const r=(x,y,w,h,t)=>{c.fillStyle=t;c.fillRect(x,y,w,h)};
+        function segment(x,y,u,v,n,color){
+          const count=Math.max(Math.abs(u-x),Math.abs(v-y),1);
+          for(let i=0;i<=count;i++)r(round(x+(u-x)*i/count),round(y+(v-y)*i/count),n,n,color);
+        }
+        function horse(x,y,t,coat,shadow,mane){
+          c.save(); c.translate(x,y+round(1.5*Math.cos(t*2)));
+          // The rear legs trail the forelegs by half a stride.
+          for(const d of [-1,1]) for(const side of [-1,1]) {
+            const a=t+(side<0?Math.PI:0)+(d<0?1.9:0);
+            const knee=d*8+round(Math.cos(a)*4),foot=knee+round(Math.cos(a-.65)*5);
+            const lift=round(Math.max(0,Math.sin(a))*5);
+            for(const [pad,n,col] of [[-1,4,ink],[0,2,side>0?coat:shadow]]){
+              segment(d*7+pad,1+pad,knee+pad,7+pad-lift,n,col);
+              segment(knee+pad,7+pad-lift,foot+pad,12+pad-lift,n,col);
+            }
+            r(foot,13-lift,4,2,ink);
+          }
+          for(let j=0;j<14;j++){
+            const v=round(-3+j*.36+2*Math.sin(j*.35+t));
+            r(-10-j,v,2,6-Math.floor(j/4),ink);
+            r(-10-j,v+1,2,4-Math.floor(j/4),mane);
+          }
+          for(const [n,col] of [[2,ink],[1,shadow],[0,coat]]){
+            r(-10-n,-3-n,21+2*n,6+2*n,col);
+            r(-9-n,-4-n,18+2*n,8+2*n,col);r(-7-n,-5-n,14+2*n,10+2*n,col);
+            segment(4-n,-4-n,10-n,-15-n,6+2*n,col);
+            r(10-n,-16-n,8+2*n,6+2*n,col);
+            segment(15-n,-15-n,19-n,-11-n,5+2*n,col);
+          }
+          r(11,-21,3,5,ink);r(16,-20,2,4,ink);r(12,-19,1,3,coat);
+          for(let j=0;j<10;j++) r(6-Math.floor(j/2),-17+j,5,2,mane);
+          r(8,-18,5,2,mane);r(7,-17,2,1,gold);
+          r(15,-14,2,2,ink);r(21,-10,1,1,ink);
+          r(18,-13,1,5,red);r(13,-8,7,1,red);
+          r(-6,-6,9,5,red);r(-5,-2,7,1,gold);
+          segment(6,-6,10,2,2,red); r(10,1,3,3,gold);
+          c.restore();
+        }
+        const bob=round(Math.sin(phase)*1.5);
+        segment(-44,9,52,-3,2,ink);segment(-43,8,53,-4,1,gold);
+        horse(-1,-6,phase+.8,"#b5919a","#835073","#593857");
+        horse(51,-3,phase,"#fff4d9","#bb93ae","#e8b259");
+        horse(24,12,phase+2,"#edab70","#8e4a66","#6d3754");
+        c.translate(-53,bob);
+        r(-24,-5,15,16,red);r(-19,-5,3,16,gold);r(-24,-1,15,3,gold);
+        c.save();c.scale(.72,.72);moroz(c,2,-6,Math.cos(phase*.5)>0,false,true);c.restore();
+        r(-21,3,44,14,ink);r(-19,4,40,11,red);r(-22,3,45,3,gold);
+        for(const u of [-14,0,14]){r(u-1,8,3,6,gold);r(u-3,10,7,2,gold);r(u,17,2,4,ink)}
+        r(-22,21,47,3,ink);r(-21,21,46,1,gold);
+        segment(23,21,30,14,3,ink);segment(23,21,30,14,1,gold);r(28,12,4,3,gold);
+        c.restore();
       }
       function festivalWorld() {
         if (homecoming && !target) {
@@ -6172,14 +6376,10 @@
             }
           }
         }
-        if (wins === 7 && x > -320 && x < w + 320 && y > -60 && y < h + 240) {
-          const t = clock - arrived;
-          const narrow = w < 300;
-          const landing = narrow ? clamp(x + 61, 36, w - 36) : x + 112;
-          airship(
-            round(landing + (reduced ? 0 : Math.max(0, 1 - t / 3) ** 2 * 260)),
-            round(y - (narrow ? 69 : 151) + (reduced ? 0 : Math.sin(t * 1.9) * 3)),
-          );
+        // The network park routes the same sleigh past the courtyard on delivery.
+        if (!club && wins === 7 && !reduced && clock-arrived<6) {
+          const s = sleighAt(clock,arrived);
+          if (s) troika(ctx,s.x-xoff,s.y-yoff,clock*8,s.size);
         }
         if (!reduced && clock - celebrate < 4)
           for (let j = 0; j < 36; j++) {
@@ -6259,7 +6459,7 @@
         O(144, 54, 23, 23, "#42335b");
         badge(142, 52, emblem, 4);
         if (mode === "poster" || mode === "reward")
-          airship(reduced ? 215 : round(212 + 13 * Math.sin(t * 0.6)), 40);
+          troika(g, 224, 50, reduced ? 0 : t*7, .72);
         if (mode !== "hunt")
           for (let j = 0; j < 3; j++) {
             let x = [85, 144, 203][j],
@@ -6294,8 +6494,54 @@
       function words(title, desc) {
         $("copy").replaceChildren(elem("strong", title), desc);
       }
+      function gameLayout(state, kind = "") {
+        fest.dataset.phase = state;
+        fest.dataset.kind = kind;
+        const playing = state === "play";
+        $("festRules").hidden = $("festPause").hidden = !playing;
+        $("closeFest").hidden = playing;
+        $("matchFormat").textContent = "";
+        $("matchScore").replaceChildren();
+        $("matchScore").hidden = true;
+        $("throwMeter").hidden = $("gameKeys").hidden = !(playing && kind === "bags");
+        if (!playing && $("playMenu").open) $("playMenu").close();
+      }
+      function releaseInput() {
+        keys.clear();
+        if (game?.kind) {
+          game.pull = game.charge = game.pointer = null;
+        }
+        if (game?.solo === "golf" && game.drag != null)
+          scene.onpointercancel?.({pointerId:game.drag});
+      }
+      const playMenu = $("playMenu");
+      function explainGame(rulesOnly) {
+        if (!game || playMenu.open) return;
+        releaseInput();
+        const t = table();
+        const timed = !!game.solo || t?.kind === "pucks" || t?.kind === "stack" || t?.kind === "bolas";
+        const shared = t?.players?.some(id => id > 0 && id !== me);
+        const label = timed || shared ? "Меню партии" : "Пауза";
+        $("playTitle").textContent = rulesOnly ? $("festTitle").textContent : label;
+        $("playInfo").textContent = [
+          rulesOnly ? (game.kind ? (t?.cup ? cupRules : rules)[game.i] : game.instructions) : "",
+          timed ? "Время партии идёт. Вернись к игре, чтобы продолжить." :
+          shared ? "Другие игроки могут продолжить партию." : "Нажми «Продолжить», чтобы вернуться к игре.",
+        ].filter(Boolean).join("\n\n");
+        playMenu.showModal();
+      }
+      $("festRules").onclick = () => explainGame(true);
+      $("festPause").onclick = () => explainGame(false);
+      $("resumePlay").onclick = () => playMenu.close();
+      playMenu.onclose = () => {
+        if (fest.open && fest.dataset.phase === "play") $("festTitle").focus({ preventScroll:true });
+      };
+      $("exitPlay").onclick = () => { playMenu.close(); fest.close(); };
+      window.addEventListener("blur", releaseInput);
+      document.addEventListener("visibilitychange", () => { if (document.hidden) releaseInput(); });
       function pageFest(type, title) {
         if (mode === "craft") stand();
+        gameLayout("intro");
         scene.height = type === "craft" ? 220 : type === "fair" ? 62 : 109;
         pen.imageSmoothingEnabled = false;
         mode = type;
@@ -6327,17 +6573,17 @@
       }
       function poster() {
         renew();
-        pageFest("poster", "Фестиваль огней");
+        pageFest("poster", club ? "Узор дня" : "Фестиваль огней");
         const id = today % 7,
           done = wins === 7;
 
         words(
-          done ? "Почта прибыла!" : qty() ? "Горит " + qty() + " из трёх фонарей" : "Письмо с дирижабля",
+          done ? "Узор готов!" : qty() ? "Горит " + qty() + " из трёх фонарей" : "Три задания во дворе",
           done
             ? "Во дворе появился узор «" +
                 patterns[id][0] +
                 "». В полночь по Омску сменятся узор и задания."
-            : "«Из-за метели не вижу ваш двор. Зажгите три фонаря, и я привезу праздничную почту». Начни с любого места.",
+            : "Зажги три фонаря во дворе. Когда зажжётся последний, на снегу появится узор. В полночь по Омску он сменится.",
         );
 
         stations.forEach((n, i) => {
@@ -6473,8 +6719,9 @@
         refreshPass();
         celebrate = clock;
         pageFest("reward", titles[i]);
+        gameLayout("result");
         words(
-          full ? "Дирижабль идёт на посадку!" : "Фонари · " + qty() + "/3    Звёзды · " + rank + "/3",
+          full ? "Узор готов!" : (club ? "Узор дня · " : "Фонари · ") + qty() + "/3    Звёзды · " + rank + "/3",
           desc +
             (rank > previous ? "  +" + (rank - previous) + " ★" : "") +
             (unlocked() > before ? " Новые следы — «" + dyes[trailColor] + "»." : "") +
@@ -6501,6 +6748,8 @@
       $("backFest").onclick = () =>
         fest.dataset.birds || mode === "craft" || mode === "concert" ? fairGuide() : poster();
       fest.onclose = () => {
+        if (playMenu.open) playMenu.close();
+        releaseInput();
         if (mode === "craft") stand();
         game = null;
         mode = "poster";
@@ -6519,6 +6768,10 @@
         if (i === 0) river();
         if (i === 1) choir();
         if (i === 2) wire();
+        game.instructions = $("copy").innerText;
+        $("festTitle").tabIndex = -1;
+        $("festTitle").focus({ preventScroll:true });
+        gameLayout("play");
       }
       function boat(x, y) {
         R(x - 1, y - 25, 2, 26, dk);
@@ -6746,6 +6999,8 @@
         for (let j = 0; j < 5; j++) board.children[j].classList.toggle("lit", j === a.lane);
       }
       function festivalKey(e) {
+        if (playMenu.open) return;
+        if (e.target.closest?.("#cap button") && (e.code === "Space" || e.key === "Enter")) return;
         let v = key(e),
           a = game;
         if (mode === "craft" || mode === "concert") {
@@ -6898,7 +7153,7 @@
           if (a.round === 6) {
             win(
               1,
-              "Пилот услышал сигнал утят. Ошибок — " + a.errors + ", повторов — " + a.replays + ".",
+              "Дед Мороз услышал утят. Ошибок — " + a.errors + ", повторов — " + a.replays + ".",
               a.errors ? 1 : a.replays ? 2 : 3,
             );
             return;
@@ -7257,6 +7512,11 @@
         g = old;
       }
       function aviary() {
+        if (club) {
+          fest.close();
+          club.aviary();
+          return;
+        }
         pageFest("fair", "Спутники");
         fest.dataset.birds = "yes";
         withInk(scene, () => {
@@ -7325,7 +7585,7 @@
       }
       function lightLabel() {
         if (party.show && party.elapsed < 10) return "Салют! Зажгли три огня";
-        return "Огни парка · " + party.lit.length + " / 3";
+        return "Кубки для салюта · " + party.lit.length + " / 3";
       }
 
       function fairGuide() {
@@ -7387,7 +7647,7 @@
           if (i === dayIndex() % 6) {
             btn.classList.add("dailyGame");
             text.querySelector("small").textContent =
-              lastDaily === dayIndex() ? "Перо дня получено" : "Игра дня · +1 перо";
+              lastDaily === dayIndex() ? "Перо дня получено" : "Игра дня · перо за победу";
           }
           if (party.lit.includes(kinds[i])) btn.classList.add("glowing");
           btn.append(icon, text, elem("em", trophies & (1 << i) ? "★" : stamps & (1 << i) ? "✓" : "→"));
@@ -7435,7 +7695,7 @@
         withInk(bird, () => littleBird(Math.max(0, buddy), 24, 18, 0));
         const info = elem("span", "");
         info.append(
-          elem("b", "Спутники"),
+          elem("b", "Птицы парка"),
           elem("small", "Кубки " + medalCount() + "/6 · Перья " + days),
         );
         entry.append(bird, info, elem("em", "→"));
@@ -7479,7 +7739,7 @@
               : i === dayIndex() % 6
                 ? lastDaily === dayIndex()
                   ? "Перо дня получено"
-                  : "Игра дня · +1 перо"
+                  : "Игра дня · перо за победу"
                 : small.dataset.rest;
             if (small.textContent !== label) small.textContent = label;
           }
@@ -7498,6 +7758,7 @@
       }
       function allowedTurn(t) {
         return (
+          !playMenu.open &&
           t &&
           !t.done &&
           seat(t) >= 0 &&
@@ -7547,12 +7808,12 @@
         scene.onpointerdown = (e) => {
           const a = game,
             t = table();
-          if (!allowedTurn(t)) return;
+          if (!e.isPrimary || e.button !== 0 || !allowedTurn(t) || a.pointer != null) return;
+          a.pointer = e.pointerId;
           scene.setPointerCapture(e.pointerId);
           let [x, y] = pt(e);
           if (toss(i)) {
             a.aim = clamp((x - 144) / 85, -1, 1);
-            a.charge = performance.now();
           }
           if (i === 4) {
             const pick = ringSpots.findIndex(([u, v]) => hyp(x - u, y - v + 7) < 26);
@@ -7572,7 +7833,8 @@
         };
         scene.onpointermove = (e) => {
           let [x, y] = pt(e);
-          if (toss(i)) game.aim = clamp((x - 144) / 85, -1, 1);
+          if (!e.isPrimary || (game.pointer != null && game.pointer !== e.pointerId)) return;
+          if (toss(i) && game.pointer === e.pointerId) game.aim = clamp((x - 144) / 85, -1, 1);
           if (i === 1) game.col = clamp(Math.floor((x - 25) / 34), 0, 6);
           if (game.pull) {
             game.pull.u = x;
@@ -7580,7 +7842,8 @@
           }
         };
         scene.onpointerup = (e) => {
-          if (toss(i)) throwBag();
+          if (game.pointer !== e.pointerId) return;
+          game.pointer = null;
           if (i === 3 && game.pull) {
             const { index, x, y, u, v, sign } = game.pull;
             if ((v - y) * sign > 3)
@@ -7592,19 +7855,18 @@
             game.pull = null;
           }
         };
-        scene.onpointercancel = () => {
-          game.charge = null;
-          game.pull = null;
-        };
+        scene.onpointercancel = e => { if (game?.pointer === e.pointerId) releaseInput(); };
       }
       function strength() {
         const f = ((performance.now() - game.charge) / 1250) % 2;
         return f > 1 ? 2 - f : f;
       }
       function throwBag() {
-        if (game.charge !== null) {
-          takeTurn({ angle: game.aim, power: strength() });
+        if (game?.kind === "bags" && game.charge != null) {
+          const power = strength();
           game.charge = null;
+          game.pointer = null;
+          takeTurn({ angle: game.aim, power });
         }
       }
       function updateTable() {
@@ -7636,6 +7898,10 @@
         const id = [t?.id, t?.round, t?.players.join(), t?.done, idx, cupMode].join("/");
         if (a.menu !== id) {
           a.menu = id;
+          releaseInput();
+          const playing = idx >= 0 && !t.done && (i === 2 || t.players.length === 2);
+          gameLayout(playing ? "play" : idx >= 0 && t.done ? "result" : "intro", a.kind);
+          if (playing) $("matchFormat").textContent = (t.cup ? "Кубок" : "Классика") + (i === 0 ? " до 7 очков" : "");
           if (i === 4) {
             a.peg = 0;
             a.pickedStep = -1;
@@ -7685,13 +7951,16 @@
             hold.style.touchAction = "none";
             hold.oncontextmenu = (e) => e.preventDefault();
             hold.onpointerdown = (e) => {
-              if (allowedTurn(table())) {
+              if (e.isPrimary && e.button === 0 && allowedTurn(table()) && a.charge == null && a.pointer == null) {
                 hold.setPointerCapture(e.pointerId);
+                a.pointer = e.pointerId;
                 a.charge = performance.now();
               }
             };
-            hold.onpointerup = throwBag;
-            hold.onpointercancel = () => (a.charge = null);
+            hold.onpointerup = e => { if (game === a && a.pointer === e.pointerId) throwBag(); };
+            hold.onlostpointercapture = hold.onpointercancel = e => {
+              if (game === a && a.pointer === e.pointerId) releaseInput();
+            };
           } else if (i === 2) {
             const btn = tool("Отпустить кубик", (e) => {
               if (!e.detail) takeTurn();
@@ -7703,8 +7972,9 @@
           }
           if (idx === -1 || t.done)
             tool("Рекорды", () => showScores(fairKey(a.kind, t?.cup ?? cupMode)), "link");
-          catalog("Открыть в каталоге ↗", market[i]);
+          if (!playing) catalog("Открыть в каталоге ↗", market[i]);
         }
+        if (t?.done && idx >= 0) club?.receipt(a);
         const cup = t ? t.cup : cupMode;
         const copy = cup ? cupRules[i] : rules[i];
         const bonus = $("doubleBag");
@@ -7768,6 +8038,7 @@
                 ? "Итог · " + (i === 0 ? t.points : t.frame).join(" — ")
                 : t.message;
           if (a.credited) note += " · " + (a.loot || "Печати " + stampCount() + "/7");
+          if (club && i === 3 && !t.shots?.[idx]) note += " Для зачёта сделай хотя бы один бросок.";
           if (cup && party.show && party.elapsed < 10) note += " · Общий салют в парке!";
         } else if (i !== 2 && t.players.length === 1) {
           headline = "Стол открыт";
@@ -7847,7 +8118,7 @@
             if (t.over && !flying) headline = "Конец раунда";
             note =
               turn === me
-                ? "Целься пальцем или стрелками. Отпусти кнопку или пробел в зелёной зоне."
+                ? "Отпусти кнопку в зелёной зоне."
                 : "В лунку — три очка. На доску — одно. Игра до семи.";
           } else if (i === 1)
             note =
@@ -7903,13 +8174,50 @@
             note =
               (cup ? "Следи за тенью и весом кубика. " : "") + "Продолжай строить до первого обвала.";
         }
-        const summary = headline + note + score + detail + recordLabel;
+        const mail = idx < 0 && club?.mailTask(a.kind);
+        const summary = headline + note + score + detail + recordLabel + mail;
         if (summary !== a.last) {
           words(headline, note);
+          if (mail) $("copy").append(elem("span", mail, "mail-task"));
           if (!t) setDifficulty(a);
-          if (recordLabel && (i === 2 || idx < 0 || t.done))
+          const towerResult = i === 2 && idx >= 0 && t.done;
+          if (towerResult) {
+            const height = t.blocks.length - 1;
+            words(headline, note.replace(/^Кубиков в башне — \d+( · )?/, ""));
+            $("copy").prepend(elem("small", "Итоги партии"));
+            const stats = elem("div", "", "match-stats");
+            for (const [label, val] of [["Кубиков в башне", height], ["Личный рекорд", best ? formatScore(a.kind, best[1]) : "—"]]) {
+              const stat = elem("span", label);
+              stat.append(elem("b", String(val)));
+              stats.append(stat);
+            }
+            $("copy").append(stats);
+          } else if (recordLabel && (i === 2 || idx < 0 || t.done))
             $("copy").append(elem("span", recordLabel, "bestLine"));
-          if (score) {
+          if (i !== 2 && fest.dataset.phase === "play") {
+            const strip = $("matchScore"), pair = elem("div", "", "match-pair");
+            const details = detail.split("·").map(s => s.trim());
+            for (let d = 0; d < 2; d++) {
+              const id = t.players[d], skin = peers.find(q => q[0] === id)?.[1];
+              const side = elem("span", id === me ? "Ты" : id < 0 ? "Бот" : actorName(id));
+              const portrait = document.createElement("canvas");
+              portrait.width = 42;
+              portrait.height = 49;
+              const ctx = portrait.getContext("2d");
+              ctx.imageSmoothingEnabled = false;
+              ctx.drawImage(playerSprite(id, skin, d), 0, 0, 42, 49);
+              side.prepend(portrait);
+              if (d) pair.append(elem("strong", i === 1 ? "VS" : score.replace(/^Осталось /, "")));
+              pair.append(side);
+            }
+            strip.replaceChildren(pair);
+            if (detail) {
+              const roundScore = elem("div", "", "match-round");
+              for (const label of details) roundScore.append(elem("span", label));
+              strip.append(roundScore);
+            }
+            strip.hidden = false;
+          } else if (score) {
             const row = elem("div", "", "scoreStrip");
             row.append(elem("span", score), elem("span", detail));
             $("copy").prepend(row);
@@ -7971,7 +8279,10 @@
         e.preventDefault();
         if (v === " ") {
           if (e.repeat) return;
-          if (toss(game.i)) game.charge = performance.now();
+          if (toss(game.i) && game.charge == null && game.pointer == null) {
+            game.pointer = "keyboard";
+            game.charge = performance.now();
+          }
           if (game.i === 1) takeTurn({ col: game.col });
           if (game.i === 2) takeTurn();
         } else {
@@ -7981,7 +8292,7 @@
         }
       }
       window.addEventListener("keyup", (e) => {
-        if (e.key === " " && mode === "craft" && toss(game.i)) throwBag();
+        if (e.key === " " && mode === "craft" && game?.pointer === "keyboard") throwBag();
       });
       // Fixed-resolution stage art. Only actors, throws and the moving crane are repainted.
       const fairBackdrops = new Map();
@@ -8191,6 +8502,9 @@
         for (let j = 0; j < 9; j++) R(-5 + ((j * 11) % 12), -4 + ((j * 3) % 8), 1, 1, "#fff8de40");
         g.restore();
       }
+      function playerSprite(id, skin, d) {
+        return club?.sprite(id) || (id && id === me ? (worldSkin ? sprites[worldSkin] : pose("front")) : sprites[skin ?? (d ? 4 : 2)]);
+      }
       function actors(t, base = 203) {
         for (let d of t?.kind === "stack" ? t.players.map((_, i) => i) : [0, 1]) {
           const id = t?.players[d],
@@ -8199,7 +8513,7 @@
           O(x, base, 23, 4, "#33245366");
           const h = 49 + (reduced ? 0 : round(Math.sin(game.t * 3 + d) * 1.1));
           g.drawImage(
-            club?.sprite(id) || (id && id===me ? (worldSkin ? sprites[worldSkin] : pose("front")) : sprites[skin ?? (d ? 4 : 2)]),
+            playerSprite(id, skin, d),
             x - 21,
             base - h + 6,
             42,
@@ -8372,6 +8686,13 @@
         actors(t);
         const wind = t?.wind ?? 0,
           power = a.charge !== null ? strength() : null;
+        const percent = round((power ?? 0) * 100);
+        if (a.displayPower !== percent) {
+          a.displayPower = percent;
+          const meter = $("throwMeter");
+          meter.style.setProperty("--power", percent + "%");
+          meter.querySelector("output").value = percent + "%";
+        }
         const u = round(144 + a.aim * 85);
         for (const b of t?.bags || []) {
           const age = Math.max(0, now - b.time),
@@ -8428,13 +8749,6 @@
               !t.bags.some((b) => b.side === seat(t) && b.special)
             )
               star(144, 180, 5, gold);
-            B(76, 201, 136, 7, "#44334f", "#1c152e", 2);
-            R(171, 201, 13, 7, "#60e7ca");
-            if (power !== null) {
-              const w = round(power * 136);
-              R(76, 202, w, 5, "#ffc257");
-              R(75 + w, 198, 3, 13, "#fffce3");
-            }
           }
           // Windsock is fixed during a throw.
           const x = wind < 0 ? 77 : 190;
@@ -8997,6 +9311,8 @@
           ],
         }[kind];
         words(...msg);
+        const mail = club?.mailTask(kind);
+        if (mail) $("copy").append(elem("span", mail, "mail-task"));
         if (varying) {
           const picker = elem("div", "", "coursePicker");
           for (const [label, value] of [
@@ -9018,6 +9334,8 @@
         if (personal) $("copy").append(elem("p", "Личный рекорд · " + formatScore(kind, personal[1])));
         tool("Начать", () => {
           if (a.live) return;
+          a.instructions = msg[1];
+          gameLayout("play", kind);
           a.live = true;
           a.start = performance.now();
           a.ms = 0;
@@ -9117,6 +9435,7 @@
         }
       }
       function finishSolo(a, title, desc, submit = true) {
+        gameLayout("result", a.solo);
         a.live = false;
         if (submit) emit({ op: "soloFinish", kind: a.solo, log: a.log });
         scene.onpointerdown = scene.onpointermove = scene.onpointerup = scene.onpointercancel = null;
@@ -9169,7 +9488,9 @@
                   ". Серия " +
                   s.best +
                   ". " +
-                  (win ? "Софиты зажглись." : "Для печати нужно 70 попаданий и 8 500 очков."),
+                  (win ? "Софиты зажглись." : club && s.hits < 3
+                    ? "Для зачёта нужны хотя бы три попадания."
+                    : "Для печати нужно 70 попаданий и 8 500 очков."),
               );
             }
           }
@@ -9563,6 +9884,7 @@
       }
       function festivalTick(dt, t) {
         if (document.hidden) return;
+        if (playMenu.open && mode !== "craft") return;
         if (today !== dayIndex()) {
           poster();
           return;
@@ -9819,7 +10141,7 @@
         const old = match;
         match = s.match;
         peers = s.players;
-        let msg = (club?.profiles[guestNo]?.name || "Дино") + " · В парке " + peers.length;
+        let msg = club ? peers.length + " в парке" : "В парке " + peers.length;
         if ($("presence").textContent !== msg) $("presence").textContent = msg;
         for (let i = 0; i < 2; i++)
           if (s.ducks[i] > 0) {
@@ -9942,7 +10264,7 @@
         }
         ctx.save();
         ctx.translate(x, y - jump);
-        if (e.last < 0) ctx.scale(-1, 1);
+        if (club ? e.last > 0 : e.last < 0) ctx.scale(-1, 1);
         let src = club?.sprite(e.id) || (e.i ? sprites[e.i] : pose("front", 0, false));
         if (e.ice) ctx.rotate(0.12);
         if (e.moving && !reduced) {
@@ -9960,9 +10282,9 @@
               12,
             );
         } else ctx.drawImage(src, -20, -43, 40, 48);
-        if (!e.inPlay) club?.equip(e.id);
-        if (e.inPlay) snowball(13, -16, 4);
+        if (e.inPlay) snowball(club ? -13 : 13, -16, 4);
         ctx.restore();
+        if (!e.inPlay) club?.equip(e.id, x, y-jump);
         if (e.safe) {
           for (let k = 0; k < 15; k++) {
             let a = k * 0.42 + (reduced ? 0 : clock * 1.4);
@@ -10067,7 +10389,9 @@
         $("rule").textContent = !have
           ? "Подключаемся к матчу…"
           : r
-            ? "Сколько секунд каждый удерживал корону"
+            ? club && r.team.some(p => p.id === me && !p.played)
+              ? "Без участия матч не засчитан. Пробеги по арене или брось два снежка."
+              : "Сколько секунд каждый удерживал корону"
             : "Удержи корону 12 секунд в сумме. Попади снежком в лидера, чтобы забрать её. Используй укрытия и рывок.";
         let list = $("podium");
         list.replaceChildren();
@@ -10288,7 +10612,11 @@
       }
       $("stick").onpointerdown = downMatch;
       $("stick").onpointermove = steerMatch;
-      $("stick").onpointerup = $("stick").onpointercancel = upMatch;
+      $("stick").onpointerup = $("stick").onpointercancel = $("stick").onlostpointercapture = upMatch;
+      cv.addEventListener("lostpointercapture", upMatch);
+      scene.addEventListener("lostpointercapture", (e) => {
+        if (game?.pointer === e.pointerId || game?.drag === e.pointerId) releaseInput();
+      });
       window.addEventListener("blur", () => {
         resetStick();
         keys.clear();
@@ -10401,7 +10729,7 @@
           }
           ctx.save();
           ctx.translate(x, y - lift);
-          if (e.last < 0) ctx.scale(-1, 1);
+          if (club && e === P ? e.last > 0 : e.last < 0) ctx.scale(-1, 1);
           if (!e.i) {
             if (e.moving) e.facingUntil = clock + 0.96;
             const dir = e.facingUntil > clock ? e.dir : "front",
@@ -10449,6 +10777,7 @@
         fireworks();
         matchPaint();
         if (viewMatch) return;
+        club?.frostWorld();
         if (club && marker && clock < identifyUntil) {
           ctx.save();
           const {x,v}=marker;
@@ -10514,12 +10843,15 @@
         if (intent >= 0 && !target) {
           let i = intent;
           intent = -1;
-          if (i >= 100 && nearby === stations[i - 100]) launch(i - 100);
+          if (i === 500) club?.atPilot();
+          else if (i === 501) club?.atPhoto();
+          else if (i >= 100 && nearby === stations[i - 100]) launch(i - 100);
           else if (nearby === i) actionAt(i);
         }
         passText();
         const action = $("action");
         action.hidden = !!(
+          (club && nearby === 0 && !ride) ||
           flocks.get(nearby)?.until > clock ||
           m ||
           gag ||
@@ -10527,10 +10859,12 @@
           target ||
           !$("keys").hidden
         );
+        const shutter = !m && !ride && !target && !debug && club?.atCamera();
+        if (shutter) action.hidden = false;
         const spot = stations.indexOf(nearby),
           challenge = $("atPlay");
         challenge.hidden =
-          (spot === -1 && nearby !== 0) ||
+          shutter || (club && nearby === 0) || (spot === -1 && nearby !== 0) ||
           !!(m || debug || target || viewMatch || ride || !$("keys").hidden);
         if (!challenge.hidden) {
           const label =
@@ -10538,8 +10872,8 @@
               ? wins === 7
                 ? "Ярмарка и почта"
                 : wins
-                  ? "Фестиваль · " + qty() + "/3"
-                  : "Письмо с дирижабля"
+                  ? (club ? "Узор дня · " : "Фонари · ") + qty() + "/3"
+                  : club ? "Узор дня · 0/3" : "Зажечь фонари"
               : "Играть · " + titles[spot];
           if (challenge.textContent !== label) challenge.textContent = label;
         }
@@ -10552,6 +10886,7 @@
             const t = rounds.find((q) => q.kind === kinds[nearby - 36]);
             if (t) txt = tableLabel(t);
           }
+          if (shutter) txt = "Снять открытку";
           if (action.textContent !== txt) action.textContent = txt;
         }
         $("souvenir").hidden = notice <= clock || !$("keys").hidden || !!m || !!target;
@@ -10562,15 +10897,50 @@
           $("toast").textContent = m;
           $("toast").setAttribute("aria-label", destName && !debug ? "Остановиться" : m);
         }
-        if (!reduced) {
-          for (let i = 0; i < Math.min(100, (w * h) / 1250); i++) {
-            ctx.fillStyle = i % 3 ? "#ffffffae" : "#ffffff";
-            ctx.fillRect(
-              round((i * 159 + 500 + 10 * Math.sin(clock * 0.6 + i) - xoff * 0.22) % w),
-              round((i * 229 + clock * (9 + (i % 7)) + 900 - yoff * 0.23) % h),
-              (i % 2) + 1,
-              (i % 2) + 1,
-            );
+        if (!reduced) snowField(ctx,clock,xoff,yoff,w,h);
+      }
+
+      // A fixed itinerary across the park. The viewport only clips the result.
+      function sleighAt(time,delivery=-Infinity) {
+        const t=time-delivery;
+        if (t>=0 && t<6) {
+          return { x:round(sites[0].x+(t-3)*120), y:round(sites[0].y-134+4*Math.sin(t*2)), size:.72, facing:1 };
+        }
+        const lap=Math.floor(time/45), leg=lap%4, elapsed=time-45*lap;
+        if (elapsed<3 || elapsed>31) return null;
+        const facing=leg%2 ? -1 : 1;
+        const distance=(elapsed-3)/28;
+        const x=leg===0 ? 1066+distance*2170 :
+          facing>0 ? -128+(W+256)*distance : W+128-(W+256)*distance;
+        // Launch from the rink, sweep over the entrance, square and stage, return to the rink.
+        const y=leg===0 ? 1576 + 178*Math.sin(Math.min(1,distance*4)*Math.PI/2) - 570*distance**2 :
+          leg===1 ? 1140 - 420*distance + 50*Math.sin(distance*8) :
+          leg===2 ? 470 - 155*Math.sin(distance*Math.PI) :
+          650 + 930*Math.sin(Math.min(1,distance*1.5)*Math.PI/2);
+        if (leg===3 && x<1066) return null;
+        return {x:round(x),y:round(y+5*Math.sin(2*elapsed)),size:.86,facing};
+      }
+
+      // World-space snow. Each column is a periodic strip; no wrapping at screen edges.
+      function snowField(c,time,left,top,width,height) {
+        const stride=96, drift=16;
+        const start=Math.floor((left-drift)/stride), end=Math.floor((left+width+drift)/stride);
+        const colors=["#fff9ff93","#f3f7ffbf","#ffffffed"];
+        for(let col=start;col<=end;col++) {
+          for(let layer=0;layer<3;layer++) {
+            c.fillStyle=colors[layer];
+            const pitch=[28,42,76][layer], shift=time*(9+layer*5);
+            const first=Math.floor((top-shift-2)/pitch), last=Math.floor((top+height-shift)/pitch);
+            for(let row=first;row<=last;row++) {
+              let seed=Math.imul(col,73856093)^Math.imul(row,19349663)^Math.imul(layer+1,83492791);
+              seed=Math.imul(seed^(seed>>>16),0x45d9f3b);
+              seed=(seed^(seed>>>16))>>>0;
+              const sway=9*Math.sin(time*.55+(seed%37))+4*Math.sin(time*.92+row);
+              const x=round(col*stride+(seed%stride)+sway)-left;
+              const y=round(row*pitch+((seed>>>8)%pitch)+shift)-top;
+              const size=layer===2?2:1;
+              c.fillRect(x,y,size,size);
+            }
           }
         }
       }
@@ -10660,7 +11030,7 @@
           O(u, v + 1, a - 1, b - 3, "#2b91bf");
           O(u, v, a - 5, b - 7, "#45b3ce");
         }
-        for (let x of [192, 384, 596]) {
+        for (let x of rail.map(v=>v/4)) {
           B(x - 9, 335, 18, 41, "#af6472", deep);
           for (let v = 336; v < 376; v += 4) R(x - 8, v, 16, 3, peach);
           for (let d of [-1, 1]) R(x + d * 9, 336, 2, 40, "#ffe6b3");
@@ -10795,7 +11165,7 @@
           }[i] ||
           a.n;
         btn.append(title);
-        if (i === 5 || i === 7) {
+        if (i === 7) {
           let s = document.createElement("small");
           s.textContent = "Скоро";
           btn.append(s);
@@ -11027,7 +11397,7 @@
             : "Пешком около " +
               Math.max(1, round(d / 96)) +
               " с" +
-              ([5, 7].includes(sites.indexOf(a)) ? " · Вход в игру закрыт" : "");
+              (a === sites[7] ? " · Вход в игру закрыт" : "");
         paint();
       }
       function atlas() {
@@ -11042,7 +11412,7 @@
           let i = sites.indexOf(a);
           if (i > 8 && i < 36 && !seen.has(a) && i !== 23) continue;
           let btn = document.createElement("button");
-          btn.setAttribute("aria-label", a.n + ([5, 7].includes(i) ? ". Скоро" : ""));
+          btn.setAttribute("aria-label", a.n + (i === 7 ? ". Скоро" : ""));
           btn.title = a.n;
           landmark(a, i, btn);
           btn.onclick = () => select(a);
@@ -11289,7 +11659,7 @@
         }
         if (v === " " && e.target.tagName !== "BUTTON" && !$("action").hidden) {
           e.preventDefault();
-          if (!e.repeat) actionAt(nearby);
+          if (!e.repeat) $("action").click();
           return;
         }
         if (["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown", "w", "s", "d", "a"].includes(v)) {

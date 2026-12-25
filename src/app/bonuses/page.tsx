@@ -1,5 +1,6 @@
 "use client";
-import {Mascot, Snow} from "../_ui/Festive";
+import { couponDate, couponNames, couponDetails, type Coupon } from "@/lib/greenwich-coupon";
+import { TicketMark } from "./TicketMark";
 
 import Link from "next/link";
 import React from "react";
@@ -16,12 +17,12 @@ type OrderRef = {
   customer: { name: string };
 };
 
-type MonthlyBonus = {
+type MonthlyBonus = Coupon & {
   id: string;
   code: string;
   discountPercent: number;
   status: "ACTIVE" | "REDEEMED" | "EXPIRED";
-  earnedMonth: string;
+  earnedMonth: string | null;
   validFrom: string;
   validUntil: string;
   awardedAt: string;
@@ -66,171 +67,217 @@ type BonusesData = {
   history: HistoryEntry[];
 };
 
-const dateFormatter = new Intl.DateTimeFormat("ru-RU", {
-  timeZone: "Asia/Omsk",
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
-
-const dateTimeFormatter = new Intl.DateTimeFormat("ru-RU", {
-  timeZone: "Asia/Omsk",
-  day: "2-digit",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
-function orderTitle(order: OrderRef): string {
-  return order.eventName?.trim() || order.customer.name;
-}
-
-function bonusStatusLabel(status: MonthlyBonus["status"]): string {
-  if (status === "ACTIVE") return "Можно применить";
-  if (status === "REDEEMED") return "Использован";
-  return "Срок завершён";
-}
+const signed = (n: number) => (n > 0 ? "+" + n : String(n));
+const orderLink = (o: OrderRef) => (
+  <Link href={"/orders/" + o.id}>{o.eventName?.trim() || o.customer.name} ↗</Link>
+);
 
 export default function BonusesPage() {
   const { state } = useAuth();
-  const isGrinvich = state.status === "authenticated" && state.user.role === "GREENWICH";
-  const { data: payload, loading, error: loadError, refresh } = useJsonResource<BonusesData>(
-    isGrinvich ? "/api/greenwich/bonuses" : null,
+  const partner = state.status === "authenticated" && state.user.role === "GREENWICH";
+  const { data, loading, error, refresh } = useJsonResource<BonusesData>(
+    partner ? "/api/greenwich/bonuses" : null,
     "Не удалось загрузить бонусы",
   );
-  const data = payload && "rating" in payload ? payload : null;
-  const error = loadError ?? (payload && !data ? "Не удалось загрузить бонусы" : null);
-  const [copied, setCopied] = React.useState(false);
-  const primaryBonus = data?.activeBonuses[0] ?? null;
-
-  async function copyCode() {
-    if (!primaryBonus) return;
-    await navigator.clipboard.writeText(primaryBonus.code);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
-  }
-
+  const [tab, setTab] = React.useState(0);
+  const r = data?.rating;
+  const archive = data?.bonuses.filter((b) => b.status !== "ACTIVE") ?? [];
   return (
     <AppShell title="Мои бонусы">
-      <div className="bonus-page">
-        {!isGrinvich ? (
-          <div className="bonus-state bonus-state--warning">Раздел доступен только сотрудникам Grinvich.</div>
-        ) : loading ? (
-          <PartnerSkeleton kind="bonus"/>
+      <main className="gw-wallet">
+        <h1 className="pr-title">Мои бонусы</h1>
+        {state.status === "authenticated" && !partner ? (
+          <p>Раздел доступен сотрудникам Grinvich.</p>
         ) : error ? (
-          <div className="bonus-state bonus-state--error">{error} <button onClick={()=>void refresh()}>Повторить</button></div>
-        ) : data ? (
+          <p role="alert">
+            {error} <button onClick={() => void refresh()}>Повторить</button>
+          </p>
+        ) : !data || loading || !r ? (
+          <PartnerSkeleton kind="bonus" />
+        ) : (
           <>
-            <section aria-labelledby="bonus-title">
-              <h1 className="pr-title" id="bonus-title">Мои бонусы</h1>
-              <p className="fest-date">{new Date().toLocaleDateString("ru-RU",{month:"long",year:"numeric",timeZone:"Asia/Omsk"})}</p>
-              <div className="fest-banner fest-partner gv-bonus"><Snow/>
-                <div><strong>Бонус месяца</strong>
-                  <p>За первое место по активности — персональная скидка 5–20% на одну заявку следующего месяца.</p>
-                  <a href="#monthly-bonus">Посмотреть бонус</a>
-                </div>
-                <Mascot scene="snowman"/>
+            <section aria-label="Рейтинг и скидка" className="gw-band">
+              <div>
+                <span>Скидка на аренду</span>
+                <strong>{r.tierDiscountPercent}%</strong>
+                <small>Уровень «{r.tierName}»</small>
               </div>
-                <div className="pr-rating">
-                  <div><span>Рейтинг</span><strong>{data.rating.score}</strong></div>
-                  <div><span>Позиция месяца</span><strong>{data.rating.monthPosition ? `№ ${data.rating.monthPosition}` : "—"}</strong></div>
-                  <div><span>Динамика</span><strong>{data.rating.monthDelta > 0 ? "+" : ""}{data.rating.monthDelta}</strong></div>
-                </div>
+              <div>
+                <span>Рейтинг</span>
+                <strong>
+                  {r.score}
+                  <i> / 100</i>
+                </strong>
+                <meter value={r.score} min="0" max="100" aria-label="Рейтинг" />
+              </div>
+              <div>
+                <span>Место за месяц</span>
+                <strong>
+                  {r.monthPosition ?? "—"}
+                  {r.monthPosition && <i> из {r.activeParticipants}</i>}
+                </strong>
+                <small>
+                  {r.monthPosition ? "Баллы месяца " + signed(r.monthDelta) : "Пока вне зачёта"}
+                </small>
+              </div>
             </section>
-            <div className="bonus-grid">
-              <section id="monthly-bonus" className="bonus-pass" data-active={primaryBonus ? "true" : undefined}>
-                <div className="bonus-pass__topline">
-                  <span>{primaryBonus ? `Активные бонусы · ${data.activeBonuses.length}` : "Бонус пока не открыт"}</span>
-                  <span>GRINVICH · WOWSTORG</span>
-                </div>
-                {primaryBonus ? (
+            <div className="gw-layout">
+              <div>
+                <nav aria-label="Разделы бонусов">
+                  {["Купоны", "История", "Архив"].map((label, i) => (
+                    <button key={label} aria-pressed={i === tab} onClick={() => setTab(i)}>
+                      {label}
+                      {!i && <span>{data.activeBonuses.length}</span>}
+                    </button>
+                  ))}
+                </nav>
+                {tab === 0 && (
                   <>
-                    <div className="bonus-pass__value"><span>+</span>{primaryBonus.discountPercent}<small>%</small></div>
-                    <p>Добавится к скидке вашего уровня, если это выгоднее персонального предложения.</p>
-                    <div className="bonus-codeRow">
-                      <code>{primaryBonus.code}</code>
-                      <button type="button" onClick={() => void copyCode()}>{copied ? "Скопировано" : "Копировать"}</button>
-                    </div>
-                    {data.activeBonuses.length > 1 ? (
-                      <div className="bonus-pass__more">
-                        {data.activeBonuses.slice(1).map((bonus) => (
-                          <span key={bonus.id}><strong>+{bonus.discountPercent}%</strong><code>{bonus.code}</code><small>до {dateFormatter.format(new Date(bonus.validUntil))}</small></span>
-                        ))}
-                      </div>
-                    ) : null}
-                    <div className="bonus-pass__footer">
-                      <span>До {dateFormatter.format(new Date(primaryBonus.validUntil))}</span>
-                      <Link href="/cart">Применить в корзине →</Link>
-                    </div>
+                    {data.activeBonuses.length === 0 ? (
+                      <section className="gw-empty">
+                        <TicketMark kind="MONTHLY" />
+                        <h2>Пока нет купонов</h2>
+                        <p>Скидка уровня уже включена в цены каталога.</p>
+                        <Link href="/catalog">Открыть каталог →</Link>
+                      </section>
+                    ) : (
+                      <>
+                        <div className="gw-tickets" id="monthly-bonus" data-dino="coupon">
+                          {data.activeBonuses.map((b) => {
+                            const blocked = b.kind === "RECOVERY" ? !b.recovery : !b.discountPercent;
+                            return (
+                              <article key={b.id} data-kind={b.kind}>
+                                <div className="gw-stub">
+                                  <TicketMark kind={b.kind} />
+                                  <b>
+                                    {b.kind === "MONTHLY"
+                                      ? "+" + b.discountPercent + "%"
+                                      : b.kind === "RATING_BOOST"
+                                        ? "+10"
+                                        : b.kind === "LEGEND"
+                                          ? "MAX"
+                                          : b.recovery ? "+" + b.recovery : "до +5"}
+                                  </b>
+                                </div>
+                                <div>
+                                  <div className="gw-origin">
+                                    {b.kind === "MONTHLY" ? "Лидер месяца" : "Колесо фортуны"} · до{" "}
+                                    <time dateTime={b.validUntil}>{couponDate(b.validUntil)} по Омску</time>
+                                  </div>
+                                  <h2>{couponNames[b.kind]}</h2>
+                                  <p>{couponDetails(b)}</p>
+                                  {blocked ? (
+                                    <small>
+                                      {b.kind === "RECOVERY"
+                                        ? "Сейчас талисман не добавит баллов."
+                                        : "Сейчас купон не увеличит скидку."}
+                                    </small>
+                                  ) : (
+                                    b.discountPercent > 0 && (
+                                      <small>
+                                        Скидка на аренду с купоном{" "}
+                                        <strong>
+                                          {Math.min(
+                                            100,
+                                            r.tierDiscountPercent + b.discountPercent,
+                                          ).toLocaleString("ru-RU")}
+                                          %
+                                        </strong>
+                                      </small>
+                                    )
+                                  )}
+                                  <code>{b.code}</code>
+                                </div>
+                              </article>
+                            );
+                          })}
+                        </div>
+                        <div className="gw-use">
+                          <p>Один купон на заявку.</p>
+                          <Link href="/cart">В корзину →</Link>
+                        </div>
+                      </>
+                    )}
                   </>
-                ) : (
-                  <div className="bonus-pass__empty">
-                    <strong>Следующая награда — за первое место.</strong>
-                    <p>Позиция определяется по реальным действиям за месяц, а не по накопленному рейтингу.</p>
-                    <Link href="/home">Посмотреть рейтинг →</Link>
-                  </div>
                 )}
-              </section>
-
-              <aside className="bonus-rules">
-                <p className="bonus-kicker">Как это работает</p>
-                <ol>
-                  <li><span>01</span><p><strong>Станьте лидером.</strong> Учитываются действия внутри текущего месяца.</p></li>
-                  <li><span>02</span><p><strong>Получите 5–20%.</strong> Бонус начисляется автоматически в новом месяце.</p></li>
-                  <li><span>03</span><p><strong>Выберите в корзине.</strong> Он действует на одну самостоятельную заявку.</p></li>
-                </ol>
-                <p className="bonus-rules__note">Если заявка отменена до выдачи, бонус вернётся автоматически и получит минимум 7 дней на повторное использование.</p>
+                {tab === 1 && (
+                  <section className="gw-log">
+                    {!data.history.length && <p>Здесь появятся начисления и изменения рейтинга.</p>}
+                    {data.history.map((e) => (
+                      <div key={e.id}>
+                        <div>
+                          <strong>{e.title}</strong>
+                          <p>
+                            {couponDate(e.createdAt)}{" "}
+                            {e.kind === "BONUS" && (
+                              <>
+                                · {e.code} {e.order && orderLink(e.order)}
+                              </>
+                            )}
+                          </p>
+                          {e.kind === "RATING" && e.recoveryEndsAt && e.delta < 0 && (
+                            <p>Восстановится к {couponDate(e.recoveryEndsAt)}</p>
+                          )}
+                        </div>
+                        {e.kind === "RATING" && <b data-loss={e.delta < 0}>{signed(e.delta)}</b>}
+                      </div>
+                    ))}
+                  </section>
+                )}
+                {tab === 2 && (
+                  <section className="gw-log">
+                    {!archive.length && <p>Здесь будут использованные и истёкшие купоны.</p>}
+                    {archive.map((b) => (
+                      <div key={b.id}>
+                        <div>
+                          <strong>
+                            {couponNames[b.kind]}
+                            {b.discountPercent ? " +" + b.discountPercent + "%" : ""}
+                          </strong>
+                          <p>
+                            {b.redeemedAt
+                              ? "Использован " + couponDate(b.redeemedAt)
+                              : "Истёк " + couponDate(b.validUntil)}{" "}
+                            · {b.code}
+                          </p>
+                          {b.redeemedOrder && orderLink(b.redeemedOrder)}
+                        </div>
+                      </div>
+                    ))}
+                  </section>
+                )}
+              </div>
+              <aside>
+                <h2>Как получить купон</h2>
+                <h3>Стать лидером месяца</h3>
+                <p>
+                  Возвращайте реквизит вовремя и без повреждений. Первое место по баллам за месяц даёт
+                  дополнительную скидку на одну заявку в следующем месяце.
+                </p>
+                <h3>Крутить колесо в парке</h3>
+                <p>
+                  Билет на колесо выдаётся на 25-м уровне. Наберите 1 000 XP и 20 активных дней за сезон.
+                  Чтобы день засчитался, завершите три разные игры. Шесть секторов из восьми дают купон
+                  на месяц, два пустые.
+                </p>
+                <a href="/api/dino/park#season">Открыть сезон Дино →</a>
+                <details>
+                  <summary>Как применить купон</summary>
+                  <p>
+                    При оформлении откройте «Мои бонусы» и выберите купон. Код вводить не нужно. По
+                    каждой позиции действует более выгодная скидка. На услуги и допвыдачи купоны не
+                    распространяются.
+                  </p>
+                  <p>
+                    При отмене до выдачи купон вернётся. У приза с колеса срок останется прежним, у
+                    бонуса лидера будет минимум семь дней.
+                  </p>
+                </details>
               </aside>
             </div>
-
-            <section className="bonus-ledger">
-              <div className="bonus-sectionHead">
-                <div><p className="bonus-kicker">Прозрачная история</p><h2>Начисления и изменения рейтинга</h2></div>
-                <span>{data.history.length} событий</span>
-              </div>
-              {data.history.length === 0 ? (
-                <p className="bonus-ledger__empty">Здесь появятся первые изменения рейтинга и бонусы.</p>
-              ) : (
-                <ol className="bonus-history">
-                  {data.history.map((entry) => (
-                    <li key={`${entry.kind}-${entry.id}`}>
-                      <span className={`bonus-history__mark bonus-history__mark--${entry.kind.toLowerCase()}`} aria-hidden="true" />
-                      <div className="bonus-history__body">
-                        <div><strong>{entry.title}</strong><time>{dateTimeFormatter.format(new Date(entry.createdAt))}</time></div>
-                        {entry.kind === "BONUS" ? (
-                          <p>Промокод {entry.code}{entry.order ? <> · <Link href={`/orders/${entry.order.id}`}>{orderTitle(entry.order)}</Link></> : null}</p>
-                        ) : entry.recoveryEndsAt ? (
-                          <p>Восстановление завершится {dateFormatter.format(new Date(entry.recoveryEndsAt))}</p>
-                        ) : null}
-                      </div>
-                      <span className={`bonus-history__delta ${entry.kind === "RATING" && entry.delta < 0 ? "is-negative" : ""}`}>
-                        {entry.kind === "BONUS" ? `+${entry.discountPercent}%` : `${entry.delta > 0 ? "+" : ""}${entry.delta}`}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </section>
-
-            {data.bonuses.length > 0 ? (
-              <section className="bonus-archive">
-                <div className="bonus-sectionHead"><div><p className="bonus-kicker">Архив</p><h2>Все промокоды</h2></div></div>
-                <div className="bonus-archive__grid">
-                  {data.bonuses.map((bonus) => (
-                    <article key={bonus.id}>
-                      <span>{bonusStatusLabel(bonus.status)}</span>
-                      <strong>+{bonus.discountPercent}%</strong>
-                      <code>{bonus.code}</code>
-                      <small>до {dateFormatter.format(new Date(bonus.validUntil))}</small>
-                      {bonus.redeemedOrder ? <Link href={`/orders/${bonus.redeemedOrder.id}`}>{orderTitle(bonus.redeemedOrder)} →</Link> : null}
-                    </article>
-                  ))}
-                </div>
-              </section>
-            ) : null}
           </>
-        ) : null}
-      </div>
+        )}
+      </main>
     </AppShell>
   );
 }

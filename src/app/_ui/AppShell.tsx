@@ -16,6 +16,8 @@ import { useAuth } from "@/app/providers";
 import { BackLink } from "./BackLink";
 import { sectionBackHref, sectionBackLabel } from "@/lib/section-return";
 
+export const ShellMenu = React.createContext<(source: HTMLElement) => void>(() => {});
+
 function Brand({partner}:{partner:boolean}) {
   return <Link href="/home" aria-label={(partner?"Grinvich":"ВАУСТОРГ")+", на главную"}><Wordmark partner={partner}/></Link>;
 }
@@ -69,7 +71,8 @@ function Navigation({ role, onNavigate }: { role: string; onNavigate?: () => voi
     </Link>
     {path === "/dino" && !staff && <div className="dn-sub">
       <a href="#growth" onClick={onNavigate}>Взросление</a>
-      <a href="#outfit" onClick={onNavigate}>Магазин и гардероб</a>
+      <a href="#inventory" onClick={onNavigate}>Инвентарь</a>
+      <a href="#outfit" onClick={onNavigate}>Магазин</a>
     </div>}
     {role === "GREENWICH" && <YearButton onOpen={onNavigate}/>}
   </nav>;
@@ -221,7 +224,11 @@ export function AppShell({
         <div className="app-content">
           <main className="app-content__main">
             {showBack ? <nav className="app-pageReturn" aria-label="Возврат к разделу"><BackLink href={returnHref}>{sectionBackLabel(returnHref)}</BackLink></nav> : null}
-            {children}
+            {pathname === "/dino" ? (
+              <ShellMenu.Provider value={source => { restoreNavFocus.current = source; setNavOpen(true); }}>
+                {children}
+              </ShellMenu.Provider>
+            ) : children}
           </main>
         </div>
       </div>

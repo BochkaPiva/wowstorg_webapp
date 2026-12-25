@@ -1,6 +1,14 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { ShellMenu } from "../_ui/AppShell";
+import { useContext, useCallback, useEffect, useRef, useState } from "react";
 import { syncDino } from "./account";
+import {
+  addPrize,
+  matchingPrizes,
+  wornPrizes,
+  type Progress,
+} from "@/lib/park";
+import { Inventory } from "./Prizes";
 import type { MeUser } from "../providers";
 import { Wallet } from "./Wallet";
 import { Album, AlbumIcon } from "./Album";
@@ -29,6 +37,8 @@ import "./room.css";
 import "./play.css";
 import "./album.css";
 import "./pixel.css";
+import "./prizes.css";
+import "./room-v2.css";
 
 const stats = [
   ["sat", "Сытость", "food", "#ff7859", "meal"],
@@ -42,7 +52,7 @@ const items = [
   ["bath", "Ванна", "bath"],
   ["nap", "Сон", "sleep"],
   ["fun", "Прогулка", "walk"],
-  ["outfit", "Магазин", "wear"],
+  ["inventory", "Инвентарь", "wear"],
 ] as const;
 const sections = [
   "meal",
@@ -50,15 +60,18 @@ const sections = [
   "nap",
   "fun",
   "outfit",
+  "inventory",
+  "rewards",
+  "walls",
   "growth",
   "trust",
   "album",
   "wallet",
 ];
-function careAtAction(p: Pet, a: Act, unlimited:boolean,step?: number) {
+function careAtAction(p: Pet, a: Act, unlimited: boolean, step?: number) {
   const at = Date.now();
   const prev = advance(p, at);
-  return { at, prev, next: payForCare(prev,a,at,step,unlimited) };
+  return { at, prev, next: payForCare(prev, a, at, step, unlimited) };
 }
 function flyout(rect: DOMRect, previous: number, opposite = false) {
   const edge =
@@ -101,9 +114,10 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
   // Access comes from the active session and is never stored with the pet.
   const partner = role === "GREENWICH";
   const unlimited = role === "WOWSTORG";
-  const [theme,setTheme]=useState("");
-  const [item, wear] = useState(-1);
-  const [parkCoins, earn] = useState(0);
+  const [park, setPark] = useState<Progress | null>(null);
+  const [fitting, setFitting] = useState<number[] | null>(null);
+  const [focusPrize, setFocusPrize] = useState(-1);
+  const [wall, setWall] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const ticket = useRef(0);
   const [data, update] = useState<Pet | null>(null);
@@ -132,6 +146,25 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
   const lastReaction = useRef("");
   const [memory, setMemory] = useState<Pet["album"][number] | null>(null);
 
+  const showMenu = useContext(ShellMenu);
+  const menu = (
+    <button
+      className="dx-menu"
+      aria-label="Открыть меню"
+      onClick={(event) => showMenu(event.currentTarget)}
+    >
+      <Icon name="menu" />
+    </button>
+  );
+  const wallTap = useRef<{ id: number; x: number; y: number } | null>(null);
+  const source = useRef("");
+  const openedHere = useRef(false);
+  const dismiss = useCallback(() => {
+    if (openedHere.current) {
+      openedHere.current = false;
+      history.back();
+    } else location.replace("#room");
+  }, []);
   const close = useRef<HTMLButtonElement>(null);
   const last = useRef<HTMLElement | null>(null);
 
@@ -143,11 +176,10 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
         .then((s) => {
           if (seq !== ticket.current) return;
           update(s.pet);
-          wear(s.progress.item);
-          setTheme(s.progress.theme || "");
-          earn(s.progress.coins);
+          setPark(s.progress);
           fail(false);
           clock(Date.now());
+          return s;
         })
         .catch(() => {
           if (seq === ticket.current) fail(true);
@@ -180,7 +212,17 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
         say("");
         setGains([]);
       }
-      const hash = location.hash.slice(1);
+      const [hash, value] = location.hash.slice(1).split("/");
+      setFitting(null);
+      setFocusPrize(
+        hash === "inventory" && /^\d+$/.test(value) ? Number(value) : -1,
+      );
+      setWall(
+        hash === "walls" && ["blue", "mint", "amber", "fir"].includes(value)
+          ? value
+          : null,
+      );
+      if (!sections.includes(hash)) openedHere.current = false;
       open(sections.includes(hash) ? hash : "");
       if (location.hash !== "#room") move("");
       show(null);
@@ -188,8 +230,13 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
       setMemory(null);
     }
     function escape(e: KeyboardEvent) {
-      if (e.key === "Escape" && sections.includes(location.hash.slice(1)))
-        location.hash = "room";
+      if (
+        e.key === "Escape" &&
+        !e.defaultPrevented &&
+        !document.querySelector("dialog[open]") &&
+        sections.includes(location.hash.slice(1).split("/")[0])
+      )
+        dismiss();
     }
     const id = setInterval(() => clock(Date.now()), 30000);
     document.addEventListener("keydown", escape);
@@ -202,17 +249,28 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
 
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [user]);
+  }, [user, dismiss]);
   useEffect(() => {
     if (tab) {
       close.current?.focus({ preventScroll: true });
       close.current?.parentElement?.scrollTo(0, 0);
-    } else last.current?.focus({ preventScroll: true });
+    } else if (last.current) {
+      const previous = last.current.isConnected
+        ? last.current
+        : document.querySelector<HTMLElement>(
+            '.dn-dock [data-target="' + source.current + '"]',
+          );
+      previous?.focus({ preventScroll: true });
+      last.current = null;
+    }
   }, [tab]);
-  if (!data)
+  if (!data || !park)
     return (
       <>
         <Scenery />
+        <div className="dn-room">
+          <div className="dx-home dn-glass">{menu}</div>
+        </div>
         {failed && (
           <button className="dn-retry" onClick={() => void refresh()}>
             Дино не загрузился. Повторить
@@ -225,6 +283,15 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
     actual = stage(age),
     shown = memory?.age ?? preview ?? actual;
   const config = memory?.look ?? look ?? p.outfit;
+  const inventory = ["inventory", "rewards", "walls"].includes(tab);
+  const inStore = tab === "outfit" || inventory;
+  const theme =
+    wall && park.rooms.includes(wall) ? wall : wall === "" ? "" : park.theme;
+  const gear =
+    fitting ??
+    (park.unlocked.includes(focusPrize)
+      ? addPrize(wornPrizes(park), focusPrize)
+      : matchingPrizes(wornPrizes(park), p.outfit, config));
   function save(next: Pet, action: { op: string; [key: string]: unknown }) {
     update(next);
     void refresh(action);
@@ -239,9 +306,18 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
     }, 2300);
   }
   function route(to: string) {
-    if (!tab && document.activeElement instanceof HTMLElement)
-      last.current = document.activeElement;
-    window.location.replace("#" + (to || "room"));
+    if (!tab && to) {
+      openedHere.current = true;
+      source.current = to;
+      last.current =
+        document.activeElement instanceof HTMLButtonElement
+          ? document.activeElement
+          : document.querySelector('.dn-dock [data-target="' + to + '"]');
+      location.hash = to;
+      return;
+    }
+    if (to) window.location.replace("#" + to);
+    else if (tab) dismiss();
   }
   function showChanges(a: Act, next: Pet, added: boolean, trust: boolean) {
     const target = document.querySelector<HTMLElement>(
@@ -310,7 +386,7 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
     </>
   );
   function act(a: Act, step?: number, zone: Zone = "head") {
-    const { at, prev, next } = careAtAction(p,a,unlimited,step);
+    const { at, prev, next } = careAtAction(p, a, unlimited, step);
     clock(at);
     if (next === prev) return;
 
@@ -360,15 +436,26 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
     );
   }
   function finish() {
-    save(purchase(p, config, unlimited), { op: "buy", look: config });
-    route("");
-    flash("Как мне идёт!", "jump");
+    const added = config.flatMap((v, i) =>
+      v && !p.owned.includes(i + "-" + v) ? [i + "-" + v] : [],
+    );
+    if (!added.length) return;
+    void refresh({ op: "buy", look: config, storeOnly: true }).then((saved) => {
+      if (
+        saved &&
+        added.every((key) => saved.pet.owned.includes(key)) &&
+        location.hash === "#outfit"
+      ) {
+        route("inventory");
+      }
+    });
   }
   if (!p.character)
     return (
       <>
         <Scenery key="welcome" />
         <div className="dn-room">
+          <div className="dx-home dn-glass">{menu}</div>
           <Welcome
             choose={(character, name) => {
               save({ ...p, character, name }, { op: "name", character, name });
@@ -399,94 +486,126 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
     eating = tab === "meal";
   return (
     <>
-      <Scenery key="room" theme={theme} sleepMs={sleeping ? NAP_MS : undefined} />
+      <Scenery
+        key="room"
+        theme={theme}
+        sleepMs={sleeping ? NAP_MS : undefined}
+      />
       <div
-        className="dn-room"
-        data-meal={eating || undefined}
-        data-open={sleeping || eating ? undefined : tab || undefined}
+        className="dn-room dn-v2"
+        data-layer={tab || undefined}
+        onPointerDown={(e) => {
+          if (
+            e.isPrimary &&
+            e.button === 0 &&
+            tab &&
+            !sleeping &&
+            !(e.target as Element).closest("button, .dn-actions, .dn-hud")
+          ) {
+            wallTap.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+          }
+        }}
+        onPointerCancel={() => {
+          wallTap.current = null;
+        }}
+        onPointerUp={(e) => {
+          const start = wallTap.current;
+          wallTap.current = null;
+          if (
+            start &&
+            e.pointerId === start.id &&
+            Math.hypot(e.clientX - start.x, e.clientY - start.y) < 8
+          )
+            route("");
+        }}
         data-sleep={sleeping || undefined}
         style={{ "--night": NAP_MS + "ms" } as React.CSSProperties}
       >
         {rewards}
-        <div className="dn-head">
-          <button
-            className="dn-profile"
-            onClick={() => route("growth")}
-            aria-label={p.name + ". Имя и рост"}
-          >
-            <span>
-              <strong>{p.name}</strong> <small>{stages(p)[actual]}</small>
-            </span>
-            <i>
-              <b
-                style={{
-                  width:
-                    actual === 2
-                      ? "100%"
-                      : (actual === 1 ? (age - 30) / 90 : age / 30) * 100 + "%",
-                }}
-              />
-            </i>
-          </button>
-          <button
-            className="dn-cash"
-            onClick={() => route("wallet")}
-            aria-label={
-              unlimited
-                ? "Кошелёк, монеты без ограничений"
-                : "Кошелёк, " + p.coins + " монет"
-            }
-          >
-            <Glyph name="coin" />
-            {unlimited ? <Glyph name="infinity" /> : p.coins}
-          </button>
-          <button
-            className="dn-book"
-            aria-label={"Альбом, " + p.album.length + " из " + moments.length}
-            onClick={() => route("album")}
-          >
-            <AlbumIcon />
-            <span>Альбом</span>
-          </button>
-          <button
-            className="dn-park"
-            disabled={busy || failed}
-            onClick={() => location.assign(new URL("/api/dino/park", location.href))}
-          >
-            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden>
-              <path
-                fill="#3c7954"
-                d="M4 20v-4H1l4-6H3l5-9 5 9h-2l4 6h-5v4zm12-2v-2h-2l3-5h-2l4-7 4 7h-2l3 5h-4v2z"
-              />
-              <path fill="currentColor" d="M6 16h4v6H6zm11 0h3v5h-3z" />
-            </svg>
-            Парк
-          </button>
-          {failed && <button onClick={() => void refresh()}>Повторить</button>}
-        </div>
-        <div className="dn-stats">
-          {stats.map(([id, label, icon, color, section]) => (
-            <button
-              key={id}
-              aria-label={label + " " + p[id] + "%"}
-              onClick={() => route(section)}
-              title={label + " · " + p[id] + "%"}
-            >
-              <div
-                style={{
-                  background:
-                    "conic-gradient(" + color + " " + p[id] + "%,#ffffff66 0)",
-                }}
+        {!sleeping && (
+          <div className="dn-hud">
+            <div className="dn-glass dx-profile">
+              {menu}
+              <button
+                onClick={() => route("growth")}
+                aria-label={p.name + ". Имя и рост"}
               >
-                <span>
+                <span>{p.name}</span>
+                <svg width="12" height="8" viewBox="0 0 12 8" aria-hidden>
+                  <path
+                    d="m1 1 5 5 5-5"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    fill="none"
+                  />
+                </svg>
+              </button>
+            </div>
+            <div className="dn-glass dx-status">
+              {stats.map(([id, label, icon, color, section]) => (
+                <button
+                  key={id}
+                  data-target={section}
+                  aria-label={label + " " + p[id] + "%"}
+                  title={label + " · " + p[id] + "%"}
+                  onClick={() => route(section)}
+                >
                   <Glyph name={icon} />
-                </span>
-              </div>
-              <strong>{p[id]}</strong>
-              <small>{label}</small>
+                  <span>{label}</span>
+                  <strong>{p[id]}</strong>
+                  <i>
+                    <b style={{ background: color, width: p[id] + "%" }} />
+                  </i>
+                </button>
+              ))}
+            </div>
+            <div className="dn-glass dx-money">
+              <button
+                aria-label={
+                  "Альбом, " + p.album.length + " из " + moments.length
+                }
+                onClick={() => route("album")}
+              >
+                <AlbumIcon />
+              </button>
+              <button
+                onClick={() => route("wallet")}
+                aria-label={
+                  unlimited
+                    ? "Кошелёк, монеты без ограничений"
+                    : "Кошелёк, " + p.coins + " монет"
+                }
+              >
+                <Glyph name="coin" />
+                {unlimited ? <Glyph name="infinity" /> : p.coins}
+              </button>
+            </div>
+            <button
+              className="dx-park"
+              disabled={busy || failed}
+              onClick={() =>
+                location.assign(new URL("/api/dino/park", location.href))
+              }
+            >
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden>
+                <path
+                  fill="#3c7954"
+                  d="M4 20v-4H1l4-6H3l5-9 5 9h-2l4 6h-5v4zm12-2v-2h-2l3-5h-2l4-7 4 7h-2l3 5h-4v2z"
+                />
+                <path fill="currentColor" d="M6 16h4v6H6zm11 0h3v5h-3z" />
+              </svg>
+              В парк<span>→</span>
             </button>
-          ))}
-        </div>
+            {failed && (
+              <button
+                className="dn-glass dx-retry"
+                onClick={() => void refresh()}
+              >
+                Повторить
+              </button>
+            )}
+          </div>
+        )}
         <div
           className="dn-scene"
           data-action={motion}
@@ -498,17 +617,17 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
           </div>
           <button
             ref={attachPet}
-            className={eating ? "dn-pet da-diner" : "dn-pet"}
+            className="dn-pet"
             disabled={sleeping || eating}
             aria-label={
-              tab === "outfit"
+              inStore
                 ? "Посмотреть реакцию на наряд"
                 : tab
                   ? "Вернуться в комнату"
                   : "Погладить Дино"
             }
             onClick={(e) => {
-              if (tab && tab !== "outfit") {
+              if (tab && !inStore) {
                 route("");
                 return;
               }
@@ -527,7 +646,7 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
                       : x > 0.735
                         ? "tail"
                         : "belly";
-              if (tab === "outfit") {
+              if (inStore) {
                 const [action, text] = reactTo(zone, lastReaction.current, {
                   ...p,
                   outfit: config,
@@ -547,7 +666,7 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
               heavy={!memory && p.heavy}
               mood={memory ? 85 : p.mood}
               look={config}
-              trophy={memory ? -1 : item}
+              gear={memory ? [] : gear}
               character={p.character}
             />
             {["magic", "dance", "pose"].includes(motion) && (
@@ -619,115 +738,163 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
               : message || (preview !== null ? stages(p)[shown] : wish(p))}
           </div>
         </div>
-        <nav className="dn-bar" aria-label="Уход за Дино">
-          {items.map(([id, label, icon]) => (
-            <button key={id} onClick={() => route(id)}>
-              <Glyph name={icon} />
-              {label}
-            </button>
-          ))}
-        </nav>
-        {eating ? (
-          <Feed
-            unlimited={unlimited}
-            busy={busy||failed}
-            target={petButton}
-            age={actual}
-            p={p}
-            now={now}
-            act={act}
-            message={message}
-            route={route}
-          />
-        ) : sleeping ? (
-          <Nap wake={() => act("nap")} leave={() => route("")} />
-        ) : (
-          tab && (
-            <section className="dn-panel" aria-label="Действия с Дино">
-              <button
-                className="dn-close"
-                ref={close}
-                aria-label="Закрыть"
-                onClick={() => route("")}
+        {sleeping && <Nap wake={() => act("nap")} leave={() => route("")} />}
+        <div className="dn-actions">
+          {!tab && (
+            <nav className="dn-dock dn-glass" aria-label="Уход за Дино">
+              {items.map(([id, label, icon]) => (
+                <button key={id} data-target={id} onClick={() => route(id)}>
+                  <Glyph name={icon} />
+                  {label}
+                </button>
+              ))}
+            </nav>
+          )}
+          {eating ? (
+            <Feed
+              close={close}
+              unlimited={unlimited}
+              busy={busy || failed}
+              target={petButton}
+              age={actual}
+              p={p}
+              now={now}
+              act={act}
+              message={message}
+              route={route}
+            />
+          ) : sleeping ? null : (
+            tab && (
+              <section
+                className="dn-sheet dn-glass"
+                data-store={inStore || undefined}
+                aria-label={inventory ? "Инвентарь" : "Действия с Дино"}
               >
-                <Icon name="close" />
-              </button>
-              {tab === "album" && (
-                <Album
-                  p={p}
-                  memory={memory}
-                  select={(m) => {
-                    setMemory(m);
-                    flash(
-                      "",
-                      m.id === "nap"
-                        ? ""
-                        : m.id === "walk"
-                          ? "jump"
-                          : m.id === "bath"
-                            ? "bubble"
-                            : m.id === "meal"
-                              ? "munch"
-                              : reactTo(m.id, "", p)[0],
-                    );
-                  }}
-                  wear={(outfit) => {
-                    save(purchase(p, outfit, unlimited), {
-                      op: "buy",
-                      look: outfit,
-                    });
-                    route("");
-                    flash("Готово!", "jump");
-                  }}
-                />
-              )}
-              {tab === "outfit" && (
-                <Store
-                  unlimited={unlimited}
-                  p={p}
-                  look={config}
-                  onTry={tryOn}
-                  buy={finish}
-                />
-              )}
-              {tab === "growth" && (
-                <Growth
-                  rename={(name) => {
-                    save({ ...p, name }, { op: "name", name });
-                    route("");
-                    flash("Я " + name + "!", "wave");
-                  }}
-                  p={p}
-                  age={age}
-                  shown={shown}
-                  show={show}
-                  onTrust={() => route("trust")}
-                />
-              )}
-              {tab === "trust" && (
-                <Trust
-                  p={p}
-                  go={(to) => {
-                    if (to === "pet") act("pet");
-                    else route(to);
-                  }}
-                />
-              )}
-              {tab === "wallet" && (
-                <Wallet
-                  p={p}
-                  partner={partner}
-                  unlimited={unlimited}
-                  loading={busy}
-                  parkCoins={parkCoins}
-                  error={failed}
-                  retry={() => void refresh()}
-                  shop={() => route("outfit")}
-                />
-              )}
-            </section>
-          )
-        )}
+                <button
+                  className="dx-close"
+                  ref={close}
+                  aria-label="Закрыть"
+                  onClick={() => route("")}
+                >
+                  <Icon name="close" />
+                </button>
+                {inStore && (
+                  <nav className="dx-switch" aria-label="Вещи Дино">
+                    <button
+                      aria-pressed={inventory}
+                      onClick={() => route("inventory")}
+                    >
+                      Инвентарь
+                    </button>
+                    <button
+                      aria-pressed={!inventory}
+                      onClick={() => route("outfit")}
+                    >
+                      Магазин
+                    </button>
+                  </nav>
+                )}
+                {tab === "album" && (
+                  <Album
+                    p={p}
+                    memory={memory}
+                    select={(m) => {
+                      setMemory(m);
+                      flash(
+                        "",
+                        m.id === "nap"
+                          ? ""
+                          : m.id === "walk"
+                            ? "jump"
+                            : m.id === "bath"
+                              ? "bubble"
+                              : m.id === "meal"
+                                ? "munch"
+                                : reactTo(m.id, "", p)[0],
+                      );
+                    }}
+                    wear={(outfit) => {
+                      save(purchase(p, outfit, unlimited), {
+                        op: "buy",
+                        look: outfit,
+                      });
+                      route("");
+                      flash("Готово!", "jump");
+                    }}
+                  />
+                )}
+                {inventory && (
+                  <Inventory
+                    key={tab}
+                    tab={tab}
+                    p={p}
+                    park={park}
+                    gear={gear}
+                    focusPrize={focusPrize}
+                    theme={theme}
+                    wallpaper={setWall}
+                    route={route}
+                    partner={partner}
+                    look={config}
+                    busy={busy}
+                    failed={failed}
+                    preview={(next, index) => {
+                      tryOn(next);
+                      setFitting(index);
+                    }}
+                    commit={(action) => void refresh(action)}
+                  />
+                )}
+                {tab === "outfit" && (
+                  <Store
+                    busy={busy || failed}
+                    inventory={() => route("inventory")}
+                    unlimited={unlimited}
+                    p={p}
+                    look={config}
+                    onTry={tryOn}
+                    buy={finish}
+                  />
+                )}
+                {tab === "growth" && (
+                  <Growth
+                    rename={(name) => {
+                      save({ ...p, name }, { op: "name", name });
+                      route("");
+                      flash("Я " + name + "!", "wave");
+                    }}
+                    p={p}
+                    age={age}
+                    shown={shown}
+                    show={show}
+                    onTrust={() => route("trust")}
+                  />
+                )}
+                {tab === "trust" && (
+                  <Trust
+                    p={p}
+                    go={(to) => {
+                      if (to === "pet") act("pet");
+                      else route(to);
+                    }}
+                  />
+                )}
+                {tab === "wallet" && (
+                  <Wallet
+                    p={p}
+                    partner={partner}
+                    unlimited={unlimited}
+                    loading={busy}
+                    parkCoins={park.coins}
+                    error={failed}
+                    retry={() => void refresh()}
+                    shop={() => route("outfit")}
+                  />
+                )}
+              </section>
+            )
+          )}
+        </div>
       </div>
     </>
   );

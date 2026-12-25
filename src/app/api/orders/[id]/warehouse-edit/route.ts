@@ -155,7 +155,7 @@ export async function PATCH(
           include: {
             customer: { select: { name: true } },
             greenwichUser: { select: { displayName: true } },
-            greenwichMonthlyBonus: { select: { discountPercent: true } },
+            greenwichMonthlyBonus: { select: { discountPercent: true, appliedPercent: true } },
             lines: {
               orderBy: [{ position: "asc" }],
               include: { item: { select: { name: true } } },
@@ -341,6 +341,7 @@ export async function PATCH(
               userId: order.greenwichUserId,
               itemIds,
               monthlyBonusPercent: order.greenwichMonthlyBonus?.discountPercent,
+              discountFloor: Number(order.greenwichMonthlyBonus?.appliedPercent ?? 0),
             })
           : new Map();
 

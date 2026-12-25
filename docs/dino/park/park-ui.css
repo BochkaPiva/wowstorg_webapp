@@ -1,0 +1,227 @@
+/* Signed-in park. Keep navigation separate from the world's interaction layer. */
+body[data-dino] {
+  --edge:max(14px,env(safe-area-inset-bottom));
+  --glass:#201d40f2;
+  --line:1px solid #ffffff32;
+  background:var(--dn-bg)
+}
+body[data-dino] header {inset:max(14px,env(safe-area-inset-top)) 14px auto;gap:10px;max-width:none;padding:0;width:auto}
+body[data-dino] #name {font-size:clamp(18px,2vw,25px);letter-spacing:-.04em;line-height:1.2}
+body[data-dino] #presence {font-size:13px;line-height:1.5}
+body[data-dino] header>div {flex:1;padding:0}
+body[data-dino] :is(.park-back,.park-round),body[data-dino] #passport nav .park-round {
+  display:grid;place-items:center;flex:none;width:44px;height:44px;min-height:44px;
+  padding:0;border-radius:50%;border:var(--line);background:var(--glass);color:white;margin:0;cursor:pointer
+}
+body[data-dino] .park-back:before,body[data-dino] :is(#sky,#jack,#hint),
+body[data-dino]:is(:not(.live),.combat) :is(.park-side,.park-dock,#park-actions),
+body[data-dino]:has(#keys:not([hidden])) :is(.park-dock,.park-side){display:none}
+body[data-dino] #park-pass {display:flex;align-items:center;gap:7px;background:var(--glass);border-radius:16px;min-width:104px;height:48px;padding:6px 10px 6px 7px;font-size:15px}
+body[data-dino] #park-pass .bp-number {width:30px;height:32px;font-size:16px;background:var(--dn-accent)}
+body[data-dino] #park-pass span {width:auto;flex:1}
+.park-side {display:grid;gap:8px;position:fixed;top:calc(max(14px,env(safe-area-inset-top)) + 70px);right:14px;z-index:9}
+.park-dock {position:fixed;z-index:10;left:50%;transform:translateX(-50%);bottom:var(--edge);
+  background:var(--glass);border:var(--line);box-shadow:0 8px 28px #08061840;
+  display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:center;gap:6px;padding:6px 10px 8px;
+  width:min(420px,calc(100vw - 28px));border-radius:23px}
+body[data-dino] .park-dock :is(button:not(.dx-main),#map) {
+  display:grid;place-items:center;gap:2px;height:54px;width:100%;background:none;
+  color:white;border:0;box-shadow:none;font:700 13px/1.1 Onest,sans-serif;cursor:pointer;padding:5px;margin:0
+}
+.park-dock button:not(.dx-main) svg {color:#c7acff}
+body[data-dino] #park-actions {bottom:calc(var(--edge) + 82px);gap:6px;z-index:9}
+body[data-dino] #park-actions #pass:not([hidden]) {display:flex;gap:9px;align-items:center;width:auto;min-height:44px;padding:0 16px;border:var(--line);background:var(--glass);border-radius:16px;color:#fff;pointer-events:auto;font:700 14px Onest,sans-serif;cursor:pointer}
+#park-actions #pass:after {content:"›";font:21px/1 sans-serif}
+body[data-dino] #park-actions:has(:is(#action,#atPlay,#leave,#toast):not([hidden])) #pass:not([hidden]) {display:none}
+body[data-dino] #frost-help:not([hidden]) {bottom:calc(var(--edge) + 142px)}
+body[data-dino] #park-actions button:is(#souvenir,#action,#leave,#toast,#atPlay) {border-radius:16px;min-height:44px;max-width:93vw}
+@media(hover:hover){body[data-dino] :is(.park-dock,.park-side,.park-menu) button:hover {filter:brightness(1.2);background-color:#ffffff1c;border-radius:16px}}
+@media(max-height:480px) {
+  body[data-dino] {--edge:5px}
+  .park-dock {left:8px;transform:none;width:250px}
+  body[data-dino] #park-actions {bottom:12px;left:auto;right:10px;transform:none;max-width:calc(100vw - 280px)}
+}
+
+/* One navigation row with a scrollable content pane. */
+body[data-dino] #passport:not(.postal):not([data-view="5"]) {
+  --padx:var(--dn-gutter);background:var(--dn-bg);border:var(--line);width:min(94vw,580px);
+  color:var(--dn-ink);padding:0;max-height:94dvh;border-radius:24px;overflow:hidden;
+  font-family:Onest,system-ui,sans-serif
+}
+body[data-dino] #passport[open]:not(.postal):not([data-view="5"]){display:flex;flex-direction:column}
+body[data-dino] #passport.battle:not(.postal):not([data-view="5"]){width:min(94vw,960px)}
+#passport:not(.postal):not([data-view="5"])>nav {position:static;display:flex;align-items:center;flex:none;gap:10px;padding:9px var(--padx);border-bottom:1px solid var(--dn-line);background:var(--dn-bg)}
+#passport>nav h2 {margin:0 auto 0 0;letter-spacing:-.035em;font-size:clamp(18px,2vw,24px);line-height:1.1;color:white}
+body[data-dino] #passport nav .park-round {background:var(--dn-key);border:0;position:static}
+#passport:not(.postal):not([data-view="5"])>section {overflow:auto;overscroll-behavior:contain;padding:12px var(--padx) 20px;max-height:none;min-height:0;scrollbar-width:thin;scrollbar-color:#57527a var(--dn-bg)}
+#passport .park-pill {display:inline-flex;gap:6px;align-items:center;border-radius:18px;border:var(--line);padding:6px 10px;font-size:12px;white-space:nowrap;color:var(--dn-accent)}
+.park-menu {display:grid;gap:9px}
+#passport .park-menu .dx-action {display:flex;text-decoration:none;color:white;background:var(--dn-key);justify-content:space-between;flex-direction:row-reverse;min-height:48px;padding-inline:16px;border-radius:14px}
+#passport :is(.bp-play,.pp-primary),body[data-dino] #park-actions :is(#action,#atPlay):not([hidden]) {
+  display:flex;align-items:center;justify-content:center;gap:8px;border-radius:15px;
+  color:#352038;background:linear-gradient(#ffe789,#ffcf56);box-shadow:inset 0 1px #fff4c6,0 3px #cc802e;
+  font:750 15px/1.2 Onest,sans-serif;min-height:46px;padding:9px 14px
+}
+body[data-dino] #passport [hidden] {display:none!important}
+@media(max-width:760px){
+  body[data-dino] #passport:not(.postal):not([data-view="5"]) {
+    width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;
+    padding-block:env(safe-area-inset-top) env(safe-area-inset-bottom)
+  }
+  #passport:not(.postal):not([data-view="5"])>nav {gap:7px}
+  #passport>nav .park-pill {font-size:11px;padding:5px 7px}
+}
+
+/* Season */
+#passport .bp-hero {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:16px;padding:0;align-items:stretch;overflow:visible}
+#passport .bp-scene {position:relative;grid-area:1/1;isolation:isolate;overflow:hidden;border-radius:18px;height:auto;inset:auto;background:#352460}
+#passport .bp-scene .bp-sky {width:100%;height:100%;inset:0;object-position:62% center}
+#passport .bp-scene:after {background:linear-gradient(90deg,#352260 3%,#352260fa 43%,transparent 74%)}
+#passport .bp-scene .bp-pet {left:77%;height:auto;width:26%;bottom:14%;z-index:1}
+#passport .bp-level {position:relative;grid-area:1/1;align-self:center;width:66%;padding:20px;min-height:0}
+#passport .bp-level .trail-clock {display:inline-flex;align-items:center;gap:6px;width:fit-content;background:#211940aa;border:1px solid #ffffff24;border-radius:18px;color:white;padding:5px 9px;font-size:12px}
+#passport .bp-level h2 {font-size:clamp(26px,2.7vw,36px);margin:12px 0;letter-spacing:-.055em;line-height:1.05}
+#passport .season-number {font-size:16px;color:var(--dn-accent)}
+#passport .bp-level .bp-bar {width:82%;margin:8px 0 4px;height:5px}
+#passport .bp-level small {font-size:12px;color:#edeaff}
+#passport .winter-left {margin-top:10px}
+#passport .bp-missions {background:#282542;border-radius:17px;margin:0;box-shadow:none;width:100%;padding:10px 14px 15px;display:flex;flex-direction:column;align-items:stretch;justify-content:start}
+#passport .bp-tabs {display:grid;grid-template-columns:repeat(3,1fr);padding:4px;gap:2px;border:0;background:#19172f;border-radius:14px;margin:0}
+#passport .bp-tabs button {padding:4px;min-height:38px;color:var(--dn-muted);background:none;border-radius:10px;font-size:14px}
+#passport .bp-tabs button:after {display:none}
+#passport .bp-tabs button.active {background:#514378;color:white}
+#passport .bp-tabs .unread:after {display:block}
+#passport .bp-play {width:100%;margin:10px 0 0}
+#passport .trail-story {font-weight:450;color:#ebe7ff;font-size:14px}
+#passport .trail-step {font-size:12px;color:var(--dn-muted)}
+.trail-step b {color:var(--dn-ok);margin-left:9px}
+#passport .bp-strip {padding:0;margin:12px 0 8px}
+#passport .bp-head {gap:6px;margin:0;padding:0}
+#passport .bp-head .bp-find {color:var(--dn-accent);background:none}
+#passport .bp-head .bp-arrow {background:var(--dn-key);width:38px;height:38px}
+#passport .bp-rail {--n:7;--gap:10px;display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% + var(--gap)) / var(--n) - var(--gap));padding:10px 0 6px;scrollbar-width:none}
+#passport .bp-tier {display:grid;gap:7px;grid-template-rows:26px 1fr;overflow:visible;isolation:isolate;filter:none;opacity:1;background:none;border:none;box-shadow:none}
+#passport .bp-tier:before {z-index:-1;top:12px;right:50%;width:calc(100% + var(--gap));background:#474264}
+#passport .bp-tier.earned:before {background:var(--dn-accent)}
+#passport .bp-tier b {display:grid;place-items:center;z-index:1;background:var(--dn-key);box-shadow:none;border:0;border-radius:9px;padding:0;font-size:13px;color:#cbc5e1;min-width:33px;height:26px}
+#passport .bp-tier.earned b {background:var(--dn-accent);color:#352038}
+#passport .bp-tier>div {width:100%;height:116px;grid-template-rows:1fr 28px 20px;gap:1px;padding:6px 2px 8px;background:#333052;border-radius:16px;border:1px solid #ffffff16;box-shadow:none}
+#passport .bp-tier.ready>div {background:linear-gradient(135deg,#48436f,#312f56)}
+#passport .bp-tier.ready>.room {background:linear-gradient(135deg,#285564,#1e3a53)}
+#passport .bp-tier[aria-pressed=true]>div {border-color:var(--dn-accent);box-shadow:inset 0 0 0 1px var(--dn-accent)}
+#passport .bp-tier>div:before,#passport .bp-tier i:before {display:none}
+#passport .bp-tier>div canvas {max-height:45px;width:48px;align-self:end}
+#passport .bp-tier.locked canvas {opacity:.55}
+#passport .bp-tier>div span {align-self:center;color:white;font-size:12px;line-height:1.06}
+#passport .bp-tier>div i {display:flex;gap:3px;position:static;width:auto;height:auto;background:none;color:var(--dn-accent);font:700 12px/1.1 Onest,sans-serif}
+#passport .bp-tier.claimed i {color:var(--dn-ok)}
+#passport .bp-tier.locked i {color:var(--dn-muted)}
+#passport .pp-detail {display:flex;align-items:center;gap:8px;padding:9px 12px;justify-content:space-between;background:var(--dn-panel);border-radius:14px}
+#passport .pp-detail small {display:block}
+#passport .season-link {display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:14px;flex-wrap:nowrap;margin:7px 0 0;width:100%;height:auto;min-height:55px;padding:8px 14px;background:var(--dn-panel);border:0;border-radius:16px;color:var(--dn-accent)}
+#passport .season-link.bp-goal {background:#352953}
+#passport .season-link>:first-child {flex:none;width:28px;height:28px}
+#passport .season-link>span {margin-left:auto;color:var(--dn-muted)}
+#passport .season-link strong {display:block;font-size:15px;color:var(--dn-ink)}
+#passport .season-link small {display:block;font-size:12px;margin-top:3px;color:var(--dn-muted)}
+#passport .bp-more,#passport .bp-guide {margin:10px 0 0}
+#passport .bp-wheel {padding:12px;gap:25px;min-height:0;overflow:visible;grid-template-columns:1.12fr 1fr}
+#passport .bp-wheel:before {display:none}
+#passport .bp-wheel .wheel-caption,#passport .bp-odds b {color:var(--dn-accent)}
+#passport .bp-wheel .bp-info {padding:0;margin:0;max-width:100%}
+#passport .bp-wheel h2 {font-size:22px;margin:10px 0}
+#passport .bp-odds div {font-size:15px;padding-block:3px}
+#passport .bp-wheel p {color:var(--dn-muted);font-size:15px;font-weight:450}
+@media(max-width:760px) {
+  #passport .bp-hero {grid-template-columns:100%;grid-template-rows:auto auto;gap:12px}
+  #passport .bp-scene {height:100%;min-height:150px}
+  #passport .bp-scene .bp-pet {width:auto;height:64%}
+  #passport .bp-level {width:68%;padding:12px 16px}
+  #passport .bp-level h2 {margin:8px 0;font-size:clamp(24px,7.5vw,32px)}
+  #passport .bp-level .trail-clock {font-size:11px}
+  #passport .bp-level .bp-bar {max-width:145px;margin:6px 0 3px}
+  #passport .bp-level small:not(.trail-clock) {display:inline;font-size:11px}
+  #passport .winter-left:before {content:" · "}
+  #passport .bp-missions {padding:10px 13px 14px}
+  #passport .trail-title {margin:9px 0 3px}
+  #passport .trail-portrait {width:39px}
+  #passport .bp-rail {--n:3;--gap:8px}
+  #passport .bp-tier>div {height:110px}
+  #passport .bp-tier>div span,#passport .bp-tier>div i {font-size:11px}
+  #passport .bp-wheel {display:flex;flex-direction:column;align-items:stretch;gap:16px;padding:3px 0}
+  #passport .bp-dial {width:min(80vw,34dvh,310px)}
+  #passport .bp-info h2 {font-size:20px}
+  #passport .bp-info .bp-odds {margin:6px 0}
+}
+@media(max-width:360px){
+  #passport .bp-head .bp-find {font-size:11px}
+  #passport .bp-head h3 {font-size:16px}
+  #passport>nav h2 {font-size:16px}
+  #passport>nav .park-round.pp-close:not(:first-child) {display:none}
+}
+body[data-dino] #park-actions #quest {display:block;color:white}
+#passport .bp-tier:before {right:calc(50% + 16px);width:calc(100% + var(--gap) - 32px)}
+#passport .bp-tier:first-child:before {display:none}
+#passport .bp-goal.season-link div {display:block;margin:0}
+#passport .bp-goal.season-link small {margin:3px 0 0}
+#passport .bp-tabs button.active {box-shadow:none}
+#passport .bp-wheel .bp-info {text-align:left}
+#passport .bp-wheel .bp-info>div:last-child strong {display:block;color:#f3efff;font-size:14px;line-height:1.4;margin-bottom:8px}
+#passport .bp-wheel .bp-info>div:last-child small {color:var(--dn-accent)}
+#passport .bp-wheel .bp-odds div {min-height:34px}
+#passport .bp-wheel .bp-odds canvas {width:30px}
+#passport .bp-level small {line-height:1.35}
+#passport .bp-tabs button,#passport .bp-head button {min-height:44px}
+#passport .bp-head button.bp-arrow {width:44px}
+#passport .frost-night {border-radius:17px;overflow:hidden;aspect-ratio:3.25;height:auto}
+#passport .frost-main {padding:12px 0 0}
+#passport .frost-line {align-items:center;margin-bottom:6px}
+#passport .frost-line strong {color:var(--dn-ok);font-size:15px}
+#passport .frost-main h2 {color:white;letter-spacing:-.04em;font-size:21px}
+#passport .frost-crew {margin:15px 0;gap:7px}
+#passport .frost-crew>div {padding:8px 1px;background:var(--dn-panel);border-radius:14px;flex:1}
+#passport .frost-crew .mine {box-shadow:inset 0 0 0 2px var(--dn-accent)}
+#passport .frost-crew .mine small {color:var(--dn-accent)}
+#passport .frost-crew .lit small {color:var(--dn-ok)}
+#passport .frost-crew span {font-size:13px;color:white;margin:4px 0}
+#passport .frost-crew small {font-size:11px}
+#passport .frost-crew canvas {width:clamp(39px,13vw,54px)}
+#passport .signal-step {font-size:13px;padding:12px 16px 0;background:var(--dn-panel);border-radius:16px 16px 0 0}
+#passport .frost-notes {background:var(--dn-panel);margin:0 0 13px;padding:12px 0 14px;border-radius:0 0 16px 16px;gap:10px}
+#passport .frost-pad button {flex:1;border-radius:14px;min-height:54px;background:var(--dn-key);font:700 24px/1 Onest,sans-serif}
+#passport .frost-main .bp-rewards {min-height:46px;border-radius:15px;color:white;background:var(--dn-key);width:100%;margin:10px 0 3px}
+#passport .frost-main .frost-tip {text-align:center}
+body[data-dino] :is(#atlas,#post) {background:var(--dn-bg);border:var(--line);border-radius:22px;color:white}
+body[data-dino] :is(#atlas,#post) :is(.top,.trip,.postHead,.postPager,#postBase,#settings) {background:var(--dn-bg);color:white}
+body[data-dino] :is(#atlas,#post) :is(#how,#postNumber,.count) {color:var(--dn-muted)}
+body[data-dino] :is(#atlas,#post) :is(#tool,#close,#postClose,#modeMap,#prev,#next,#suggest) {color:white;background:var(--dn-key);border-radius:15px;min-height:44px}
+body[data-dino] :is(#atlas,#post) :is(#close,#postClose) {border-radius:50%;min-width:44px}
+body[data-dino] :is(#atlas,#post) :is(#go,#saveCard){color:#352038;background:var(--dn-accent);border-radius:14px;min-height:44px}
+#atlas #tool svg {stroke:white;fill:#7159a2}
+#atlas .top>svg {display:none}
+#atlas .top h2 {margin-right:auto}
+@media(max-width:420px){
+  #passport>nav button.park-round.pp-close:not(:first-child){display:none}
+  #passport .bp-head .bp-arrow {width:38px;border-radius:14px}
+  #passport .bp-head {gap:4px}
+  #passport .bp-wheel .bp-info>div:last-child strong {font-size:13px}
+  body[data-dino] #atlas .top h2 {display:block;font-size:17px;margin-right:auto}
+  #atlas .top {gap:6px}
+  #atlas .top .count {display:none}
+}
+@media(max-height:660px) {
+  #passport .frost-night {height:60px}
+  #passport .frost-main {padding-top:2px}
+  #passport .frost-crew {margin:7px 0}
+  #passport .frost-crew canvas {width:32px}
+  #passport .frost-crew small {font-size:10px}
+  #passport .frost-notes {padding-block:5px}
+  #passport .frost-pad button {min-height:44px}
+}
+body[data-dino] #park-actions #dash {position:static;pointer-events:auto;transform:none;translate:none;min-height:44px;border-radius:16px;max-width:94vw}
+body[data-dino] #park-actions #dash[hidden] {display:none}
+#passport .bp-flight .letter-back {position:absolute;top:9px;left:10px;z-index:2}
+#passport .bp-head .bp-arrow {min-height:44px;width:44px}
+@media(max-height:480px) {
+  body[data-dino] #park-actions button:is(#toast,#dash,#action,#atPlay,#souvenir) {max-width:calc(100vw - 285px)}
+}

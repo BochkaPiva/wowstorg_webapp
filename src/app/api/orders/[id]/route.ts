@@ -41,7 +41,7 @@ export async function GET(
         },
       },
       greenwichMonthlyBonus: {
-        select: { id: true, code: true, discountPercent: true },
+        select: { id: true, code: true, kind: true, discountPercent: true },
       },
       hiddenExpenses: {
         orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],

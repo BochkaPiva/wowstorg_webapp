@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { getGreenwichRatingBenefit } from "@/server/ratings/greenwich-rating";
 
 export type GreenwichItemBenefit = {
+  improvesPrice: boolean;
   itemId: string;
   payMultiplier: number;
   discountPercent: number;
@@ -41,12 +42,17 @@ export function resolveGreenwichDiscount(args: {
  */
 export async function getGreenwichItemBenefits(
   tx: Prisma.TransactionClient,
-  args: { userId: string; itemIds: string[]; now?: Date; monthlyBonusPercent?: number | null },
+  args: {
+    userId: string; itemIds: string[]; now?: Date; monthlyBonusPercent?: number | null;
+    rating?: Awaited<ReturnType<typeof getGreenwichRatingBenefit>>;
+    discountFloor?: number;
+  },
 ): Promise<Map<string, GreenwichItemBenefit>> {
   const now = args.now ?? new Date();
   const itemIds = [...new Set(args.itemIds.filter(Boolean))];
-  const rating = await getGreenwichRatingBenefit(tx, args.userId, now);
+  const rating = args.rating ?? await getGreenwichRatingBenefit(tx, args.userId, now);
   const tierDiscount = rating.tier.discountPercent;
+  const extra = Math.max(args.monthlyBonusPercent ?? 0, (args.discountFloor ?? 0) - tierDiscount);
   const offers = itemIds.length
     ? await tx.greenwichPersonalOffer.findMany({
         where: {
@@ -82,20 +88,21 @@ export async function getGreenwichItemBenefits(
       const resolved = resolveGreenwichDiscount({
         tierDiscountPercent: tierDiscount,
         personalOfferDiscountPercent: offer ? Number(offer.discountPercent) : null,
-        monthlyBonusPercent: args.monthlyBonusPercent,
+        monthlyBonusPercent: extra,
       });
       const useOffer = resolved.source === "PERSONAL_OFFER";
       return [
         itemId,
         {
           itemId,
+          improvesPrice: resolved.discountPercent > Math.max(tierDiscount, Number(offer?.discountPercent ?? 0)),
           payMultiplier: Math.round((1 - resolved.discountPercent / 100) * 10_000) / 10_000,
           discountPercent: resolved.discountPercent,
           source: resolved.source,
           sourceLabel: useOffer
             ? offer?.title ?? "Персональное предложение"
             : resolved.source === "MONTHLY_BONUS"
-              ? `Бонус лидера +${args.monthlyBonusPercent ?? 0}%`
+              ? `Бонус +${Number(extra.toFixed(2))}%`
               : `Уровень «${rating.tier.name}»`,
           offerId: useOffer ? offer?.id ?? null : null,
           offerTitle: useOffer ? offer?.title ?? null : null,

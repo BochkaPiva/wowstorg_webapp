@@ -125,6 +125,21 @@ test("only complete, timed attempts by the correct stand are eligible", () => {
   assert.deepEqual(records.entries, { ropeFree: [[3, 1150]], golfFree: [[3, 7]], stage: [[3, 17910]] });
 });
 
+test("a concert needs real hits, can only settle once and keeps a legitimate loss", () => {
+  const records = new Records();
+  const p = {guest:9,x:trials.stage[0],y:trials.stage[1]};
+  const start = () => records.trial(p, {op:"soloStart",kind:"stage"}, 0);
+  const finish = log => records.trial(p, {op:"soloFinish",kind:"stage",log}, 36000);
+  const notes = scoreSheet().slice(0, 3).map(n => [n.time, n.lane]);
+  start();
+  assert.equal(finish([[0, 1]]), undefined);
+  start();
+  assert.equal(finish(notes.slice(0, 2)), undefined);
+  start();
+  assert.equal(finish(notes).win, false);
+  assert.equal(finish(notes), undefined);
+});
+
 test("misses break streaks, offbeat taps cost points, a hole stops the climb", () => {
   let a = trialState("stage");
   beat(a, 1800, 0);

@@ -1,0 +1,338 @@
+.dn-room .dn-head button.dn-park {
+  position: static;
+  flex: none;
+}
+.dn-room .dn-store .ds-top {
+  justify-content: space-between;
+  padding-right: 62px;
+}
+.dn-room .dn-store .ds-top button,
+.dn-room .di-box header button {
+  font:
+    750 14px Onest,
+    sans-serif;
+  color: #712c92;
+  min-height: 34px;
+}
+.dn-room .dn-store .ds-top strong {
+  font-size: 20px;
+}
+.dn-room[data-open="outfit"] .dn-panel[data-inventory] {
+  height: min(580px, 100%);
+  background: #fff5e3;
+}
+.di-box {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  color: #371e42;
+}
+.dn-room .di-box header,
+.di-box footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 20px;
+}
+.dn-room .di-box header {
+  padding-right: 68px;
+}
+.dn-room .di-box header h2 {
+  font-size: 23px;
+  margin: 0;
+  font-weight: 800;
+}
+.di-box nav {
+  display: flex;
+  justify-content: space-around;
+  background: #f4e0cb;
+  padding: 0 12px;
+  border-bottom: 2px solid #eac3ae;
+}
+.dn-room .di-box nav button {
+  flex: 1;
+  font-size: 15px;
+  line-height: 40px;
+  font-weight: 700;
+  color: #784f62;
+}
+.dn-room .di-box nav button[aria-pressed="true"] {
+  color: #67238a;
+  box-shadow: 0 3px #792aa2;
+}
+.di-filters {
+  display: flex;
+  justify-content: space-evenly;
+  gap: 6px;
+  padding: 6px 8px 0;
+}
+.dn-room .di-filters button {
+  color: #815b73;
+  font-size: 13px;
+  line-height: 32px;
+}
+.dn-room .di-filters button[aria-pressed="true"] {
+  color: #662388;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.di-shelf {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: start;
+  gap: 15px 12px;
+  padding: 16px;
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.dn-room .di-shelf button {
+  flex: 0 0 calc((100% - 24px) / 3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+  font:
+    700 14px/1.2 Onest,
+    sans-serif;
+}
+.di-shelf button > div {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: #f4dfc7;
+  width: 100%;
+  height: 92px;
+  border: 2px solid #e1b998;
+  box-shadow:
+    inset 0 4px #eccaab,
+    0 2px #fff;
+  clip-path: polygon(
+    5px 0,
+    calc(100% - 5px) 0,
+    calc(100% - 5px) 4px,
+    100% 4px,
+    100% calc(100% - 4px),
+    calc(100% - 5px) calc(100% - 4px),
+    calc(100% - 5px) 100%,
+    5px 100%,
+    5px calc(100% - 4px),
+    0 calc(100% - 4px),
+    0 4px,
+    5px 4px
+  );
+}
+.di-shelf canvas,
+.di-shelf svg {
+  max-height: 78%;
+  max-width: 86%;
+  object-fit: contain;
+}
+.di-shelf canvas {
+  width: 76px;
+  height: 76px;
+  filter: drop-shadow(0 3px #4e1e4a24);
+}
+.di-shelf svg {
+  height: 100%;
+  width: 100%;
+}
+.di-shelf .dn-swatch {
+  display: block;
+  width: 44px;
+  height: 44px;
+}
+.di-shelf button[aria-pressed="true"] > div {
+  background: #eddbff;
+  border-color: #7b3bab;
+  box-shadow:
+    inset 0 0 0 1px #7b3bab,
+    inset 0 5px #d2b2f0;
+}
+.di-box button:focus-visible {
+  outline: 2px solid #783797;
+  outline-offset: 2px;
+}
+.dn-room .di-shelf small {
+  margin-top: -2px;
+  color: #26705e;
+  font-weight: 700;
+}
+.di-shelf .di-empty {
+  text-align: center;
+  margin: auto;
+  max-width: 26ch;
+}
+.di-shelf button ~ .di-empty {
+  display: none;
+}
+.di-box footer {
+  background: #ffecd2;
+  border-top: 2px solid #edd0af;
+  min-height: 75px;
+  font-size: 15px;
+}
+.di-box footer small,
+.di-awards small {
+  display: block;
+}
+.dn-room .di-box footer .dn-submit {
+  width: auto;
+  margin: 0;
+  min-width: 120px;
+  padding: 9px 16px;
+  min-height: 40px;
+  color: white;
+}
+.di-awards {
+  padding: 12px 19px;
+  overflow: auto;
+  min-height: 0;
+}
+.di-awards a {
+  display: block;
+  padding: 9px 0;
+  font-size: 15px;
+  color: #742691;
+  font-weight: 760;
+}
+.dn-room .di-awards button {
+  display: flex;
+  width: 100%;
+  gap: 10px;
+  text-align: left;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px solid #e4c3b0;
+}
+.di-awards b {
+  margin-left: auto;
+  color: #732594;
+}
+.di-awards [aria-pressed="true"] b {
+  color: #1c7664;
+}
+@media (max-width: 830px), (max-height: 670px) and (max-width: 1100px) {
+  .dn-room .dn-head button.dn-park {
+    height: 43px;
+    width: 43px;
+    padding: 3px;
+  }
+  .dn-room .dn-head .dn-park span {
+    display: none;
+  }
+  .dn-room .dn-head .dn-profile {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+  .dn-room .dn-profile span {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .dn-room .dn-head .dn-profile strong {
+    display: block;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  .dn-room .dn-head {
+    max-width: calc(100% - 136px);
+  }
+  .dn-room .dn-bar button:last-child {
+    font-size: clamp(9px, 2.65vw, 13px);
+    padding-inline: 0;
+  }
+  .dn-room .di-box header {
+    padding: 8px 57px 8px 14px;
+  }
+  .dn-room .di-box header h2 {
+    font-size: 19px;
+  }
+  .dn-room .di-box nav button {
+    font-size: 14px;
+    line-height: 36px;
+  }
+  .dn-room .di-box footer {
+    padding: 8px 12px;
+    font-size: 14px;
+    min-height: 57px;
+  }
+  .di-shelf {
+    padding: 12px;
+    gap: 12px 8px;
+  }
+  .dn-room .di-shelf button {
+    font-size: 12px;
+  }
+  .di-shelf button > div {
+    height: clamp(60px, 9dvh, 80px);
+  }
+  .di-shelf canvas {
+    width: 58px;
+    height: 58px;
+  }
+  .di-awards {
+    padding: 4px 14px;
+  }
+  .dn-room .di-awards h3 {
+    font-size: 15px;
+  }
+}
+@media (max-height: 625px) {
+  .dn-room[data-open="outfit"] .dn-panel[data-inventory] {
+    overflow: auto;
+  }
+  .di-box {
+    min-height: 222px;
+  }
+  .dn-room .di-box header {
+    padding-block: 1px;
+  }
+  .dn-room .di-box nav button {
+    line-height: 30px;
+  }
+  .dn-room .di-box footer {
+    padding-block: 4px;
+    min-height: 50px;
+  }
+  .dn-room .di-filters {
+    padding-top: 0;
+  }
+  .dn-room .di-filters button {
+    line-height: 28px;
+  }
+  .di-shelf {
+    padding-block: 6px;
+    row-gap: 8px;
+  }
+  .di-shelf button > div {
+    height: 36px;
+  }
+  .di-shelf canvas {
+    height: 36px;
+    width: 36px;
+  }
+  .dn-room .di-shelf button {
+    gap: 2px;
+    font-size: 11px;
+  }
+  .dn-room .di-box footer .dn-submit {
+    min-width: 98px;
+  }
+}
+@media (max-width: 439px) {
+  .dn-room .dn-head .dn-book {
+    display: none;
+  }
+  .dn-room .dn-head button.dn-park {
+    width: 36px;
+    height: 37px;
+  }
+}

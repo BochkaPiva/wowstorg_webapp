@@ -1,6 +1,8 @@
 "use client";
 
 import React from "react";
+import {BonusPicker, choiceEffect, type Choice} from "./BonusPicker";
+import {couponNames,type Coupon} from "@/lib/greenwich-coupon";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useClientReady } from "@/lib/use-client-ready";
@@ -103,8 +105,8 @@ type ActiveMonthlyBonus = {
   validUntil: string;
 };
 type MyBonusSnapshot = {
-  rating: { tierDiscountPercent: number };
-  activeBonuses: ActiveMonthlyBonus[];
+  rating: { tierDiscountPercent: number; score:number };
+  activeBonuses: Coupon[];
 };
 type DraftOrderResponse = {
   draftOrder?: {
@@ -239,7 +241,11 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
   const [orderType, setOrderType] = React.useState<"greenwich" | "external">("external");
   const [greenwichUsers, setGreenwichUsers] = React.useState<GreenwichUser[]>([]);
   const [greenwichUserId, setGreenwichUserId] = React.useState("");
-  const { data: myBonus } = useJsonResource<MyBonusSnapshot>(authRole === "GREENWICH" ? "/api/greenwich/bonuses" : null, "Не удалось загрузить бонусы");
+  const { data: confirmedBonus, loading:bonusLoading, error:bonusError, refresh:refreshBonus } = useJsonResource<MyBonusSnapshot>(authRole === "GREENWICH" ? "/api/greenwich/bonuses" : null, "Не удалось загрузить бонусы");
+  // Корзина привязана к аккаунту. При сетевой ошибке сохраняем последний расчёт до повторной проверки.
+  const [lastBonus, setLastBonus] = React.useState<MyBonusSnapshot | null>(null);
+  if (confirmedBonus && confirmedBonus !== lastBonus) setLastBonus(confirmedBonus);
+  const myBonus = confirmedBonus ?? lastBonus;
   const [selectedMonthlyBonusId, setSelectedMonthlyBonusId] = React.useState("");
 
   const [error, setError] = React.useState<string | null>(null);
@@ -592,7 +598,6 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
     : isWarehouse && orderType === "greenwich"
       ? selectedGreenwichUser?.activeBonuses ?? []
       : [];
-  const selectedMonthlyBonus = activeCheckoutBonuses.find((bonus) => bonus.id === selectedMonthlyBonusId) ?? null;
   const activeTierDiscount = isGreenwich
     ? myBonus?.rating.tierDiscountPercent ?? 0
     : selectedGreenwichUser?.discountPercent ?? 0;
@@ -602,7 +607,7 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
   const canUseManualOrderDiscount = isWarehouse && orderType === "external" && !isQuickSupplement;
   const displayMultiplier =
     isWarehouse && orderType === "greenwich" ? (selectedGreenwichUser?.payMultiplier ?? 1) : 1;
-  const getDisplayPrice = (item: CatalogItem) => {
+  const priceWithBonus = (item: CatalogItem, selectedMonthlyBonus?: ActiveMonthlyBonus) => {
     const catalogPrice = Number(item.pricePerDay) || 0;
     if (isGreenwich) {
       if (!selectedMonthlyBonus || !canApplyMonthlyBonus) return catalogPrice;
@@ -612,7 +617,7 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
         currentDiscount,
         Math.min(100, activeTierDiscount + selectedMonthlyBonus.discountPercent),
       );
-      return basePrice * (1 - finalDiscount / 100);
+      return Math.min(catalogPrice, Math.round(basePrice * (1 - finalDiscount / 100)*100)/100);
     }
     if (!isWarehouse || orderType !== "greenwich" || !selectedGreenwichUser) return catalogPrice;
     const personalDiscount = selectedGreenwichUser.activeOffers
@@ -625,10 +630,6 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
     return catalogPrice * (1 - bestDiscount / 100);
   };
 
-  const totalPerDay = lines.reduce((sum, { line, item }) => {
-    const price = getDisplayPrice(item);
-    return sum + price * line.qty;
-  }, 0);
   const rentalDays =
     !isProjectDemoCart && startDate && endDate
       ? billableRentalDaysFromDateOnly({
@@ -640,6 +641,44 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
       : isProjectDemoCart
         ? 1
         : 0;
+  const options:Choice[]=(myBonus?.activeBonuses??[]).map(b=>{
+    const saving=Math.round(lines.reduce((sum,{line,item})=>
+      sum+(priceWithBonus(item)-priceWithBonus(item,b))*line.qty,0)*(rentalDays||1)*100)/100;
+    const reason=b.kind==="RECOVERY"
+      ? (!b.recovery?"При текущем рейтинге талисман не добавит баллов":"")
+      : saving>0?"":!b.discountPercent?"Скидка уровня останется прежней":"Купон не снижает текущую цену";
+    return {...b,saving,reason};
+  });
+  const chosen=options.find(b=>b.id===selectedMonthlyBonusId&&!b.reason);
+  const checkingCoupon = isGreenwich && !!selectedMonthlyBonusId && !isQuickSupplement && !isProjectCart;
+  const invalidCoupon = checkingCoupon && !chosen
+    ? options.find(b=>b.id===selectedMonthlyBonusId)?.reason || "Купон больше недоступен. Снимите его или выберите другой."
+    : undefined;
+  const couponBlocked = checkingCoupon && (bonusLoading || !!bonusError || !chosen);
+  const couponScope = JSON.stringify([customerInputTrim, startDate, endDate, rentalStartPartOfDay,
+    rentalEndPartOfDay, cart.map(({itemId, qty}) => [itemId, qty])]);
+  React.useEffect(() => {
+    if (!checkingCoupon) return;
+    const verify = () => void refreshBonus();
+    verify();
+    window.addEventListener("focus", verify);
+    return () => window.removeEventListener("focus", verify);
+  }, [checkingCoupon, selectedMonthlyBonusId, couponScope, refreshBonus]);
+  React.useEffect(() => {
+    if (!checkingCoupon || !chosen?.validUntil) return;
+    const expiresAt = Date.parse(chosen.validUntil);
+    let timer: number;
+    function schedule() {
+      const left = expiresAt - Date.now();
+      if (left <= 0) void refreshBonus();
+      else timer = window.setTimeout(schedule, Math.min(left, 2_147_483_647));
+    }
+    if (Number.isFinite(expiresAt)) schedule();
+    return () => window.clearTimeout(timer);
+  }, [checkingCoupon, chosen?.validUntil, refreshBonus]);
+  const selectedMonthlyBonus = isGreenwich?chosen:activeCheckoutBonuses.find(b=>b.id===selectedMonthlyBonusId);
+  const getDisplayPrice=(item:CatalogItem)=>priceWithBonus(item,selectedMonthlyBonus);
+  const totalPerDay = lines.reduce((sum, { line, item }) => sum + getDisplayPrice(item)*line.qty,0);
   const totalForPeriod = totalPerDay * (rentalDays || 1);
   const requestedRentalDiscount =
     rentalDiscountType === "PERCENT"
@@ -693,6 +732,7 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
       : (canCheckoutGreenwich || canCheckoutWarehouse) && Boolean(startDate && endDate && checkoutReadyByDate);
 
   async function submit() {
+    if (couponBlocked) return;
     if (isProjectDemoCart && projectContext) {
       setError(null);
       setSubmitting(true);
@@ -921,6 +961,9 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
           }
         | null;
       if (!res.ok) {
+        if (isGreenwich && selectedMonthlyBonus && res.status===409) {
+          void refreshBonus();
+        }
         setError(data?.error?.message ?? "Не удалось создать заявку");
         return;
       }
@@ -993,7 +1036,8 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
     setDemontageInternalPaymentMethod(r.method);setDemontageComment(r.comment);
   }
   const discount={type:rentalDiscountType,percent:rentalDiscountPercent,amount:rentalDiscountAmount};
-  const rows:[string,string][]=[["Аренда",formatMoneyRub(totalForPeriod)]];
+  const rows:[string,string,"coupon"?][]=[["Аренда",formatMoneyRub(totalForPeriod+(chosen?.saving??0))]];
+  if(chosen)rows.push([couponNames[chosen.kind],choiceEffect(chosen),"coupon"]);
   if(rentalDiscountValue) rows.push(["Скидка","−"+formatMoneyRub(rentalDiscountValue)]);
   services.forEach((s,i)=>{
     if(s.enabled)rows.push([s.name,isWarehouse?formatMoneyRub([deliveryPriceNum,montagePriceNum,demontagePriceNum][i]):"По согласованию"]);
@@ -1147,6 +1191,8 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
                   {(v,set)=><textarea rows={5} aria-label="Комментарий" value={v} onChange={e=>set(e.target.value)} placeholder="Площадка, задача или важные детали"/>}
                 </EditRow>
               </CheckoutDetails>}
+              {isGreenwich&&!isQuickSupplement&&!isProjectCart&&<BonusPicker items={options} selected={chosen} invalidReason={invalidCoupon}
+                select={setSelectedMonthlyBonusId} loading={bonusLoading} error={bonusError} retry={refreshBonus} busy={submitting}/>}
               {!isProjectDemoCart && <CheckoutDetails title="Дополнительные услуги">
                 <EditRow icon="truck" title={activeServicesCount?"Изменить услуги":"Добавить услуги"} panelTitle="Дополнительные услуги"
                   hint={activeServicesCount?services.filter(s=>s.enabled).map(s=>s.name).join(", "):"Доставка, монтаж, демонтаж"}
@@ -1166,7 +1212,7 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
                   {(v,set)=><CompactOrderDiscountControl {...v} expanded rentalSubtotal={totalForPeriod} rentalDays={rentalDays}
                     onTypeChange={type=>set(prev=>({...prev,type}))} onPercentChange={percent=>set(prev=>({...prev,percent}))} onAmountChange={amount=>set(prev=>({...prev,amount}))}/>}
                 </EditRow>}
-              {details && canApplyMonthlyBonus &&
+              {details && !isGreenwich && canApplyMonthlyBonus &&
                 <EditRow title="Бонус месяца" icon="spark" value={selectedMonthlyBonusId} onSave={setSelectedMonthlyBonusId}
                   hint={selectedMonthlyBonus?selectedMonthlyBonus.code+" · "+selectedMonthlyBonus.discountPercent+"%":"Не применяется"}>
                   {(v,set)=><div className="cf-options">
@@ -1187,7 +1233,7 @@ function CartContent({ quickParentId, projectId, projectMode, initialEstimateVer
             <div className="cf-winter">Праздники уже близко!</div>
             {missing && <p role="status">{missing}</p>}
             <ResponsiveAction total={formatMoneyRub(totalWithTax)} pending={submitting} label={label}
-              disabled={submitting || !!missing || !!projectCartError || (details && !canCheckout)}
+              disabled={submitting || !!missing || !!projectCartError || (details && (!canCheckout || couponBlocked))}
               action={async()=>{
                 if(!details){step(true);return;}
                 if(sending.current)return;

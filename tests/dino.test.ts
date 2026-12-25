@@ -65,6 +65,15 @@ describe("Дино", () => {
     expect(purchase(q, [0, 22, 0, 0, 0, 0], true)).toBe(q);
     expect(cost(q, [0, 1, 0, 0, 0, 0])).toBe(60);
   });
+  it("покупка в магазине добавляет вещь в инвентарь без переодевания", () => {
+    const p = { ...initial(start), coins: 200 };
+    const look = [0, 1, 0, 0, 0, 0];
+    const bought = purchase(p, look, false, true);
+    expect(bought.outfit).toEqual(p.outfit);
+    expect(bought.owned).toContain("1-1");
+    expect(bought.coins).toBe(140);
+    expect(cost(bought, look)).toBe(0);
+  });
   it("у каждой вещи есть цена, некорректный набор не списывает монеты", () => {
     const p = initial(start);
     expect(groups.length).toBe(prices.length);

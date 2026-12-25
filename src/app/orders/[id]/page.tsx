@@ -1,4 +1,5 @@
 "use client";
+import { couponNames, type Coupon } from "@/lib/greenwich-coupon";
 import { OrderDecision } from "../OrderDecision";
 import { Sheet } from "@/app/_ui/Mobile";
 
@@ -88,7 +89,7 @@ type Order = {
   createdBy: { id: string; displayName: string };
   greenwichUserId?: string | null;
   greenwichUser: { id: string; displayName: string; ratingScore?: number } | null;
-  greenwichMonthlyBonus?: { id: string; code: string; discountPercent: number } | null;
+  greenwichMonthlyBonus?: Omit<Coupon,"validUntil"> | null;
   deliveryEnabled: boolean;
   deliveryComment: string | null;
   deliveryPrice: number | null;
@@ -1995,7 +1996,8 @@ export default function OrderDetailsPage() {
               </div>
               {order.parentOrderId ? <p>Доп. заявка к заявке №{order.parentOrderId.slice(0, 8)}</p> : null}
               {isWarehouse && order.project ? <p>Проект: <Link href={`/projects/${order.project.id}`} className="underline">{order.project.title}</Link></p> : null}
-              {isWarehouse && order.greenwichUser?.ratingScore != null ? <p>Рейтинг {order.greenwichUser.ratingScore}{order.greenwichMonthlyBonus ? ` · Бонус лидера +${order.greenwichMonthlyBonus.discountPercent}%` : ""}</p> : null}
+              {isWarehouse && order.greenwichUser?.ratingScore != null && <p>Рейтинг {order.greenwichUser.ratingScore}</p>}
+              {order.greenwichMonthlyBonus && <p>{couponNames[order.greenwichMonthlyBonus.kind]}{order.greenwichMonthlyBonus.discountPercent > 0 ? " +" + order.greenwichMonthlyBonus.discountPercent + "%" : ""}</p>}
             </div>
           </div>
           {!isEditing ? <div className={orderLayout.headerProgress}>

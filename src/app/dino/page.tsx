@@ -8,7 +8,13 @@ export default function DinoPage() {
   return (
     <AppShell title="Мой Дино">
       {state.status === "authenticated" && (
-        <Room key={state.user.id} user={state.user.id} role={state.user.role} />
+        <div data-dino="room">
+          <Room
+            key={state.user.id}
+            user={state.user.id}
+            role={state.user.role}
+          />
+        </div>
       )}
     </AppShell>
   );

@@ -23,6 +23,18 @@ function setup(kind, x, y, count = 2, cup = false) {
   return { fair, table, turn, send, step };
 }
 
+test("puck participation counts only launches accepted by physics, resets with a rematch", () => {
+  const { table, turn, send } = setup("pucks",1812,472);
+  turn(0, { index:1, angle:0, power:1 });
+  assert.deepEqual(table.shots,[0,0]);
+  turn(0, { index:7, angle:0, power:1 });
+  turn(0, { index:8, angle:0, power:1 });
+  assert.deepEqual(table.shots,[1,0]);
+  table.done = true;
+  send(0,"again",{id:table.id,round:table.round});
+  assert.deepEqual(table.shots,[0,0]);
+});
+
 test("the same board accepts two visitors and rejects stale or out-of-turn moves", () => {
   const { table, step, turn } = setup("four", 1812, 304, 3);
   assert.deepEqual(table.players, [1, 2]);

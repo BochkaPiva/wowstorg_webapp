@@ -1,3 +1,4 @@
+import { awardWheelCoupon } from "@/server/ratings/greenwich-bonuses";
 import { randomInt } from "node:crypto";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
@@ -20,6 +21,16 @@ import {
 import { day, rewardStart, type OrderReward } from "@/lib/dino-rewards";
 import {
   wheelOutcomes,
+  medals,
+  addPrize,
+  matchingPrizes,
+  wornPrizes,
+  saveGear,
+  storyChapter,
+  level,
+  finaleLevel,
+  track,
+  deliver,
   takeGift,
   spinWheel,
   seasonBonus,
@@ -85,12 +96,13 @@ export const command = z.discriminatedUnion("op", [
   z.object({ op: z.literal("open"), legacy: old.optional(), last: z.number().int().optional() }),
   z.object({
     op: z.literal("claim"),
-    tier: z.union([z.number().int().min(1).max(20), z.literal("all")]),
+    tier: z.union([z.number().int().min(1).max(track.length-1), z.literal("all")]),
     month: z.string().regex(/^\d{4}-\d{2}$/),
   }),
   z.object({ op: z.literal("spin"), serial: z.number().int().nonnegative() }),
-  z.object({ op: z.literal("room"), theme: z.enum(["", "blue", "mint"]) }),
+  z.object({ op: z.literal("room"), theme: z.enum(["", "blue", "mint", "amber", "fir"]) }),
   z.object({ op: z.literal("visit") }),
+  z.object({ op: z.literal("readStory"), month:z.string().regex(/^\d{4}-\d{2}$/), chapter:z.number().int().min(0).max(5), welcome:z.boolean().optional() }),
   z.object({
     op: z.literal("name"),
     character: z.enum(["boy", "girl"]).optional(),
@@ -105,11 +117,13 @@ export const command = z.discriminatedUnion("op", [
     step: z.number().int().min(1).max(5).optional(),
     zone: z.enum(["head", "nose", "belly", "tail"]).optional(),
   }),
-  z.object({ op: z.literal("buy"), look }),
+  z.object({ op: z.literal("buy"), look, storeOnly: z.boolean().optional() }),
+  z.object({ op: z.literal("dress"), look, item: z.number().int().min(-1).max(medals.length - 1).optional(),
+    gear: z.array(z.number().int().min(0).max(medals.length - 1)).max(9).optional() }),
   z.object({
     op: z.literal("wear"),
     slot: z.enum(["bird", "item", "title"]),
-    index: z.number().int().min(-1).max(15),
+    index: z.number().int().min(-1).max(medals.length - 1),
   }),
   z.object({
     op: z.literal("festival"),
@@ -175,7 +189,8 @@ function restore(p: z.infer<typeof old>, orders: OrderReward[], now: number, unl
 export async function change(
   user: User,
   key: string,
-  input: Input | { op: "result"; result: Result },
+  input: Input | { op: "result"; result: Result } | { op: "aurora"; month: string; keeper: boolean }
+    | { op: "deliver"; place: number; day: number; x: number; y: number },
   transaction?: Prisma.TransactionClient,
 ) {
   const userId = user.id;
@@ -219,13 +234,30 @@ export async function change(
           for (let i = 1; i <= describe(g).level; i++) takeGift(g, i);
         } else takeGift(g, input.tier);
       }
-      if (input.op === "spin") spinWheel(g, input.serial, () => randomInt(wheelOutcomes));
+      if (input.op === "spin" && spinWheel(g, input.serial, () => randomInt(wheelOutcomes))
+        && user.role === "GREENWICH" && g.artifact >= 0) {
+        await awardWheelCoupon(tx, userId, g.spins, g.artifact, new Date(now));
+      }
       p.coins += g.coins - before;
     }
     if (input.op === "room" && (!input.theme || g.rooms.includes(input.theme))) g.theme = input.theme;
+    if (input.op === "readStory" && g.month === input.month && input.chapter <= storyChapter(g)) {
+      g.readChapter = Math.max(g.readChapter ?? -1,input.chapter);
+      if (input.welcome) g.welcomed=true;
+    }
     if (input.op === "name")
       p = { ...p, name: petName(input.name), character: p.character ?? input.character ?? null };
-    if (input.op === "buy" && p.character) p = purchase(p, input.look, unlimited);
+    if (input.op === "buy" && p.character) {
+      const next = purchase(p, input.look, unlimited, input.storeOnly);
+      saveGear(g, matchingPrizes(wornPrizes(g), p.outfit, next.outfit));
+      p = next;
+    }
+    if (input.op === "dress" && input.look.every((v,i) => v === 0 || p.owned.includes(i + "-" + v))) {
+      const previous = matchingPrizes(wornPrizes(g), p.outfit, input.look);
+      const gear = input.gear ?? (input.item === -1 ? previous.filter(i => i !== g.item)
+        : input.item === undefined ? previous : addPrize(previous, input.item));
+      if (saveGear(g,gear)) p = {...p, outfit: input.look};
+    }
     if (input.op === "care" && p.character) {
       const a = input.action;
       const next = payForCare(p, a, now, input.step, unlimited);
@@ -236,6 +268,19 @@ export async function change(
             ? "meal"
             : a;
       if (next !== p) p = remember(next, memory, now);
+    }
+    if (input.op === "deliver" && (input.day !== d || !deliver(g, p, input.place, input.x, input.y)))
+      return { pet: p, progress: g, number: row?.number ?? 0 };
+    if (input.op === "aurora") {
+      if (input.month !== g.month) throw Error("Season rolled over");
+      if (input.keeper && level(g.xp) !== finaleLevel) throw Error("Finale locked");
+      if (!g.signalGift) p.coins += 3;
+      if (input.keeper && !g.signalHero) p.coins += 7;
+      g.signalGift = true;
+      if (input.keeper) {
+        g.signalHero = true;
+        g.auroraFinal = true;
+      }
     }
     if (input.op === "result") {
       const result = input.result;
@@ -264,7 +309,10 @@ export async function change(
     }
     if (input.op === "wear") {
       const { slot, index } = input;
-      if (index === -1 || (slot === "bird" ? describe(g).birds[index] : g.unlocked.includes(index)))
+      if (slot === "item") {
+        const gear = wornPrizes(g);
+        saveGear(g, index === -1 ? gear.filter(i => i !== g.item) : addPrize(gear, index));
+      } else if (index === -1 || (slot === "bird" ? describe(g).birds[index] : g.unlocked.includes(index)))
         g[slot] = index;
     }
     if ((await tx.dinoFestival.findUnique({ where: { id: 1 } }))?.opened) unlock(g, 10);

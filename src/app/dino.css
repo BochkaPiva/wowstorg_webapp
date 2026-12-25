@@ -1,0 +1,42 @@
+/* Один набор для React и парка. На корне игры и порталах — data-dino.
+   В светлой заявке data-dino="coupon" только на блоке купонов. */
+[data-dino] {
+  --dn-bg:#1b1934; --dn-panel:#2b2748; --dn-key:#39345c;
+  --dn-ink:#fcfaff; --dn-muted:#c1bddd; --dn-accent:#ffdb68;
+  --dn-ok:#79f1d1; --dn-danger:#ffada7; --dn-line:#ffffff20;
+  --dn-gutter:clamp(14px,2vw,24px); --dn-radius:18px;
+  color:var(--dn-ink); font:700 15px/1.4 Manrope,Onest,system-ui,sans-serif;
+}
+[data-dino="coupon"] {
+  --dn-bg:#fff; --dn-panel:#f5f2ff; --dn-key:#ede8ff;
+  --dn-ink:#211937; --dn-muted:#665e82; --dn-accent:#6634d6;
+  --dn-ok:#00795b; --dn-danger:#ab2a44; --dn-line:#e4def0;
+}
+[data-dino] .dx-panel {background:var(--dn-panel);padding:16px;border-radius:var(--dn-radius)}
+[data-dino] .dx-title {font-size:clamp(20px,2vw,24px);line-height:1.18;letter-spacing:-.04em;margin:0}
+[data-dino] .dx-note {color:var(--dn-muted);font-size:13px;line-height:1.4}
+[data-dino] .dx-action {
+  font:inherit;display:inline-flex;align-items:center;justify-content:center;
+  min-height:46px;gap:8px;color:var(--dn-ink);background:var(--dn-key);
+  border:0;border-radius:15px;padding:0 14px;cursor:pointer;
+  touch-action:manipulation;transition:filter .15s,transform .15s;
+}
+[data-dino] .dx-main {
+  min-height:50px;color:#352038;background:linear-gradient(#ffe789,#ffcf56);
+  box-shadow:inset 0 1px #fff4c6,0 3px #cc802e;font-size:16px;
+}
+[data-dino="coupon"] .dx-main {color:white;background:var(--dn-accent);box-shadow:none}
+[data-dino] .dx-action:is(:disabled,[aria-disabled=true],[aria-busy=true]) {opacity:.5;cursor:default}
+[data-dino] .dx-action[aria-pressed=true] {box-shadow:inset 0 0 0 2px var(--dn-accent)}
+[data-dino] .dx-action:focus-visible {outline:3px solid #91eaff;outline-offset:2px}
+[data-dino="coupon"] .dx-action:focus-visible {outline-color:#5636c0}
+@media(hover:hover){[data-dino] .dx-action:enabled:not([aria-busy=true],[aria-disabled=true]):hover{filter:brightness(1.1)}}
+[data-dino] .dx-action:enabled:not([aria-busy=true],[aria-disabled=true]):active {transform:scale(.97)}
+[data-dino] .dx-pixel {image-rendering:pixelated}
+[data-dino] .dx-grid {display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+[data-dino] .dx-grid>* {min-width:0}
+[data-dino] .dx-foot {padding-bottom:max(14px,env(safe-area-inset-bottom,0px))}
+@media(min-width:761px){
+  [data-dino] .dx-grid {grid-template-columns:minmax(0,1.75fr) minmax(302px,1fr);align-items:center;gap:24px}
+}
+@media(prefers-reduced-motion:reduce){[data-dino] .dx-action{transition:none;transform:none!important}}

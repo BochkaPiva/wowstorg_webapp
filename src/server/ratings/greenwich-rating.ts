@@ -16,6 +16,8 @@ export const DEFAULT_GREENWICH_RATING_TIERS = [
 ] as const;
 
 export type GreenwichRatingBenefit = {
+  perfectReturnReward: number;
+  tiers: GreenwichRatingBenefit["tier"][];
   score: number;
   tier: { id: string; name: string; minScore: number; discountPercent: number };
   nextTier: { id: string; name: string; minScore: number; discountPercent: number; pointsNeeded: number } | null;
@@ -164,6 +166,8 @@ export async function getGreenwichRatingBenefit(
   return {
     score,
     tier,
+    tiers,
+    perfectReturnReward: Math.max(0, policy.perfectReturnReward),
     nextTier: next ? { ...next, pointsNeeded: next.minScore - score } : null,
     payMultiplier: Math.round((1 - discountPercent / 100) * 10_000) / 10_000,
   };
@@ -366,7 +370,7 @@ export async function getGreenwichMonthlyLeaderboard(
       greenwichRatingEvents: {
         where: {
           createdAt: { gte: range.start, lt: range.end },
-          type: { not: "ADMIN_ADJUSTMENT" },
+          type: { notIn: ["ADMIN_ADJUSTMENT", "BONUS_RECOVERY"] },
         },
         select: { type: true, delta: true, recoveryStartsAt: true, recoveryEndsAt: true },
       },

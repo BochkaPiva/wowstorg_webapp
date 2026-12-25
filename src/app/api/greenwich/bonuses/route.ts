@@ -1,4 +1,5 @@
 import { prisma } from "@/server/db";
+import { couponPercent, previewRecovery } from "@/server/ratings/coupon-rules";
 import { requireUser } from "@/server/auth/require";
 import { jsonError, jsonOk } from "@/server/http";
 import {
@@ -21,10 +22,11 @@ export async function GET() {
       getGreenwichMonthlyLeaderboard(tx, now),
       tx.greenwichMonthlyBonus.findMany({
         where: { userId: auth.user.id },
-        orderBy: [{ awardedAt: "desc" }],
-        take: 24,
+        orderBy: [{ status: "asc" }, { validUntil: "desc" }],
+        take: 60,
         select: {
           id: true,
+          kind: true,
           code: true,
           discountPercent: true,
           status: true,
@@ -81,9 +83,14 @@ export async function GET() {
   );
 
   const myMonth = leaderboard.find((entry) => entry.userId === auth.user.id) ?? null;
-  const activeBonuses = bonuses.filter(
+  const wallet = bonuses.map(b => ({
+    ...b, status: b.status === "ACTIVE" && b.validUntil <= now ? "EXPIRED" as const : b.status,
+  }));
+  const activeBonuses = wallet.filter(
     (bonus) => bonus.status === "ACTIVE" && bonus.validFrom <= now && bonus.validUntil > now,
-  );
+  ).map(b => ({ ...b, discountPercent: couponPercent(b, benefit),
+    recovery: b.kind === "RECOVERY" ? previewRecovery(benefit) : 0 }))
+    .sort((a,b) => a.validUntil.getTime() - b.validUntil.getTime());
 
   return jsonOk({
     rating: {
@@ -95,7 +102,7 @@ export async function GET() {
       activeParticipants: leaderboard.length,
     },
     activeBonuses,
-    bonuses,
+    bonuses: wallet,
     history: [
       ...bonusEvents.map((event) => ({
         kind: "BONUS" as const,

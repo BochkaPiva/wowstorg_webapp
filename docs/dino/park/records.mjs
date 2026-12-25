@@ -93,6 +93,7 @@ export class Records {
       p.attempt = { kind: m.kind, start: now, seed, day };
       return;
     }
+    if (m.op !== "soloFinish") return;
     const run = p.attempt;
     if (!run || run.kind !== m.kind) return;
     p.attempt = null;
@@ -101,7 +102,8 @@ export class Records {
     let last = -1,
       ready = 0;
     for (const row of m.log) {
-      if (!Array.isArray(row) || !row.every(Number.isSafeInteger) || a.done) return;
+      if (!Array.isArray(row) || row.length !== (m.kind === "golf" ? 3 : 2) ||
+          !row.every(Number.isSafeInteger) || a.done) return;
       const [ms, u, v] = row;
       if (ms === undefined || ms < last || ms < ready || ms > now - run.start + 600) return;
       last = ms;
@@ -122,7 +124,8 @@ export class Records {
       }
     }
     if (m.kind === "stage") {
-      if (now - run.start < a.notes.at(-1).time - 500) return;
+      const end = a.notes.at(-1).time;
+      if (now - run.start < end - 500 || last > end + 600 || a.hits < 3) return;
       this.save("stage", p.guest, a.score);
       return {
         score: a.score,
@@ -130,7 +133,7 @@ export class Records {
         clean: a.hits === a.notes.length && m.log.length === a.notes.length,
         key: "stage",
       };
-    } else if (a.done) {
+    } else if (a.done && ready <= now - run.start + 600) {
       const key = courseKey(m.kind, run.day),
         score = m.kind === "rope" ? ropeTime(a, last) : a.shots;
       this.save(key, p.guest, score);

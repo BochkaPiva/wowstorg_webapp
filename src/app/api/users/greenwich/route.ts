@@ -39,6 +39,7 @@ export async function GET() {
         where: {
           userId: user.id,
           status: "ACTIVE",
+          kind: "MONTHLY",
           validFrom: { lte: now },
           validUntil: { gt: now },
         },

@@ -10,7 +10,9 @@ import {
   computeGreenwichIncidentsDelta,
   ensureGreenwichRatingPolicy,
   addGreenwichRatingEvent,
+  recomputeGreenwichRatingScore,
 } from "@/server/ratings/greenwich-rating";
+import { recoveryPoints } from "@/server/ratings/coupon-rules";
 import { recomputeGreenwichAchievements } from "@/server/achievements/service";
 
 const ConditionSchema = z.enum(["OK", "DIRTY", "NEEDS_REPAIR", "BROKEN", "MISSING"]);
@@ -59,6 +61,7 @@ export async function POST(
   const order = await prisma.order.findUnique({
     where: { id },
     include: {
+      greenwichMonthlyBonus: { select: { kind: true } },
       lines: {
         include: { item: { select: { type: true } } },
       },
@@ -277,7 +280,7 @@ export async function POST(
             : hasDirty
               ? "RETURN_DIRTY"
               : "PERFECT_RETURN";
-        await addGreenwichRatingEvent(tx, {
+        const recorded = await addGreenwichRatingEvent(tx, {
           userId: order.greenwichUserId,
           type: eventType,
           delta: incidentsDelta,
@@ -295,6 +298,18 @@ export async function POST(
           recoverable: false,
           now: checkedInAt,
         });
+        if (recorded && !hasIssue && incidentsDelta > 0 && order.greenwichMonthlyBonus?.kind === "RECOVERY") {
+          const complete = order.lines.every(line => line.item.type === "CONSUMABLE" ||
+            checkedInSplitRows.filter(row => row.orderLineId === line.id)
+              .reduce((sum, row) => sum + row.qty, 0) === (line.issuedQty ?? line.approvedQty ?? line.requestedQty));
+          const score = await recomputeGreenwichRatingScore(tx, order.greenwichUserId, checkedInAt);
+          const delta = recoveryPoints(complete && order.greenwichRatingOverdueDelta >= 0, incidentsDelta, score);
+          if (delta > 0) await addGreenwichRatingEvent(tx, {
+            userId: order.greenwichUserId, type: "BONUS_RECOVERY", delta,
+            reason: "Талисман восстановления за идеальный возврат",
+            sourceKey: `order:${id}:bonus-recovery`, orderId: id, now: checkedInAt,
+          });
+        }
       }
     },
     { maxWait: 5_000, timeout: 15_000 },

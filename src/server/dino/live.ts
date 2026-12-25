@@ -7,12 +7,16 @@ import { prisma } from "@/server/db";
 import { change, command, festival } from "./account";
 import {
   artifacts,
+  finaleLevel,
+  wornPrizes,
   track,
   rooms,
   winPayout,
   calendar,
   describe,
   medals,
+  mailRoute,
+  mailBag,
   games,
   gameNames,
   type Progress,
@@ -21,6 +25,7 @@ import {
 import { advance, ageAt, stage, type Pet } from "@/app/dino/pet";
 import { parkPortrait } from "@/app/dino/Dino";
 import { day } from "@/lib/dino-rewards";
+import { atRink, freshSignals, leaveSignals, refreshSignals, signal, signalInput, signalsFor } from "./beacons";
 
 type User = { id: string; role: string };
 type Round = {
@@ -33,6 +38,7 @@ type Round = {
   winner: number;
   frame?: number[];
   cells?: number[];
+  shots?: number[];
   blocks?: number[][];
   builders?: number[];
   begin: number;
@@ -42,7 +48,7 @@ function card(number: number, pet: Pet, g: Progress) {
     number,
     name: pet.name,
     level: describe(g).level,
-    item: g.item,
+    gear: wornPrizes(g),
     title: medals[g.title]?.[2] || "",
     unlocked: g.unlocked,
     recent: g.recent,
@@ -60,6 +66,7 @@ const trials = new Records(undefined);
 // pathfinding work buffers in the room or forward this checkpoint to the browser.
 class Room {
   park = new Park();
+  signals = freshSignals(Date.now());
   instance: string = randomUUID();
   members: Member[] = [];
   applied: Record<string, { table: number; round: number; heights: Record<number, number> }> = {};
@@ -71,6 +78,7 @@ class Room {
     if (data) {
       const s = JSON.parse(data);
       this.instance = s.instance;
+      if (s.signals) this.signals = s.signals;
       this.members = s.members;
       this.board = s.board;
       this.applied = s.applied;
@@ -91,6 +99,7 @@ class Room {
       time,
       board,
       instance,
+      signals: this.signals,
       applied,
       members,
       park: { age, ducks, last, serial, round, game },
@@ -101,11 +110,13 @@ class Room {
     });
   }
   remove(member: Member) {
+    leaveSignals(this.signals, member.id, Date.now());
     this.members = this.members.filter((m) => m !== member);
     this.park.remove(member.id);
     this.board++;
   }
   advance(now: number) {
+    refreshSignals(this.signals, now);
     for (const m of this.members) if (m.until <= now) this.remove(m);
     const dt = 1000 / 30;
     this.time = Math.max(now - 500, this.time);
@@ -115,10 +126,10 @@ class Room {
       const last = this.park.last as {
         id: number;
         winner: number | null;
-        team: { id: number; score: number }[];
+        team: { id: number; score: number; played: boolean }[];
       } | null;
       if (last && previous !== last) {
-        const participants = last.team.filter((f) => f.id > 0);
+        const participants = last.team.filter((f) => f.id > 0 && f.played);
         let team = true;
         for (const f of participants) {
           const m = this.members.find((m) => m.id === f.id);
@@ -163,7 +174,9 @@ class Room {
       run = { table: t.id, round: t.round, heights: {} };
       this.applied[t.kind] = run;
     }
-    const people = t.players.filter((id) => id > 0 && (!stack || t.builders?.includes(id)));
+    const people = t.players.filter((id, side) =>
+      id > 0 && (!stack || t.builders?.includes(id)) &&
+      (t.kind !== "pucks" || (t.shots?.[side] ?? 0) > 0));
     for (const id of people) {
       const c = this.members.find((m) => m.id === id);
       if (!c) continue;
@@ -217,9 +230,10 @@ async function locked<T>(work: (room: Room, tx: Tx) => Promise<T>) {
   });
 }
 
-function gameState(room: Room) {
+function gameState(room: Room, id: number) {
   return {
     ...room.park.state(),
+    signals: signalsFor(room.signals, id, Date.now()),
     visitors: Object.fromEntries(room.members.map((m) => [m.id, m.number])),
   };
 }
@@ -247,7 +261,8 @@ async function standings(room: Room) {
     }
   for (const [key, scores] of Object.entries(ranks))
     scores.sort((a, b) => (/^(rope|golf|four|pucks)/.test(key) ? 1 : -1) * (a[1] - b[1]) || a[0] - b[0]);
-  return { personal, public: { ranks, team, profiles: Object.fromEntries(profiles) } };
+  const aurora = [...personal.values()].some(p => p.progress.auroraFinal);
+  return { personal, public: { ranks, team: { ...team, aurora }, profiles: Object.fromEntries(profiles) } };
 }
 
 // A worker shares reads among all attached SSE streams. Only roll physics forward if the
@@ -304,7 +319,8 @@ export class Live {
     }));
   }
   scores(room: Room) {
-    if (!this.board || room.board !== this.board.revision || Date.now() - this.board.at > 60000) {
+    if (!this.board || room.board !== this.board.revision || day(Date.now()) !== day(this.board.at) ||
+        Date.now() - this.board.at > 60000) {
       this.board = { revision: room.board, at: Date.now(), result: standings(room) };
       this.board.result.catch(() => {
         this.board = undefined;
@@ -317,12 +333,55 @@ export class Live {
       const member = room.members.find((m) => m.token === token && m.user.id === user.id);
       if (!member) return false;
       const player = room.park.players.get(member.id);
-      if (["wear", "festival", "claim", "spin", "room"].includes(String(msg.op))) {
+      const arena = room.park.game as { team: { id: number }[] } | null;
+      const inMatch = () => arena?.team.some(f => f.id === member.id) ||
+        [...room.park.fair.tables.values()].some((t: Round) => !t.done && t.players.includes(member.id));
+      // Internal only. The postcard handler has verified and saved the image.
+      if (msg.op === "deliver" && typeof msg.place === "number" && msg.day === day(Date.now())) {
+        if (inMatch()) return false;
+        const saved = await change(user, "postcard/" + msg.day, {
+          op:"deliver", place:msg.place, day:msg.day, x:player.x, y:player.y,
+        }, tx);
+        room.board++;
+        return saved.progress.sentToday;
+      }
+      if (msg.op === "signal") {
+        const input = signalInput.parse(msg);
+        const now = Date.now();
+        if (input.action === "leave") {
+          signal(room.signals, member.id, 0, input, now);
+          return true;
+        }
+        if (!atRink(player) || inMatch()) return false;
+        // Admission checks the persisted season. Steps require the same live seat.
+        let level = finaleLevel;
+        if (input.action === "join") {
+          const row = await tx.dinoProfile.findUniqueOrThrow({ where: { userId: user.id }, select: { progress: true } });
+          const progress = row.progress as unknown as Progress;
+          calendar(progress, now);
+          level = describe(progress).level;
+          if (level < finaleLevel) return false;
+          player.attempt = null;
+        }
+        const winners = signal(room.signals, member.id, level, input, now);
+        for (const id of winners) {
+          const m = room.members.find(c => c.id === id);
+          if (!m) throw Error("Missing keeper");
+          const month = room.signals.month;
+          await change(m.user, "finale/" + month, { op: "aurora", month, keeper: true }, tx);
+        }
+        if (winners.length) room.board++;
+        return true;
+      }
+      if (["join", "sit", "soloStart", "again"].includes(String(msg.op)))
+        leaveSignals(room.signals, member.id, Date.now());
+      if (["wear", "festival", "claim", "spin", "room", "readStory"].includes(String(msg.op))) {
         const input = command.parse(msg);
         const s = await change(user, randomUUID(), input, tx);
         player.bird = s.progress.bird;
         room.board++;
       } else if (msg.op === "soloStart" || msg.op === "soloFinish") {
+        if (inMatch()) return false;
         const result = trials.trial(player, msg, Date.now());
         if (result)
           room.awards.push({
@@ -331,6 +390,7 @@ export class Live {
             result: { ...result, kind: msg.kind as Result["kind"], team: true },
           });
       } else room.park.input(player, msg);
+      if (!atRink(player)) leaveSignals(room.signals, member.id, Date.now());
       return true;
     });
     this.remember(snapshot);
@@ -442,7 +502,7 @@ export class Live {
             if (!room.members.some((m) => m.token === token)) room = await this.tick();
             if (!room.members.some((m) => m.token === token)) return replaced();
             const scores = this.scores(room);
-            const data: Record<string, unknown> = gameState(room);
+            const data: Record<string, unknown> = gameState(room, id);
             if (!room.park.game && !room.park.fair.tables.size)
               delay = room.members.length > 1 ? 140 : 500;
             if (scores !== lastBoard) {
@@ -451,6 +511,10 @@ export class Live {
               if (result.public.team.opened && own && !own.progress.unlocked.includes(10))
                 own = await change(user, randomUUID(), { op: "visit" });
               if (!own) return end();
+              if (result.public.team.aurora && !own.progress.signalGift) {
+                const month = own.progress.month;
+                own = await change(user, "park-gift/" + month, { op: "aurora", month, keeper: false });
+              }
               const portraits: Record<number, string> = {};
               for (const m of room.members) {
                 const record = result.personal.get(m.number);
@@ -463,7 +527,7 @@ export class Live {
                   mood: pet.mood,
                   heavy: pet.heavy,
                   character: pet.character,
-                  trophy: progress.item,
+                  gear: wornPrizes(progress),
                 };
                 const key = JSON.stringify(appearance);
                 if (rendered.get(m.number) === key) continue;
@@ -490,9 +554,12 @@ export class Live {
                 id,
                 guest: number,
                 medals,
+                mailRoute,
+                mailBag,
                 games,
                 gameNames,
                 artifacts,
+                partnerCoupons: user.role === "GREENWICH",
                 track,
                 rooms,
                 winPayout,

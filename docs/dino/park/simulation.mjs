@@ -168,6 +168,7 @@ export class Park {
       return;
     }
     if (m.op === "join") {
+      p.attempt = null;
       this.fair.leave(p.id);
       this.start(p);
       return;
@@ -190,6 +191,7 @@ export class Park {
     }
     if (["sit", "stand", "again", "turn"].includes(m.op)) {
       this.fair.input(p, m);
+      if (m.op === "sit" && this.fair.tables.get(m.kind)?.players.includes(p.id)) p.attempt = null;
       return;
     }
     if (m.op === "walk" && Number.isFinite(m.x) && Number.isFinite(m.y) && free(m.x, m.y)) {
@@ -225,6 +227,7 @@ export class Park {
     }
     let d = hypot(x, y) || 1;
     f.ready = t + (f.id < 0 ? 1.55 : 0.66);
+    f.throws = (f.throws ?? 0) + 1;
     f.heading = x < 0 ? -1 : 1;
     a.balls.push({
       id: ++a.seq,
@@ -335,10 +338,12 @@ export class Park {
         this.inside(x, y) &&
         free(x, y) &&
         a.team.every((q) => q === f || hypot(x - q.x, 1.3 * (y - q.y)) > 24);
+      const beforeX = f.x, beforeY = f.y;
       for (let j = 0; j < 5; j++) {
         if (ok(f.x + (x * k) / 5, f.y)) f.x += (x * k) / 5;
         if (ok(f.x, f.y + (y * k) / 5)) f.y += (y * k) / 5;
       }
+      f.distance = (f.distance ?? 0) + hypot(f.x - beforeX, f.y - beforeY);
       if (!a.king && gap(f, a.crown) < 23) {
         a.king = f.id;
         f.guard = t + 1;
@@ -375,7 +380,10 @@ export class Park {
         id: a.id,
         winner: winners.length === 1 ? winners[0].id : null,
         team: a.team
-          .map(({ id, score, skin }) => ({ id, score: round(score * 10) / 10, skin }))
+          .map(({ id, score, skin, distance, throws }) => ({
+            id, score: round(score * 10) / 10, skin,
+            played: distance >= 55 || throws >= 2,
+          }))
           .sort(
             (a, b) =>
               b.score - a.score || Number(b.id === winners[0].id) - Number(a.id === winners[0].id),

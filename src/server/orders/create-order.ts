@@ -10,6 +10,7 @@ import { getReservedQtyByItemId } from "@/server/orders/reserve";
 import { appendProjectActivityLog } from "@/server/projects/activity-log";
 import { seedProjectEstimateFromOrder } from "@/server/projects/seed-estimate-from-order";
 import { getGreenwichRatingBenefit } from "@/server/ratings/greenwich-rating";
+import { couponPercent, previewRecovery } from "@/server/ratings/coupon-rules";
 import { getGreenwichItemBenefits } from "@/server/ratings/greenwich-offers";
 import {
   getActiveGreenwichMonthlyBonus,
@@ -199,6 +200,7 @@ export async function createOrderInTransaction(
   let source: OrderSource;
   let greenwichUserId: string | null;
   let payMultiplier: string;
+  let rating: Awaited<ReturnType<typeof getGreenwichRatingBenefit>> | undefined;
 
   if (isWarehouse) {
     source = input.source ?? "WOWSTORG_EXTERNAL";
@@ -207,7 +209,8 @@ export async function createOrderInTransaction(
         throw new CreateOrderError("GREENWICH_USER_REQUIRED");
       }
       greenwichUserId = input.greenwichUserId.trim();
-      payMultiplier = String((await getGreenwichRatingBenefit(tx, greenwichUserId)).payMultiplier);
+      rating = await getGreenwichRatingBenefit(tx, greenwichUserId);
+      payMultiplier = String(rating.payMultiplier);
     } else {
       greenwichUserId = null;
       payMultiplier = "1";
@@ -215,7 +218,8 @@ export async function createOrderInTransaction(
   } else {
     source = "GREENWICH_INTERNAL";
     greenwichUserId = input.actorUserId;
-    payMultiplier = String((await getGreenwichRatingBenefit(tx, greenwichUserId)).payMultiplier);
+    rating = await getGreenwichRatingBenefit(tx, greenwichUserId);
+    payMultiplier = String(rating.payMultiplier);
   }
 
   if (hasProjectId) {
@@ -226,6 +230,8 @@ export async function createOrderInTransaction(
 
   let monthlyBonusId: string | null = null;
   let monthlyBonusPercent: number | null = null;
+  let recovery = false;
+  let discountFloor: number | undefined;
   if (input.greenwichMonthlyBonusId?.trim()) {
     if (source !== "GREENWICH_INTERNAL" || !greenwichUserId) {
       throw new CreateOrderError("MONTHLY_BONUS_UNAVAILABLE");
@@ -234,9 +240,14 @@ export async function createOrderInTransaction(
       userId: greenwichUserId,
       bonusId: input.greenwichMonthlyBonusId.trim(),
     });
-    if (!bonus) throw new CreateOrderError("MONTHLY_BONUS_UNAVAILABLE");
+    if (!bonus || !rating || (isWarehouse && bonus.kind !== "MONTHLY"))
+      throw new CreateOrderError("MONTHLY_BONUS_UNAVAILABLE", "Обновите список бонусов и выберите доступный купон.");
     monthlyBonusId = bonus.id;
-    monthlyBonusPercent = bonus.discountPercent;
+    recovery = bonus.kind === "RECOVERY";
+    if (recovery && !previewRecovery(rating))
+      throw new CreateOrderError("MONTHLY_BONUS_UNAVAILABLE", "Талисман сейчас не добавит баллов. Сохраните его.");
+    monthlyBonusPercent = couponPercent(bonus, rating);
+    if (!recovery && bonus.kind !== "MONTHLY") discountFloor = rating.tier.discountPercent + monthlyBonusPercent;
   }
 
   let customerIdToUse: string;
@@ -292,8 +303,13 @@ export async function createOrderInTransaction(
         userId: greenwichUserId,
         itemIds,
         monthlyBonusPercent,
+        rating,
       })
     : new Map();
+
+  if (monthlyBonusId && !recovery && !items.some(item =>
+    Number(item.pricePerDay) > 0 && itemBenefits.get(item.id)?.improvesPrice
+  )) throw new CreateOrderError("MONTHLY_BONUS_UNAVAILABLE", "Этот бонус не снизит стоимость аренды. Снимите его или выберите другой.");
 
   const reserved = await getReservedQtyByItemId({
     db: tx,
@@ -427,6 +443,7 @@ export async function createOrderInTransaction(
   if (monthlyBonusId && greenwichUserId) {
     const redeemed = await redeemGreenwichMonthlyBonus(tx, {
       bonusId: monthlyBonusId,
+      appliedPercent: discountFloor,
       userId: greenwichUserId,
       orderId: order.id,
     });

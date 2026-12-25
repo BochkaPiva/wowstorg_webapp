@@ -2,6 +2,15 @@ import { initial, payForCare, advance, collect, DAY } from "@/app/dino/pet";
 import { expect, it } from "vitest";
 import {
   takeGift,
+  deliver,
+  photoTask,
+  photoTrail,
+  addPrize,
+  matchingPrizes,
+  wornPrizes,
+  saveGear,
+  mailBag,
+  mailRoute,
   spinWheel,
   winPayout,
   award,
@@ -14,12 +23,89 @@ import {
 import { day } from "@/lib/dino-rewards";
 
 const now = Date.parse("2026-12-22T12:00:00+06:00");
+it("upgrades a single park item, replaces only conflicting layers and rejects forged outfits", () => {
+  const p = newProgress();
+  p.item = 12;
+  p.unlocked = [12, 6, 13, 15, 14, 7, 10];
+  const look = [0, 0, 0, 0, 0, 0];
+  expect(wornPrizes(p)).toEqual([12]);
+  expect(saveGear(p, addPrize(wornPrizes(p), 6))).toBe(true);
+  expect(saveGear(p, [12, 6, 13, 7, 10])).toBe(true);
+  expect(saveGear(p, [12, 15])).toBe(false);
+  expect(saveGear(p, [6, 14])).toBe(false);
+  expect(saveGear(p, [11])).toBe(false);
+  expect(saveGear(p, [6, 6])).toBe(false);
+  expect(p.item).toBe(10);
+  const equipped = wornPrizes(JSON.parse(JSON.stringify(p)));
+  expect(addPrize(equipped, 15)).toEqual([6, 13, 7, 10, 15]);
+  expect(matchingPrizes(equipped, look, [0, 1, 0, 0, 0, 0])).toEqual([6, 13, 7, 10]);
+  expect(saveGear(p, [])).toBe(true);
+  expect(p.item).toBe(-1);
+  expect(wornPrizes(p)).toEqual([]);
+});
+it("keeps the finale separate from legacy gifts and the personal ticket, resets monthly", () => {
+  const p = newProgress();
+  calendar(p, now);
+  for (const xp of [0, 249, 250, 499, 500, 750, 999, 1000]) {
+    p.xp = xp;
+    expect(describe(p).chapter).toBe(Math.floor(xp / 250));
+  }
+  p.activated = 19;
+  p.signalHero = p.signalGift = true;
+  for (const kind of games.slice(0, 3)) award(p, {kind, win: false, key: kind, score: 1}, now);
+  expect(describe(p).chapter).toBe(4);
+  p.auroraFinal = true;
+  expect(describe(p).chapter).toBe(5);
+  p.readChapter = 5;
+  calendar(p, now + 12 * DAY);
+  expect(describe(p).chapter).toBe(5);
+  calendar(p, Date.parse("2027-01-31T18:00Z"));
+  expect(p.readChapter).toBe(-1);
+  expect(p.auroraFinal).toBe(false);
+  expect(describe(p).chapter).toBe(0);
+  expect(p.tickets).toBe(1);
+});
 const play = (kind: Result["kind"], opts: Partial<Result> = {}): Result => ({
   kind,
   key: kind,
   score: 1,
   win: true,
   ...opts,
+});
+it("preserves December progress, gifts and card sequence up to February in Omsk", () => {
+  const p = newProgress();
+  calendar(p, now);
+  Object.assign(p, {xp:400,claimed:15,activated:7,postmarks:3,sentCards:2});
+  for (const time of ["2026-12-31T18:00Z","2027-01-31T17:59:59Z"]) {
+    calendar(p,Date.parse(time));
+    expect(p).toMatchObject({month:"2026-12",xp:400,claimed:15,activated:7,postmarks:3,sentCards:2});
+    expect(describe(p).endMonth).toBe("2027-01");
+  }
+  calendar(p,Date.parse("2027-01-31T18:00Z"));
+  expect(p).toMatchObject({month:"2027-02",xp:0,claimed:0,activated:0,postmarks:0,sentCards:0});
+  expect(p.rooms).toContain("mint");
+});
+it("checks the photo route, multiplayer alternative, daily and weekly limits", () => {
+  const p = newProgress(), pet = initial(now);
+  const trust = pet.trust;
+  for (let i=0;i<photoTrail.length;i++) {
+    const t=now+i*DAY;
+    calendar(p,t);
+    const [place,u,v]=photoTrail[i];
+    expect(photoTask(p).place).toBe(place);
+    expect(deliver(p,pet,place,u*16,v*16)).toBe(false);
+    award(p,play(i%2 ? "four" : games[describe(p).target],{social:!!(i%2),win:false}),t);
+    expect(deliver(p,pet,place,0,0)).toBe(false);
+    expect(deliver(p,pet,place+1,u*16,v*16)).toBe(false);
+    const xp=p.xp;
+    expect(deliver(p,pet,place,u*16,v*16)).toBe(true);
+    expect(p.xp-xp).toBe(([0,1,6,7].includes(i)?40:0) + (i%4===3 ? 50 : 0));
+    expect(deliver(p,pet,place,u*16,v*16)).toBe(false);
+    expect(photoTask(p).place).toBe(place);
+  }
+  expect(pet.trust).toBe(trust+12);
+  expect(p.activated).toBe(0);
+  expect(p.tickets).toBe(0);
 });
 it("keeps weekly rewards outside the daily limit, records all nine wins", () => {
   const p = newProgress();
@@ -69,6 +155,63 @@ it("does not let one day of grinding unlock a wheel", () => {
   expect(p.unlocked).toEqual(expect.arrayContaining([1, 5]));
 });
 const seasonStart = Date.parse("2027-01-01T12:00:00+06:00");
+it("lights the first personal lantern on day five even across weekly resets", () => {
+  for (let start = 0; start < 7; start++) {
+    const p = newProgress();
+    for (let d = 0; d < 5; d++) {
+      const time = seasonStart + (start + d) * DAY;
+      for (const kind of games) award(p, play(kind, { win: true }), time);
+      if (d < 4) expect(describe(p).level).toBeLessThan(5);
+      else expect(describe(p).level).toBeGreaterThanOrEqual(5);
+    }
+  }
+});
+it("limits each postal mission to its level, current month and real result, including catch-up", () => {
+  const p = newProgress();
+  calendar(p, seasonStart);
+  for (const stop of mailRoute) {
+    if (stop.level) {
+      p.xp = stop.level * 50 - 1;
+      award(p, play(stop.game, { score: stop.score }), seasonStart);
+      expect(p.postmarks).toBe(0);
+    }
+    p.xp = stop.level * 50;
+    award(p, play(stop.game, { score: stop.score - 1 }), seasonStart);
+    expect(p.postmarks).toBe(0);
+  }
+  p.xp = 750;
+  award(p, play("golf", { score: 3, win: false }), seasonStart);
+  award(p, play("stack", { score: 13, continuation: true }), seasonStart);
+  expect(p.postmarks).toBe(0);
+  for (const [i, stop] of [...mailRoute].reverse().entries()) {
+    expect(p.unlocked).not.toContain(mailBag);
+    award(p, play(stop.game, {score:stop.score}), seasonStart);
+    expect(p.postmarks).toBe([8,12,14,15][i]);
+  }
+  expect(p.unlocked).toContain(mailBag);
+  award(p, play("stack", {score:3}), seasonStart);
+  expect(p.unlocked.filter(id => id === mailBag)).toHaveLength(1);
+  expect(p.tickets).toBe(0);
+  calendar(p, seasonStart + 31 * DAY);
+  expect(p.postmarks).toBe(0);
+  expect(p.unlocked).toContain(mailBag);
+});
+it("keeps twenty active days separate from the XP threshold until both are earned", () => {
+  const p = newProgress();
+  const loss = (kind: Result["kind"]) => play(kind, {win: false});
+  for (let i = 0; i < 20; i++) {
+    for (const kind of ["stage", "snow", "rope"] as const) award(p, loss(kind), seasonStart+i*DAY);
+  }
+  expect(p.activated).toBe(20);
+  expect(p.xp).toBeLessThan(1000);
+  expect(p.wheelEarned).toBe(false);
+  expect(p.tickets).toBe(0);
+  for (let i = 20; i < 30; i++) {
+    for (const kind of games) award(p, play(kind), seasonStart+i*DAY);
+  }
+  expect(p.tickets).toBe(1);
+  expect(describe(p).chapter).toBe(4);
+});
 it("requires twenty different active days, pays once and carries unclaimed prizes into the next month", () => {
   const p = newProgress();
   for (let i = 0; i < 20; i++) {
@@ -89,7 +232,7 @@ it("requires twenty different active days, pays once and carries unclaimed prize
   expect(p.activated).toBe(0);
   expect(p.xp).toBe(0);
   expect(p.tickets).toBe(1);
-  expect(p.rooms).toEqual(["mint", "blue"]);
+  expect(p.rooms).toEqual(["mint", "blue", "amber", "fir"]);
   expect(p.unlocked).toContain(9);
   expect(takeGift(p, 1)).toBe(false);
   const coins = p.coins;
@@ -118,6 +261,25 @@ it("awards weekly variety and attendance once and resets both on Monday in Omsk"
   expect(p.weekDays).toBe(0);
   expect(describe(p).variety).toBe(0);
   expect(p.xp).toBe(230);
+});
+it("limits the five bonus tiers to active days without changing the story", () => {
+  const p = newProgress();
+  calendar(p,now);
+  p.activated=20;
+  p.xp=999;
+  expect(describe(p).level).toBe(19);
+  p.xp=1000;
+  for(const [tier,days] of [12,14,16,18,20].entries()){
+    p.activated=days-1;
+    expect(takeGift(p,21+tier)).toBe(false);
+    p.activated=days;
+    expect(describe(p)).toMatchObject({level:21+tier,chapter:4});
+    expect(takeGift(p,21+tier)).toBe(tier<4);
+    expect(takeGift(p,21+tier)).toBe(false);
+  }
+  expect(p.rooms).toEqual(["amber","fir"]);
+  expect(p.coins).toBe(8);
+  expect(p.tickets).toBe(0);
 });
 it("has a second gate even when XP was already full", () => {
   const p = newProgress();

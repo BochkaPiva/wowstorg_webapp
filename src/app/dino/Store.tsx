@@ -185,6 +185,8 @@ export function Welcome({
 }
 
 export function Store({
+  inventory,
+  busy,
   unlimited,
   p,
   look,
@@ -196,9 +198,10 @@ export function Store({
   look: number[];
   onTry: (look: number[]) => void;
   buy: () => void;
+  inventory: () => void;
+  busy: boolean;
 }) {
-  const [slot, select] = useState(5),
-    [mine, filter] = useState(false);
+  const [slot, select] = useState(5);
   const locked = look[5] === 12 && !p.owned.includes(prize);
   const total = cost(p, look, unlimited),
     current = look[slot];
@@ -210,7 +213,7 @@ export function Store({
       amount: prices[slot][i],
       owned: !i || p.owned.includes(slot + "-" + i),
     }))
-    .filter((item) => (!mine || item.owned) && (slot === 0 || item.i));
+    .filter((item) => slot === 0 || item.i);
   // Сортируем витрину после присвоения постоянных индексов сохранения.
   const featured = [0, 17, 12, 0, 0, 13][slot];
   if (p.character === "girl" && featured)
@@ -223,28 +226,19 @@ export function Store({
   );
   return (
     <div className="dn-store">
-      <div className="ds-top">
-        <button aria-pressed={!mine} onClick={() => filter(false)}>
-          Магазин
-        </button>
-        <button
-          aria-pressed={mine}
-          onClick={() => {
-            filter(true);
-            onTry(p.outfit);
-          }}
-        >
-          Мои вещи
-        </button>
-      </div>
-      <nav className="ds-filter" aria-label="Категории">
+      <select
+        className="dx-filter"
+        aria-label="Категория магазина"
+        value={slot}
+        onChange={(event) => select(Number(event.target.value))}
+      >
         {[5, 1, 2, 3, 4, 0].map((n) => (
-          <button key={n} onClick={() => select(n)} aria-pressed={n === slot}>
+          <option key={n} value={n}>
             {groups[n][0]}
-          </button>
+          </option>
         ))}
-      </nav>
-      <div className="ds-grid" key={slot + "-" + mine}>
+      </select>
+      <div className="ds-grid" key={slot}>
         {stock.map(({ label, i, owned, amount }) => (
           <button
             key={i}
@@ -256,7 +250,7 @@ export function Store({
               (slot === 5 && i === 12 && !owned
                 ? "Награда за альбом"
                 : owned
-                  ? "В гардеробе"
+                  ? "В инвентаре"
                   : unlimited
                     ? "Бесплатно"
                     : amount + " монет")
@@ -278,7 +272,7 @@ export function Store({
                 p.outfit[slot] === i ? (
                   "Надето"
                 ) : (
-                  "В гардеробе"
+                  "В инвентаре"
                 )
               ) : unlimited ? (
                 "Бесплатно"
@@ -291,59 +285,48 @@ export function Store({
             </small>
           </button>
         ))}
-        {!stock.length && (
-          <div className="ds-empty">
-            Пока ничего нет
-            <button onClick={() => filter(false)}>В магазин</button>
-          </div>
-        )}
+        {!stock.length && <div className="ds-empty">Пока ничего нет</div>}
       </div>
       <div className="ds-footer">
         <div>
-          <span aria-live="polite">
-            {locked ? (
-              "Звездопад"
-            ) : basket.length ? (
-              <>
-                {!unlimited && (
-                  <>
-                    <b>{total} мон.</b> ·{" "}
-                  </>
-                )}
-                {basket.join(" · ")}
-              </>
-            ) : (
-              "Коснись Дино в примерочной"
-            )}
+          <span aria-live="polite" title={basket.join(" · ")}>
+            {locked
+              ? "За альбом"
+              : basket.length > 1
+                ? "Примерка · " + basket.length
+                : "Примерка"}
           </span>
-          <button onClick={() => onTry(p.outfit)}>Сбросить</button>
+          {look.some((value, index) => value !== p.outfit[index]) && (
+            <button onClick={() => onTry(p.outfit)}>Сбросить</button>
+          )}
         </div>
         <div>
-          <button
-            className="ds-clear"
-            disabled={!current}
-            onClick={() => apply(0)}
-          >
-            {slot === 0 ? "Базовый" : "Снять"}
-          </button>
-          <button
-            className="dn-submit"
-            disabled={locked || total > p.coins}
-            onClick={buy}
-          >
-            {locked ? (
-              "Собери альбом"
-            ) : total > p.coins ? (
-              "Не хватает " + (total - p.coins) + " мон."
-            ) : total ? (
-              <>
-                {"Купить за " + total}
-                <Glyph name="coin" />
-              </>
-            ) : (
-              "Надеть"
-            )}
-          </button>
+          {current !== p.outfit[slot] && !basket.length ? (
+            <button className="dn-submit" onClick={inventory}>
+              В инвентарь
+            </button>
+          ) : (
+            <button
+              className="dn-submit"
+              disabled={busy || !basket.length || locked || total > p.coins}
+              onClick={buy}
+            >
+              {locked ? (
+                "Собери альбом"
+              ) : total > p.coins ? (
+                "Не хватает " + (total - p.coins) + " мон."
+              ) : total ? (
+                <>
+                  {"Купить за " + total}
+                  <Glyph name="coin" />
+                </>
+              ) : basket.length ? (
+                "Забрать"
+              ) : (
+                "Выбери вещь"
+              )}
+            </button>
+          )}
         </div>
       </div>
     </div>

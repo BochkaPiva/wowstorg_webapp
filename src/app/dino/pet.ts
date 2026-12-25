@@ -430,7 +430,7 @@ export function cost(p: Pet, look: number[], unlimited = false) {
     0,
   );
 }
-export function purchase(p: Pet, look: number[], unlimited = false) {
+export function purchase(p: Pet, look: number[], unlimited = false, storeOnly = false) {
   if (!validLook(look) || (look[5] === 12 && !p.owned.includes(prize)))
     return p;
   const n = cost(p, look, unlimited);
@@ -438,7 +438,7 @@ export function purchase(p: Pet, look: number[], unlimited = false) {
   return {
     ...p,
     coins: p.coins - n,
-    outfit: look,
+    outfit: storeOnly ? p.outfit : look,
     owned: Array.from(
       new Set([...p.owned, ...look.map((v, j) => j + "-" + v)]),
     ),

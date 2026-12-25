@@ -1,3 +1,4 @@
+import { Glyph } from "./Glyph";
 import { Pixel } from "./Pixel";
 import {
   useEffect,
@@ -8,7 +9,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Dino } from "./Dino";
-import { actions,mealCost, DAY, type Pet, type Act } from "./pet";
+import { actions, mealCost, DAY, type Pet, type Act } from "./pet";
 import { Icon } from "../_ui/Playroom";
 
 type Session = {
@@ -721,7 +722,9 @@ function Dish({ id }: { id: Food }) {
 }
 
 export function Feed({
-  busy,unlimited,
+  close,
+  busy,
+  unlimited,
   target,
   p,
   age,
@@ -730,120 +733,169 @@ export function Feed({
   message,
   route,
 }: Session & {
+  close: React.RefObject<HTMLButtonElement | null>;
   target: HTMLButtonElement | null;
-  busy:boolean;unlimited:boolean;
+  busy: boolean;
+  unlimited: boolean;
   now: number;
   message: string;
 }) {
-  const drag = useRef<{ x: number; y: number } | null>(null);
-  const [near, hover] = useState(false),
-    [dish, serve] = useState<Food | null>(null);
+  const drag = useRef<{
+    x: number;
+    y: number;
+    pointer: number;
+    moved: boolean;
+  } | null>(null);
+  const [ghost, setGhost] = useState<{
+    x: number;
+    y: number;
+    id: Food;
+    near: boolean;
+  } | null>(null);
+  const [dish, serve] = useState<Food | null>(null);
   const later = useLater();
+
+  function cancel() {
+    drag.current = null;
+    setGhost(null);
+  }
+  useEffect(() => {
+    window.addEventListener("blur", cancel);
+    return () => window.removeEventListener("blur", cancel);
+  }, []);
   function feed(id: Food) {
-    if (dish || busy || p.heavy || (!unlimited && mealCost[id]>p.coins)) return;
+    if (dish || busy || p.heavy || (!unlimited && mealCost[id] > p.coins))
+      return;
     serve(id);
-    later(() => {
-      act(id);
-      serve(null);
-    }, 850);
+    act(id);
+    later(() => serve(null), 850);
   }
   function move(e: PointerEvent<HTMLButtonElement>, release = false) {
-    const d = drag.current,
-      node = e.currentTarget,
-      rect = target?.getBoundingClientRect();
-    if (!d || !rect || !node.hasPointerCapture(e.pointerId)) return;
-    const dx = e.clientX - d.x,
-      dy = e.clientY - d.y;
-    node.style.transform = "translate(" + dx + "px," + dy + "px)";
-    const inside =
-      Math.abs(rect.left + rect.width / 2 - e.clientX) < rect.width * 0.31 &&
-      Math.abs(rect.top + rect.height * 0.49 - e.clientY) < rect.height * 0.22;
-    hover(inside);
+    const d = drag.current;
+    if (!d || d.pointer !== e.pointerId) return;
+    const rect = target?.getBoundingClientRect();
+    const x = e.clientX,
+      y = e.clientY;
+    const id = e.currentTarget.value as Food;
+    const near =
+      !!rect &&
+      Math.abs(rect.left + rect.width / 2 - x) < rect.width * 0.31 &&
+      Math.abs(rect.top + rect.height * 0.44 - y) < rect.height * 0.19;
+    if (Math.hypot(x - d.x, y - d.y) >= 8) d.moved = true;
     if (release) {
-      drag.current = null;
-      hover(false);
-      node.style.transform = "";
-      if (inside || Math.hypot(dx, dy) < 9) feed(node.value as Food);
-    }
+      cancel();
+      if (near || !d.moved) feed(id);
+    } else if (d.moved) setGhost({ x, y, id, near });
   }
   const ready = age < 2 && p.sat <= 60 && now - p.lastMeal >= DAY;
   return (
-    <>
-      <button className="da-return" onClick={() => route("")}>
-        <Icon name="back" size={18} />В комнату
+    <section className="dn-sheet dn-glass dx-food" aria-label="Кормление">
+      <button
+        className="dx-close"
+        ref={close}
+        aria-label="Закрыть"
+        onClick={() => route("")}
+      >
+        <Icon name="close" />
       </button>
-      {(near || dish) &&
+      {ghost &&
+        createPortal(
+          <span className="dx-ghost" style={{ left: ghost.x, top: ghost.y }}>
+            <Dish id={ghost.id} />
+          </span>,
+          document.body,
+        )}
+      {dish &&
         target &&
         createPortal(
-          <span className="da-bite">{dish && <Dish id={dish} />}</span>,
+          <span className="da-bite">
+            <Dish id={dish} />
+          </span>,
           target,
         )}
-      <div className="da-table">
-        <strong>
-          {p.heavy
-            ? p.character === "girl"
-              ? "Переела… Пойдём гулять?"
-              : "Переел… Пойдём гулять?"
-            : near
-              ? "Отпускай!"
-              : message ||
-                (p.sat === 100
-                  ? p.character === "girl"
-                    ? "Я уже сыта"
-                    : "Я уже сыт"
-                  : "Перетащи угощение ко рту")}
-        </strong>
-        <span>
-          Сытость {p.sat}/100 · Монеты {unlimited ? "∞" : p.coins}{ready ? " · Рост +12 ч" : ""}
-        </span>
+      <strong>
+        {p.heavy
+          ? p.character === "girl"
+            ? "Переела…"
+            : "Переел…"
+          : ghost?.near
+            ? "Отпускай!"
+            : message ||
+              (p.sat === 100
+                ? p.character === "girl"
+                  ? "Я уже сыта"
+                  : "Я уже сыт"
+                : p.name + ", что на обед?")}
+      </strong>
+      <small>
+        {p.heavy
+          ? "Пойдём на качели?"
+          : ready
+            ? "Нажми или перетащи еду к мордочке · +12 ч роста"
+            : "Нажми на еду или перетащи её к мордочке"}
+      </small>
+      {p.heavy ? (
+        <button className="dn-submit" onClick={() => route("fun")}>
+          На прогулку
+        </button>
+      ) : (
         <div>
-          {p.heavy ? (
-            <button className="dn-submit" onClick={() => route("fun")}>
-              На прогулку
-            </button>
-          ) : (
-            foods.map((id) => (
+          {foods.map((id) => {
+            const [, sat, mood, energy] = actions[id];
+            const price = unlimited ? 0 : mealCost[id];
+            return (
               <button
                 key={id}
-                disabled={!!dish||busy||(!unlimited&&mealCost[id]>p.coins)}
+                disabled={!!dish || busy || price > p.coins}
                 value={id}
                 onPointerDown={(e) => {
-                  if (!e.isPrimary || e.button !== 0) return;
+                  if (!e.isPrimary || e.button !== 0 || drag.current) return;
                   e.currentTarget.setPointerCapture(e.pointerId);
-                  drag.current = { x: e.clientX, y: e.clientY };
+                  drag.current = {
+                    x: e.clientX,
+                    y: e.clientY,
+                    pointer: e.pointerId,
+                    moved: false,
+                  };
                 }}
                 onPointerMove={(e) => move(e)}
                 onPointerUp={(e) => move(e, true)}
-                onPointerCancel={(e) => {
-                  e.currentTarget.style.transform = "";
-                  hover(false);
-                  drag.current = null;
-                }}
+                onPointerCancel={cancel}
+                onLostPointerCapture={cancel}
                 onClick={(e) => {
                   if (!e.detail) feed(id);
                 }}
               >
                 <Dish id={id} />
-                {actions[id][0]}
-                <b className="dn-food-price">{unlimited||!mealCost[id]?"Бесплатно":mealCost[id]===1?"1 монета":"2 монеты"}</b>
-                <small>
-                  {p.sat < 100 ? "+" + actions[id][1] + " сытости" : " "}
-                </small>
-                <span>
-                  {p.sat === 100
-                    ? ""
-                    : id === "apple"
-                      ? "+15 энергии"
-                      : id === "berry"
-                        ? "+2 настроения"
-                        : "+12 настроения"}
+                <b>{actions[id][0]}</b>
+                <span
+                  aria-label={
+                    "Сытость +" +
+                    sat +
+                    (energy ? ", энергия +" : ", настроение +") +
+                    (energy || mood)
+                  }
+                >
+                  <Glyph name="food" />+{sat}{" "}
+                  <Glyph name={energy ? "energy" : "happy"} />+{energy || mood}
                 </span>
+                <small>
+                  {price ? (
+                    <>
+                      <Glyph name="coin" />
+                      {price}
+                      {price > p.coins && " · мало монет"}
+                    </>
+                  ) : (
+                    "Бесплатно"
+                  )}
+                </small>
               </button>
-            ))
-          )}
+            );
+          })}
         </div>
-      </div>
-    </>
+      )}
+    </section>
   );
 }
 

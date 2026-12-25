@@ -2,6 +2,8 @@ import { randomBytes, randomInt } from "crypto";
 import { Prisma, type OrderStatus } from "@prisma/client";
 
 import { prisma } from "@/server/db";
+import { couponNames, wheelKinds } from "@/lib/greenwich-coupon";
+import { wheelValidUntil } from "./coupon-rules";
 import { createInAppNotification } from "@/server/notifications/in-app";
 import {
   getGreenwichMonthlyLeaderboard,
@@ -9,6 +11,24 @@ import {
 } from "@/server/ratings/greenwich-rating";
 
 const OMSK_TZ = "Asia/Omsk";
+
+export async function awardWheelCoupon(
+  tx: Prisma.TransactionClient, userId: string, spin: number, outcome: number, now: Date,
+) {
+  const kind = wheelKinds[outcome];
+  if (!kind) return;
+  const sourceKey = `dino-wheel:${userId}:${spin}`;
+  await tx.greenwichMonthlyBonus.create({
+    data: {
+      userId, kind, sourceKey, code: "DINO-" + randomBytes(6).toString("hex").toUpperCase(),
+      discountPercent: 0, validFrom: now, validUntil: wheelValidUntil(now), awardedAt: now,
+      events: { create: {
+        userId, type: "AWARDED", sourceKey, createdAt: now,
+        reason: "Колесо фортуны · " + couponNames[kind],
+      } },
+    },
+  });
+}
 export const MONTHLY_BONUS_MIN_PERCENT = 5;
 export const MONTHLY_BONUS_MAX_PERCENT = 12;
 export const RESTORED_BONUS_GRACE_DAYS = 7;
@@ -196,7 +216,7 @@ export async function getActiveGreenwichMonthlyBonus(
 
 export async function redeemGreenwichMonthlyBonus(
   tx: Prisma.TransactionClient,
-  args: { bonusId: string; userId: string; orderId: string; now?: Date },
+  args: { bonusId: string; userId: string; orderId: string; appliedPercent?: number; now?: Date },
 ): Promise<boolean> {
   const now = args.now ?? new Date();
   const changed = await tx.greenwichMonthlyBonus.updateMany({
@@ -207,7 +227,7 @@ export async function redeemGreenwichMonthlyBonus(
       validFrom: { lte: now },
       validUntil: { gt: now },
     },
-    data: { status: "REDEEMED", redeemedAt: now, expiredAt: null },
+    data: { status: "REDEEMED", redeemedAt: now, expiredAt: null, appliedPercent: args.appliedPercent },
   });
   if (changed.count === 0) return false;
   await tx.greenwichMonthlyBonusEvent.create({
@@ -237,20 +257,22 @@ export async function restoreGreenwichMonthlyBonusForCancelledOrder(
   if (!args.userId || !args.bonusId || !PRE_ISSUE_STATUSES.includes(args.orderStatus)) return false;
   const now = args.now ?? new Date();
   const bonus = await tx.greenwichMonthlyBonus.findFirst({
-    where: { id: args.bonusId, userId: args.userId, status: "REDEEMED" },
-    select: { validUntil: true },
+    where: { id: args.bonusId, userId: args.userId, status: "REDEEMED", redeemedOrder: { id: args.orderId } },
+    select: { validUntil: true, kind: true },
   });
   if (!bonus) return false;
 
-  const validUntil = restoredBonusValidUntil(bonus.validUntil, now);
+  const validUntil = bonus.kind === "MONTHLY" ? restoredBonusValidUntil(bonus.validUntil, now) : bonus.validUntil;
+  const expired = validUntil <= now;
   const changed = await tx.greenwichMonthlyBonus.updateMany({
-    where: { id: args.bonusId, userId: args.userId, status: "REDEEMED" },
+    where: { id: args.bonusId, userId: args.userId, status: "REDEEMED", redeemedOrder: { id: args.orderId } },
     data: {
-      status: "ACTIVE",
+      status: expired ? "EXPIRED" : "ACTIVE",
+      appliedPercent: null,
       validUntil,
       redeemedAt: null,
-      restoredAt: now,
-      expiredAt: null,
+      restoredAt: expired ? null : now,
+      expiredAt: expired ? now : null,
     },
   });
   if (changed.count === 0) return false;
@@ -262,10 +284,10 @@ export async function restoreGreenwichMonthlyBonusForCancelledOrder(
     data: [{
       bonusId: args.bonusId,
       userId: args.userId,
-      type: "RESTORED",
-      sourceKey: `monthly-bonus:${args.bonusId}:restored:${args.orderId}`,
+      type: expired ? "EXPIRED" : "RESTORED",
+      sourceKey: `monthly-bonus:${args.bonusId}:${expired ? "expired" : "restored"}:${args.orderId}`,
       orderId: args.orderId,
-      reason: `Заявка отменена до выдачи — бонус восстановлен до ${validUntil.toISOString()}`,
+      reason: expired ? "На момент отмены срок купона истёк" : "Заявка отменена до выдачи. Бонус снова доступен.",
       createdAt: now,
     }],
     skipDuplicates: true,

@@ -601,8 +601,9 @@ export async function buildEstimateXlsx(order: OrderForEstimate): Promise<Buffer
         : 1;
     const clientPrice = roundMoney(price * multiplier);
     const allocation = pricing.lineAllocations[idx];
+    // The worksheet subtracts the order discount once in the summary below.
     const total = roundMoney(
-      allocation?.rentalAfterDiscount ?? price * line.requestedQty * pricing.days * multiplier,
+      allocation?.rentalBeforeDiscount ?? price * line.requestedQty * pricing.days * multiplier,
     );
     requisiteRows.push(["", line.item?.name ?? "Позиция", "", "шт.", line.requestedQty, pricing.days, clientPrice, ""]);
     requisiteTotals.push(total);

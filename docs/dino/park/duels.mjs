@@ -34,6 +34,26 @@ export function placeRing(field, i, side) {
   return { values: field.values, pegs, steals };
 }
 
+// One time base for the moving sight and the authoritative landing. A costlier
+// target is a narrower opening. Changing targets never resets the swing.
+export function ringWindow(t, peg) {
+  return (t.cup ? 0.46 : 0.59) - (t.field.values[peg] - 1) * 0.045;
+}
+export function ringSweep(t) {
+  return t.cup ? 2.12 : 1.74;
+}
+export function ringDrift(t, at) {
+  const phase = (at - t.lock) * ringSweep(t);
+  return Math.cos(phase) * (t.step % 2 ? -1 : 1);
+}
+export function castRing(t, peg, at, side) {
+  const next = placeRing(t.field, peg, side);
+  if (!next || !Number.isFinite(at) || at < t.lock) return null;
+  const drift = ringDrift(t, at);
+  const hit = Math.abs(drift) <= ringWindow(t, peg);
+  return { drift, hit, field: hit ? next : t.field };
+}
+
 // Vertical position of the ladder at contact, not at release.
 export const flightTime = 0.68;
 export function barY(t, rung, at) {

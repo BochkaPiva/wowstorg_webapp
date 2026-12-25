@@ -1,3 +1,4 @@
+import { WardrobeFilters } from "./WardrobeFilters";
 import { useState } from "react";
 import { Dino, ItemArt } from "./Dino";
 import {
@@ -226,66 +227,64 @@ export function Store({
   );
   return (
     <div className="dn-store">
-      <select
-        className="dx-filter"
-        aria-label="Категория магазина"
-        value={slot}
-        onChange={(event) => select(Number(event.target.value))}
-      >
-        {[5, 1, 2, 3, 4, 0].map((n) => (
-          <option key={n} value={n}>
-            {groups[n][0]}
-          </option>
-        ))}
-      </select>
-      <div className="ds-grid" key={slot}>
-        {stock.map(({ label, i, owned, amount }) => (
-          <button
-            key={i}
-            aria-pressed={i === current}
-            onClick={() => apply(i === current ? 0 : i)}
-            aria-label={
-              label +
-              " · " +
-              (slot === 5 && i === 12 && !owned
-                ? "Награда за альбом"
-                : owned
-                  ? "В инвентаре"
-                  : unlimited
-                    ? "Бесплатно"
-                    : amount + " монет")
-            }
-          >
-            <div>
-              <ItemArt slot={slot} index={i} />
-              {i === current && (
-                <b>
-                  <Icon name="check" size={15} />
-                </b>
-              )}
-            </div>
-            <strong>{label}</strong>
-            <small>
-              {slot === 5 && i === 12 && !owned ? (
-                "За альбом"
-              ) : owned ? (
-                p.outfit[slot] === i ? (
-                  "Надето"
+      <WardrobeFilters
+        label="Категория магазина"
+        choices={[5, 1, 2, 3, 4, 0].map(
+          (index) => [index, groups[index][0]] as const,
+        )}
+        current={slot}
+        choose={select}
+      />
+      <div className="dx-shelf-frame">
+        <div className="ds-grid" key={slot}>
+          {stock.map(({ label, i, owned, amount }) => (
+            <button
+              key={i}
+              aria-pressed={i === current}
+              onClick={() => apply(i === current ? 0 : i)}
+              aria-label={
+                label +
+                " · " +
+                (slot === 5 && i === 12 && !owned
+                  ? "Награда за альбом"
+                  : owned
+                    ? "В инвентаре"
+                    : unlimited
+                      ? "Бесплатно"
+                      : amount + " монет")
+              }
+            >
+              <div>
+                <ItemArt slot={slot} index={i} />
+                {i === current && (
+                  <b>
+                    <Icon name="check" size={15} />
+                  </b>
+                )}
+              </div>
+              <strong>{label}</strong>
+              <small>
+                {slot === 5 && i === 12 && !owned ? (
+                  "За альбом"
+                ) : owned ? (
+                  p.outfit[slot] === i ? (
+                    "Надето"
+                  ) : (
+                    "В инвентаре"
+                  )
+                ) : unlimited ? (
+                  "Бесплатно"
                 ) : (
-                  "В инвентаре"
-                )
-              ) : unlimited ? (
-                "Бесплатно"
-              ) : (
-                <>
-                  <Glyph name="coin" />
-                  {amount}
-                </>
-              )}
-            </small>
-          </button>
-        ))}
-        {!stock.length && <div className="ds-empty">Пока ничего нет</div>}
+                  <>
+                    <Glyph name="coin" />
+                    {amount}
+                  </>
+                )}
+              </small>
+            </button>
+          ))}
+          {!stock.length && <div className="ds-empty">Пока ничего нет</div>}
+        </div>
       </div>
       <div className="ds-footer">
         <div>

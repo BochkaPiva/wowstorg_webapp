@@ -5,7 +5,17 @@ body[data-dino] {
   --line:1px solid #ffffff32;
   background:var(--dn-bg)
 }
-body[data-dino] header {inset:max(14px,env(safe-area-inset-top)) 14px auto;gap:10px;max-width:none;padding:0;width:auto}
+/* Fade from the screen edge. Only the controls need a safe-area inset. */
+body[data-dino] > header {
+  inset:0 0 auto;
+  width:auto;
+  max-width:none;
+  gap:10px;
+  padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right))
+          clamp(42px,7dvh,72px) max(14px,env(safe-area-inset-left));
+  background:linear-gradient(to bottom,#101835a6,#10183580 32%,#10183530 67%,#10183500);
+  pointer-events:none;
+}
 body[data-dino] #name {font-size:clamp(18px,2vw,25px);letter-spacing:-.04em;line-height:1.2}
 body[data-dino] #presence {font-size:13px;line-height:1.5}
 body[data-dino] header>div {flex:1;padding:0}
@@ -33,7 +43,26 @@ body[data-dino] #park-actions {bottom:calc(var(--edge) + 82px);gap:6px;z-index:9
 body[data-dino] #park-actions #pass:not([hidden]) {display:flex;gap:9px;align-items:center;width:auto;min-height:44px;padding:0 16px;border:var(--line);background:var(--glass);border-radius:16px;color:#fff;pointer-events:auto;font:700 14px Onest,sans-serif;cursor:pointer}
 #park-actions #pass:after {content:"›";font:21px/1 sans-serif}
 body[data-dino] #park-actions:has(:is(#action,#atPlay,#leave,#toast):not([hidden])) #pass:not([hidden]) {display:none}
-body[data-dino] #frost-help:not([hidden]) {bottom:calc(var(--edge) + 142px)}
+/* Only the message sets the height. Keep the park centre and action dock clear. */
+body[data-dino] #frost-help {
+  top:calc(max(14px,env(safe-area-inset-top)) + 64px);
+  bottom:auto;
+  height:max-content;
+  width:min(380px,calc(100vw - 90px));
+  background:#fff1d4;
+  border-radius:18px;
+  align-items:center;
+  overflow:hidden;
+}
+body[data-dino] #frost-help button {background:none}
+body[data-dino] #frost-help button:first-child {padding:10px 0 10px 10px;gap:10px;min-width:0}
+body[data-dino] #frost-help button:last-child {flex:0 0 44px;align-self:center;height:44px;border-radius:50%}
+body[data-dino] #frost-help canvas {width:46px;flex:none;margin:0}
+@media(max-width:540px) {
+  body[data-dino] #frost-help {left:12px;transform:none;width:calc(100vw - 80px)}
+  body[data-dino] #frost-help canvas {width:32px}
+  body[data-dino] #frost-help button:first-child {gap:6px;font-size:12px}
+}
 body[data-dino] #park-actions button:is(#souvenir,#action,#leave,#toast,#atPlay) {border-radius:16px;min-height:44px;max-width:93vw}
 @media(hover:hover){body[data-dino] :is(.park-dock,.park-side,.park-menu) button:hover {filter:brightness(1.2);background-color:#ffffff1c;border-radius:16px}}
 @media(max-height:480px) {
@@ -225,3 +254,21 @@ body[data-dino] #park-actions #dash[hidden] {display:none}
 @media(max-height:480px) {
   body[data-dino] #park-actions button:is(#toast,#dash,#action,#atPlay,#souvenir) {max-width:calc(100vw - 285px)}
 }
+/* Record picker replaces the list in place, so long mode names never spill out of the sheet. */
+#festival[data-birds=scores] #copy:has(.score-choice) {padding:0;background:none}
+#festival[data-birds=scores] :is(.score-choice,#score-options button) {
+  width:100%;display:flex;justify-content:space-between;align-items:center;
+  color:var(--dn-ink);font:650 15px/1.3 Onest,sans-serif;gap:12px;padding:12px 15px;
+  border-radius:13px;text-align:left;background:var(--dn-key);min-height:46px
+}
+#festival .score-choice:after {
+  content:"";width:8px;height:8px;flex:none;border-right:2px solid currentColor;border-bottom:2px solid currentColor;
+  transform:rotate(45deg) translateY(-2px)
+}
+#festival .score-choice[aria-expanded=true]:after {transform:rotate(225deg) translateY(-2px)}
+#festival[data-birds=scores] #score-options {max-height:min(46dvh,390px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#615884 transparent;padding:3px}
+#festival[data-birds=scores] #score-options button {background:none}
+#festival[data-birds=scores] #score-options button:hover {background:var(--dn-panel)}
+#festival[data-birds=scores] #score-options button[aria-pressed=true] {background:#443a6c;color:var(--dn-accent)}
+#festival[data-birds=scores] #score-options button[aria-pressed=true]:after {content:"✓"}
+#festival #standings b {overflow-wrap:anywhere}

@@ -1,3 +1,4 @@
+import { WardrobeFilters } from "./WardrobeFilters";
 import { groups, type Pet } from "./pet";
 import { ItemArt } from "./Dino";
 import { addPrize, artifacts, wornPrizes, prizeCovers } from "@/lib/park";
@@ -189,67 +190,69 @@ export function Inventory({
       )}
       {tab === "inventory" && (
         <>
-          {entries.length > 6 && (
-            <select
-              className="dx-filter"
-              value={filter}
-              aria-label="Фильтр инвентаря"
-              onChange={(event) => {
-                setFilter(event.target.value);
+          {entries.length > 0 && (
+            <WardrobeFilters
+              label="Фильтр инвентаря"
+              choices={[
+                ["all", "Всё"],
+                ["on", "Надето"],
+                ["clothes", "Наряды"],
+                ["color", "Окрас"],
+              ]}
+              current={filter}
+              choose={(value) => {
+                setFilter(value);
                 select("");
                 preview(p.outfit, equipped);
               }}
-            >
-              <option value="all">Всё</option>
-              <option value="on">Надето</option>
-              <option value="clothes">Наряды</option>
-              <option value="color">Окрас</option>
-            </select>
+            />
           )}
-          <div className="di-shelf">
-            {entries
-              .filter(
-                (e) =>
-                  filter === "all" ||
-                  (filter === "on"
-                    ? worn(e.slot, e.index)
-                    : filter === "color"
-                      ? e.slot === 0
-                      : e.slot !== 0),
-              )
-              .map((entry) => {
-                const { key, slot, index, label } = entry;
-                return (
-                  <button
-                    key={key}
-                    aria-pressed={key === picked}
-                    onClick={() => pick(entry)}
-                  >
-                    <div>
-                      {slot === -1 ? (
-                        <Pixel
-                          width={56}
-                          height={56}
-                          viewBox={crops[index]}
-                          ink={prizeArt[index]}
-                        />
-                      ) : (
-                        <ItemArt slot={slot} index={index} />
-                      )}
-                    </div>
-                    <span>{label}</span>
-                    {worn(slot, index) && <small>Надето</small>}
-                  </button>
-                );
-              })}
-            <p className="di-empty">
-              {filter === "on"
-                ? "Сейчас на Дино нет вещей"
-                : filter === "color"
-                  ? "Новые цвета можно купить в магазине."
-                  : "Купи наряд в магазине или забери первую вещь за уровни сезона."}{" "}
-              <button onClick={() => route("outfit")}>В магазин →</button>
-            </p>
+          <div className="dx-shelf-frame">
+            <div className="di-shelf" key={filter}>
+              {entries
+                .filter(
+                  (e) =>
+                    filter === "all" ||
+                    (filter === "on"
+                      ? worn(e.slot, e.index)
+                      : filter === "color"
+                        ? e.slot === 0
+                        : e.slot !== 0),
+                )
+                .map((entry) => {
+                  const { key, slot, index, label } = entry;
+                  return (
+                    <button
+                      key={key}
+                      aria-pressed={key === picked}
+                      onClick={() => pick(entry)}
+                    >
+                      <div>
+                        {slot === -1 ? (
+                          <Pixel
+                            width={56}
+                            height={56}
+                            viewBox={crops[index]}
+                            ink={prizeArt[index]}
+                          />
+                        ) : (
+                          <ItemArt slot={slot} index={index} />
+                        )}
+                      </div>
+                      <span>{label}</span>
+                      {worn(slot, index) && <small>Надето</small>}
+                    </button>
+                  );
+                })}
+              <p className="di-empty">
+                {filter === "on"
+                  ? "Сейчас на Дино нет вещей"
+                  : filter === "color"
+                    ? "Новые цвета можно купить в магазине."
+                    : "Купи наряд в магазине или забери первую вещь за уровни сезона."}{" "}
+                <button onClick={() => route("outfit")}>В магазин →</button>
+              </p>
+            </div>
           </div>
           <footer>
             {selected ? (
@@ -295,38 +298,40 @@ export function Inventory({
       )}
       {tab === "walls" && (
         <>
-          <div className="di-shelf di-walls">
-            {(
-              [
-                ["", "Рассвет", 0],
-                ["mint", "Мята", 8],
-                ["blue", "Лунная ночь", 16],
-                ["amber", "Янтарь", 22],
-                ["fir", "Зимний лес", 24],
-              ] as const
-            ).map(([key, name, tier]) => {
-              const locked = !!key && !park.rooms.includes(key);
-              return (
-                <button
-                  key={key}
-                  disabled={locked}
-                  aria-pressed={theme === key}
-                  onClick={() => wallpaper(key)}
-                >
-                  <div>
-                    <Paper theme={key} />
-                  </div>
-                  <span>{name}</span>
-                  <small>
-                    {locked
-                      ? tier + "-й уровень"
-                      : park.theme === key
-                        ? "Установлено"
-                        : "Доступно"}
-                  </small>
-                </button>
-              );
-            })}
+          <div className="dx-shelf-frame">
+            <div className="di-shelf di-walls">
+              {(
+                [
+                  ["", "Рассвет", 0],
+                  ["mint", "Мята", 8],
+                  ["blue", "Лунная ночь", 16],
+                  ["amber", "Янтарь", 22],
+                  ["fir", "Зимний лес", 24],
+                ] as const
+              ).map(([key, name, tier]) => {
+                const locked = !!key && !park.rooms.includes(key);
+                return (
+                  <button
+                    key={key}
+                    disabled={locked}
+                    aria-pressed={theme === key}
+                    onClick={() => wallpaper(key)}
+                  >
+                    <div>
+                      <Paper theme={key} />
+                    </div>
+                    <span>{name}</span>
+                    <small>
+                      {locked
+                        ? tier + "-й уровень"
+                        : park.theme === key
+                          ? "Установлено"
+                          : "Доступно"}
+                    </small>
+                  </button>
+                );
+              })}
+            </div>
           </div>
           <footer>
             <span>

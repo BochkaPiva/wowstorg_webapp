@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { landingAt, placeRing, ringScores, ringField, castBola } from "./duels.mjs";
+import { landingAt, placeRing, ringScores, ringField, castBola, ringSweep, ringDrift, ringWindow } from "./duels.mjs";
 import { Fair, unstableJoint, cupMove, ringBot } from "./fair.mjs";
 
 function setup(kind, x, y, count = 2, cup = false) {
@@ -228,10 +228,11 @@ test("one golden bag per side, a missed double cannot be reused", () => {
 });
 
 test("links cross the seam, intercepting breaks chains, protected pegs cannot be taken", () => {
-  const { table, step, turn, send } = setup("rings", 1260, 640);
+  const { fair, table, step, turn, send } = setup("rings", 1260, 640);
   const play = (peg) => {
-    turn(table.turn, { peg, score: 999 });
-    step(25);
+    while (fair.age < table.lock || Math.abs(ringDrift(table, fair.age)) > 0.05) step(1);
+    turn(table.turn, { peg, score: 999, release:true, seen:fair.age });
+    step(33);
   };
   for (const peg of [-1, 8, 0.5, null, "0"]) play(peg);
   assert.equal(table.step, 0);
@@ -263,6 +264,52 @@ test("links cross the seam, intercepting breaks chains, protected pegs cannot be
   assert.equal(table.turn, 1);
   assert.deepEqual(table.frame, [0, 0]);
   assert.deepEqual(table.field.steals, [1, 1]);
+});
+
+test("rings require release, a legal peg and a timed aim; a miss spends one ring but no steal", () => {
+  for (const cup of [false,true]) {
+    const { fair, table, step, turn } = setup("rings", 1260, 640, 2, cup);
+    const center = table.lock + Math.PI / (2 * ringSweep(table));
+    turn(0, { peg:0 });
+    turn(0, { peg:0, release:true, seen:NaN });
+    turn(1, { peg:0, release:true, seen:fair.age });
+    assert.equal(table.step,0);
+    while (fair.age < center) step(1);
+    turn(0, { peg:0, release:true, seen:center, score:999, hit:false });
+    assert.equal(table.lastRing.hit,true);
+    assert.deepEqual(table.frame,[table.field.values[0],0]);
+    const prev = structuredClone(table.field);
+    step(34);
+    // A forged future centre is clamped to server time, which is at the edge.
+    turn(1, { peg:0, release:true, seen:table.lock + Math.PI / (2 * ringSweep(table)), hit:true });
+    assert.equal(table.step,2);
+    assert.equal(table.lastRing.hit,false);
+    assert.ok(Math.abs(table.lastRing.drift) > ringWindow(table,0));
+    assert.deepEqual(table.field,prev);
+    turn(1, { peg:0, release:true, seen:fair.age });
+    assert.equal(table.step,2);
+  }
+});
+
+test("ring bot plays both modes through ten shots with the same sight as the player", () => {
+  for (const cup of [false,true]) {
+    const { fair, table, step, turn } = setup("rings", 1260, 640, 1, cup);
+    table.players.push(-1);
+    let shot = 0;
+    for (let i=0; i<1200 && !table.done; i++) {
+      step(1);
+      if (table.turn === 0 && !table.over && fair.age >= table.lock && Math.abs(ringDrift(table, fair.age)) < 0.08)
+        turn(0,{ peg:ringBot(table), release:true, seen:fair.age });
+      if (table.step > shot) {
+        shot = table.step;
+        const { hit, drift, peg } = table.lastRing;
+        assert.equal(hit, Math.abs(drift) <= ringWindow(table,peg));
+      }
+    }
+    assert.equal(shot,10);
+    assert.ok(table.done);
+    assert.deepEqual(table.frame,ringScores(table.field));
+  }
 });
 
 test("bot and players always have a legal move on shuffled fields", () => {

@@ -18,6 +18,41 @@ import { sectionBackHref, sectionBackLabel } from "@/lib/section-return";
 
 export const ShellMenu = React.createContext<(source: HTMLElement) => void>(() => {});
 
+function DinoSidebarToggle() {
+  const [folded, setFolded] = React.useState(() => {
+    try {
+      return localStorage.getItem("wow.dino.sidebar") === "folded";
+    } catch {
+      return false;
+    }
+  });
+  const label = folded ? "Развернуть меню сайта" : "Свернуть меню сайта";
+  return (
+    <button
+      className="dn-site-toggle"
+      type="button"
+      aria-expanded={!folded}
+      aria-controls="dino-site-menu"
+      title={label}
+      aria-label={label}
+      onClick={() => {
+        setFolded(!folded);
+        try {
+          localStorage.setItem("wow.dino.sidebar", folded ? "open" : "folded");
+        } catch {
+          // The current session still works with storage disabled.
+        }
+      }}
+    >
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+        <rect x="2" y="4" width="20" height="16" rx="3" />
+        <path d="M9 4v16" />
+        <path d={folded ? "m14 9 3 3-3 3" : "m17 9-3 3 3 3"} />
+      </svg>
+    </button>
+  );
+}
+
 function Brand({partner}:{partner:boolean}) {
   return <Link href="/home" aria-label={(partner?"Grinvich":"ВАУСТОРГ")+", на главную"}><Wordmark partner={partner}/></Link>;
 }
@@ -201,7 +236,8 @@ export function AppShell({
   return (
     <YearContext.Provider value={setYearOpen}>
     <div className="app-shell" data-section={pathname.split("/")[1]} data-center={state.user.role==="WOWSTORG" && (/^\/(home|work|admin)(\/|$)/.test(pathname) || pathname==="/warehouse/queue") || undefined}>
-      <aside className="app-sidebar" inert={navOpen}>
+      {pathname === "/dino" && <DinoSidebarToggle />}
+      <aside className="app-sidebar" id={pathname === "/dino" ? "dino-site-menu" : undefined} inert={navOpen}>
         <Brand partner={state.user.role==="GREENWICH"}/>
         <Navigation role={state.user.role} />
         <AccountFooter name={state.user.displayName} logout={logout}/>

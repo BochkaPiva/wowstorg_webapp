@@ -52,7 +52,6 @@ const items = [
   ["bath", "Ванна", "bath"],
   ["nap", "Сон", "sleep"],
   ["fun", "Прогулка", "walk"],
-  ["inventory", "Инвентарь", "wear"],
 ] as const;
 const sections = [
   "meal",
@@ -252,7 +251,10 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
   }, [user, dismiss]);
   useEffect(() => {
     if (tab) {
-      close.current?.focus({ preventScroll: true });
+      const target =
+        close.current ??
+        document.querySelector<HTMLButtonElement>(".dn-room .da-return");
+      target?.focus({ preventScroll: true });
       close.current?.parentElement?.scrollTo(0, 0);
     } else if (last.current) {
       const previous = last.current.isConnected
@@ -312,7 +314,11 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
       last.current =
         document.activeElement instanceof HTMLButtonElement
           ? document.activeElement
-          : document.querySelector('.dn-dock [data-target="' + to + '"]');
+          : document.querySelector(
+              to === "inventory"
+                ? ".dx-inventory"
+                : '.dn-dock [data-target="' + to + '"]',
+            );
       location.hash = to;
       return;
     }
@@ -494,6 +500,7 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
       <div
         className="dn-room dn-v2"
         data-layer={tab || undefined}
+        data-detail={(tab && !sleeping && !eating) || undefined}
         onPointerDown={(e) => {
           if (
             e.isPrimary &&
@@ -560,6 +567,16 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
               ))}
             </div>
             <div className="dn-glass dx-money">
+              <button
+                className="dx-inventory"
+                aria-label="Инвентарь"
+                aria-expanded={inStore}
+                title="Инвентарь и магазин"
+                onClick={() => route(inStore ? "" : "inventory")}
+              >
+                <Glyph name="wear" />
+                <span>Инвентарь</span>
+              </button>
               <button
                 aria-label={
                   "Альбом, " + p.album.length + " из " + moments.length
@@ -768,7 +785,13 @@ export function Room({ user, role }: { user: string; role?: MeUser["role"] }) {
               <section
                 className="dn-sheet dn-glass"
                 data-store={inStore || undefined}
-                aria-label={inventory ? "Инвентарь" : "Действия с Дино"}
+                aria-label={
+                  inventory
+                    ? "Инвентарь"
+                    : inStore
+                      ? "Магазин"
+                      : "Действия с Дино"
+                }
               >
                 <button
                   className="dx-close"

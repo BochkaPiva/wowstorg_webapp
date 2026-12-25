@@ -177,6 +177,64 @@
 #playMenu h2 {font-size:23px;line-height:1.2;letter-spacing:-.035em;margin:0}
 #playInfo {white-space:pre-line;margin:16px 0;font-weight:600}
 #playMenu[data-dino] button {width:100%;margin-top:10px}
+/* Keep the sight, cue and throw button stationary when possession changes. */
+#festival[data-dino][data-mode=craft][data-kind=rings][data-phase=play] #copy {
+  min-height:86px;text-wrap:pretty;
+}
+#festival[data-dino][data-mode=craft][data-kind=rings] #ringHint {
+  font-size:14px;color:var(--dn-muted);line-height:1.2;
+}
+#festival[data-kind=rings] #ringAim {
+  width:calc(100% - 16px); height:16px; position:relative;
+  margin:4px 8px 10px; border-radius:8px;
+  background:var(--dn-key);
+}
+#ringAim::before {
+  content:"";position:absolute;inset:0 auto 0 50%;transform:translateX(-50%);
+  width:var(--size);background:var(--dn-ok);border-radius:4px;
+}
+#ringAim i {
+  position:absolute;top:50%;height:24px;width:9px;
+  transform:translate(-50%,-50%);border:2px solid var(--dn-bg);
+  border-radius:5px;background:var(--dn-ink);
+}
+#ringAim.on-target i {background:var(--dn-accent)}
+#ringAim.inactive {opacity:.34}
+#ringAim.inactive i {visibility:hidden}
+#festival[data-dino][data-mode=craft][data-kind=rings] #tools .ring-pad {
+  display:grid;gap:8px;grid-template-columns:54px minmax(0,1fr) 54px;width:100%;
+}
+#festival[data-dino][data-mode=craft][data-kind=rings] #tools .ring-pad button {
+  display:grid;place-items:center;min-height:52px;color:var(--dn-ink);font:700 30px/1 Manrope,Onest,sans-serif;
+  background:var(--dn-key);border-radius:14px;border:0;box-shadow:none;
+  padding:0 5px;touch-action:none;user-select:none;-webkit-touch-callout:none;
+}
+#festival[data-dino][data-mode=craft][data-kind=rings] #tools #ringThrow {
+  font-size:16px;line-height:1.15;font-weight:800;
+  background:linear-gradient(#ffe789,#ffcf56);color:#352038;
+  box-shadow:inset 0 1px #fff4c6,0 3px #cc802e;
+}
+#festival[data-dino][data-mode=craft][data-kind=rings] #tools #ringThrow:disabled {
+  background:var(--dn-panel);color:var(--dn-muted);box-shadow:none;opacity:1;
+}
+#festival[data-kind=rings] .ring-keys {margin-top:10px;white-space:pre;color:var(--dn-muted);font-size:13px}
+@media (max-width:819px), (pointer:coarse), (max-height:600px) {
+  #festival[data-kind=rings] .ring-keys {display:none}
+}
+@media (max-height:730px) {
+  #festival[data-dino][data-mode=craft][data-kind=rings][data-phase=play] #copy {min-height:63px}
+  #festival[data-dino][data-mode=craft][data-kind=rings][data-phase=play] #tools {gap:6px}
+  #festival[data-dino][data-mode=craft][data-kind=rings] #tools #ringThrow {font-size:14px}
+  #festival[data-dino][data-mode=craft][data-kind=rings] #tools .ring-pad {
+    grid-template-columns:44px minmax(0,1fr) 44px;
+  }
+  #festival[data-dino][data-mode=craft][data-kind=rings] #tools .ring-pad button {min-height:44px}
+}
+@media (max-height:620px) and (orientation:portrait) {
+  #festival[data-dino][data-mode=craft][data-kind=rings][data-phase=intro] #scene {
+    width:min(100%,32dvh);
+  }
+}
 @media (max-width:819px) and (orientation:portrait), (max-width:680px) {
   #matchFormat,#gameKeys span {display:none}
   #gameKeys small {display:block;font-size:13px}

@@ -1,6 +1,6 @@
 import { blockX, landingAt } from "./duels.mjs";
 export { blockX, unstableJoint } from "./duels.mjs";
-import { placeRing, ringScores, ringField, castBola } from "./duels.mjs";
+import { placeRing, ringScores, ringField, castBola, castRing, ringSweep } from "./duels.mjs";
 // A single physical table per activity in the shared park. Public state contains no session keys.
 const { abs, hypot, round, min, max } = Math;
 const clamp = (v, a, b) => max(a, min(b, v));
@@ -191,14 +191,15 @@ function play(t, m, now, side) {
     else if (t.cells.every(Boolean)) settle(t, 0, "Ничья");
     t.lock = now + 0.45;
   } else if (t.kind === "rings") {
-    if (t.over) return;
-    const field = placeRing(t.field, m.peg, side);
-    if (!field) return;
-    t.lastRing = { side, peg: m.peg, time: now };
-    t.field = field;
-    t.frame = ringScores(field);
-    t.lock = now + 0.76;
-    if (t.step === 9) t.over = now + 1.35;
+    if (t.over || m.release !== true || !Number.isFinite(m.seen)) return;
+    const at = clamp(m.seen, max(t.lock, now - 0.22), now);
+    const cast = castRing(t, m.peg, at, side);
+    if (!cast) return;
+    t.lastRing = { side, peg: m.peg, time: now, drift: cast.drift, hit: cast.hit };
+    t.field = cast.field;
+    t.frame = ringScores(t.field);
+    t.lock = now + 1.08;
+    if (t.step === 9) t.over = now + 1.55;
   } else if (t.kind === "bolas") {
     if (t.over || m.release !== true) return;
     const at = Number.isFinite(m.seen) ? clamp(m.seen, max(t.lock, now - 0.18), now) : now;
@@ -367,6 +368,16 @@ export function ringBot(t, random = Math.random) {
   }
   return peg;
 }
+function botRing(t, now) {
+  if (t.botPlan?.step !== t.step || t.botPlan.round !== t.round) {
+    // Aim for the first pass through the centre with a small timing error.
+    const at = t.lock + Math.PI / (2 * ringSweep(t));
+    const error = (Math.random() - 0.5) * (t.cup ? 0.48 : 0.88);
+    t.botPlan = { step:t.step, round:t.round, at:at + error, peg:ringBot(t) };
+  }
+  if (now >= t.botPlan.at)
+    play(t, { peg:t.botPlan.peg, release:true, seen:now }, now, 1);
+}
 function botCast(t, now) {
   let plan = t.botPlan;
   if (!plan || plan.round !== t.round || plan.step !== t.step) {
@@ -531,7 +542,7 @@ export class Fair {
             1,
           );
         }
-      } else if (t.turn === 1 && kind === "rings") play(t, { peg: ringBot(t) }, age, 1);
+      } else if (t.turn === 1 && kind === "rings") botRing(t, age);
       else if (t.turn === 1 && kind === "bolas") botCast(t, age);
       else if (t.turn === 1)
         play(

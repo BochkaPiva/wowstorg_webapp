@@ -40,3 +40,58 @@
   [data-dino] .dx-grid {grid-template-columns:minmax(0,1.75fr) minmax(302px,1fr);align-items:center;gap:24px}
 }
 @media(prefers-reduced-motion:reduce){[data-dino] .dx-action{transition:none;transform:none!important}}
+
+/* Keep the site's actual navigation, including role-specific links and account actions. */
+.dn-site-toggle { display:none }
+@media screen and (min-width:1101px) {
+  body:has(.dn-site-toggle[aria-expanded="true"]) {
+    --dn-site-left:calc(var(--app-sidebar-width) + 14px);
+  }
+  .app-shell[data-section="dino"] #dino-site-menu {
+    position:fixed;
+    inset:0 auto 0 0;
+    width:var(--app-sidebar-width);
+    background:rgb(255 255 255 / .9);
+    padding:19px 12px 14px;
+    border-right:1px solid #fff9;
+    backdrop-filter:blur(16px);
+  }
+  #dino-site-menu .pr-nav {
+    min-height:0;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+    padding-block:4px;
+  }
+  #dino-site-menu .app-sidebar__footer {flex-shrink:0}
+  #dino-site-menu > a:first-child {
+    margin:0 46px 18px 6px;
+    min-height:44px;
+    display:flex;
+    align-items:center;
+  }
+  .dn-site-toggle {
+    position:fixed;
+    z-index:calc(var(--z-sidebar) + 1);
+    left:calc(var(--app-sidebar-width) - 44px);
+    top:33px;
+    width:44px;
+    height:44px;
+    display:grid;
+    place-items:center;
+    color:#4e446a;
+    border-radius:14px;
+    background:#f1edf8;
+  }
+  .dn-site-toggle:hover {background:#e3d7ff;color:#502aa4}
+  .dn-site-toggle[aria-expanded="false"] {
+    left:16px;
+    top:16px;
+    background:#261f3cef;
+    color:white;
+    box-shadow:0 4px 12px #1c0f361a;
+  }
+  .app-shell[data-section="dino"] .dn-site-toggle[aria-expanded="false"] + #dino-site-menu {
+    display:none;
+  }
+}

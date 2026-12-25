@@ -1907,16 +1907,6 @@
     #festival[data-birds="scores"] #board {
       display: block;
     }
-    #festival[data-birds="scores"] select {
-      background: #362950;
-      color: #fff;
-      border: 1px solid #ffffff36;
-      font: inherit;
-      font-weight: 650;
-      padding: 12px;
-      border-radius: 12px;
-      width: 100%;
-    }
     #standings {
       color: #f5ebff;
       min-height: 140px;
@@ -6509,6 +6499,7 @@
       function releaseInput() {
         keys.clear();
         if (game?.kind) {
+          if (game.kind === "rings") game.ringHold = null;
           game.pull = game.charge = game.pointer = null;
         }
         if (game?.solo === "golf" && game.drag != null)
@@ -7348,7 +7339,7 @@
         "Сбрось фишку в колонку. Собери четыре по вертикали, горизонтали или диагонали.",
         "Строй один или с друзьями. На 12-м этаже получишь печать. Кран разгоняется, а смещение верхних кубиков может опрокинуть всю башню.",
         "Оттяни шайбу и отпусти. Очисти свою сторону или оставь меньше шайб, чем у соперника, за 75 секунд.",
-        "У каждого пять колец. Очки получает владелец верхнего кольца. Соседи одного цвета дают ещё 2. Одну чужую точку можно забрать, двойную — уже нет.",
+        "У тебя пять колец. Выбери колышек и отпусти кнопку в зелёной зоне. Промах стоит кольца. Очки достаются тому, чьё кольцо сверху. Два соседних колышка дают ещё +2. Второе кольцо закрывает цель. Забрать чужой колышек можно один раз.",
         "Бросай по золотой стрелке. Шарики должны пройти по разные стороны планки. За точный бросок +1, за все три высоты +5. По пять попыток.",
       ];
       function catalog(title, query) {
@@ -7374,7 +7365,7 @@
         "Лёд перекрыл две ячейки. Он не входит в линию. Бот рассчитывает варианты на пять ходов вперёд.",
         "12 этажей дают кубок. Дальше — на рекорд. Учитывай ветер. Каждый четвёртый кубик вдвое тяжелее.",
         "У тебя 75 секунд, чтобы очистить свою половину. Ворота движутся. Если время вышло, выигрывает игрок с меньшим числом шайб.",
-        "Пять колец, один перехват. Два кольца закрывают колышек. Соседи твоего цвета дают +2. В каждой партии цены колышков меняются.",
+        "Пять колец, один перехват. Выбери колышек и отпусти кнопку в зелёной зоне. В Кубке метка быстрее, цены колышков меняются. Очки получает тот, чьё кольцо сверху. Соседняя пара даёт ещё +2. Второе кольцо закрывает цель.",
         "Планки движутся, связка крутится всё быстрее. Пять попыток. За точность +1, за все три высоты +5. Бросай по золотой стрелке.",
       ];
       const birds = ["Снегирь", "Полярная сова", "Жар-птица"];
@@ -7782,13 +7773,83 @@
           ...extra,
         });
       }
-      function submitRing() {
-        if (allowedTurn(table()) && placeRing(table().field, game.peg, seat(table())))
-          takeTurn({ peg: game.peg });
-      }
       function choosePeg(index) {
+        if (index < 0 || index > 7 || index === game.peg || !allowedTurn(table())) return;
         game.peg = index;
         updateTable();
+      }
+      function adjacentPeg(dir) {
+        const t = table();
+        if (!allowedTurn(t)) return;
+        for (let k = 1; k <= 8; k++) {
+          const peg = (game.peg + dir * k + 8) % 8;
+          if (placeRing(t.field, peg, seat(t))) return choosePeg(peg);
+        }
+      }
+      function ringTarget(x, y) {
+        let peg = -1, nearest = 26;
+        ringSpots.forEach(([u, v], i) => {
+          const d = hyp(x - u, y - v + 7);
+          if (d < nearest) { nearest = d; peg = i; }
+        });
+        return peg;
+      }
+      function beginRing(source, field = false) {
+        const t = table();
+        if (!allowedTurn(t) || game.ringHold || game.pendingStep === t.step) return;
+        game.ringHold = { source, field, step:t.step, start:performance.now() };
+      }
+      function releaseRing(source, cancel = false) {
+        const a = game, hold = a?.ringHold;
+        if (!hold || hold.source !== source) return;
+        a.ringHold = null;
+        a.pointer = null;
+        const t = table();
+        if (cancel || !allowedTurn(t) || hold.step !== t.step ||
+            (hold.field && performance.now() - hold.start < 200) ||
+            !placeRing(t.field, a.peg, seat(t))) return;
+        a.pendingStep = t.step;
+        a.sentAt = performance.now();
+        takeTurn({ peg:a.peg, release:true, seen:Math.max(t.lock, a.seen ?? t.now) });
+        updateTable();
+      }
+      function ringControls(a) {
+        const pad = elem("div", "", "ring-pad");
+        const hint = elem("span", "");
+        const gauge = elem("div", "", "ring-gauge");
+        const mark = elem("i", "");
+        const keys = elem("small", "← → или 1–8  ·  цель        Пробел  ·  бросок");
+        keys.className = "ring-keys";
+        hint.id = "ringHint";
+        gauge.id = "ringAim";
+        gauge.setAttribute("aria-hidden", "true");
+        gauge.append(mark);
+        function cycle(e, dir) {
+          adjacentPeg(dir);
+          if (e.detail) $("festTitle").focus({ preventScroll:true });
+        }
+        const prev = button(pad, "‹", e => cycle(e, -1));
+        const fire = button(pad, "Зажми для броска", e => {
+          if (e.detail === 0) { beginRing("assist"); releaseRing("assist"); }
+        });
+        const next = button(pad, "›", e => cycle(e, 1));
+        prev.id = "ringPrev";
+        next.id = "ringNext";
+        fire.id = "ringThrow";
+        prev.setAttribute("aria-label", "Предыдущая цель");
+        next.setAttribute("aria-label", "Следующая цель");
+        fire.setAttribute("aria-describedby", "ringHint");
+        fire.oncontextmenu = e => e.preventDefault();
+        fire.onpointerdown = e => {
+          if (!e.isPrimary || e.button !== 0 || a.pointer != null || a.ringHold) return;
+          fire.setPointerCapture(e.pointerId);
+          a.pointer = e.pointerId;
+          beginRing(e.pointerId);
+        };
+        fire.onpointerup = e => releaseRing(e.pointerId);
+        fire.onlostpointercapture = fire.onpointercancel = e => releaseRing(e.pointerId, true);
+        $("tools").append(hint, gauge, pad, keys);
+        a.ringUI = { hint, gauge, mark, prev, fire, next };
       }
       function throwBola() {
         takeTurn({ release: true });
@@ -7808,7 +7869,7 @@
         scene.onpointerdown = (e) => {
           const a = game,
             t = table();
-          if (!e.isPrimary || e.button !== 0 || !allowedTurn(t) || a.pointer != null) return;
+          if (!e.isPrimary || e.button !== 0 || !allowedTurn(t) || a.pointer != null || (i === 4 && a.ringHold)) return;
           a.pointer = e.pointerId;
           scene.setPointerCapture(e.pointerId);
           let [x, y] = pt(e);
@@ -7816,8 +7877,11 @@
             a.aim = clamp((x - 144) / 85, -1, 1);
           }
           if (i === 4) {
-            const pick = ringSpots.findIndex(([u, v]) => hyp(x - u, y - v + 7) < 26);
-            if (pick >= 0) choosePeg(pick);
+            const pick = ringTarget(x,y);
+            if (pick >= 0) {
+              choosePeg(pick);
+              beginRing(e.pointerId, true);
+            }
           }
           if (i === 5 && e.isPrimary && e.button === 0) throwBola();
           if (i === 1) takeTurn({ col: clamp(Math.floor((x - 25) / 34), 0, 6) });
@@ -7836,6 +7900,7 @@
           if (!e.isPrimary || (game.pointer != null && game.pointer !== e.pointerId)) return;
           if (toss(i) && game.pointer === e.pointerId) game.aim = clamp((x - 144) / 85, -1, 1);
           if (i === 1) game.col = clamp(Math.floor((x - 25) / 34), 0, 6);
+          if (i === 4 && game.ringHold?.field) choosePeg(ringTarget(x,y));
           if (game.pull) {
             game.pull.u = x;
             game.pull.v = y;
@@ -7844,6 +7909,7 @@
         scene.onpointerup = (e) => {
           if (game.pointer !== e.pointerId) return;
           game.pointer = null;
+          if (i === 4) releaseRing(e.pointerId, ringTarget(...pt(e)) < 0);
           if (i === 3 && game.pull) {
             const { index, x, y, u, v, sign } = game.pull;
             if ((v - y) * sign > 3)
@@ -7905,6 +7971,8 @@
           if (i === 4) {
             a.peg = 0;
             a.pickedStep = -1;
+            a.pendingStep = a.ringUI = null;
+            a.seen = undefined;
           }
           if (i >= 4) a.sounded = 0;
           a.last = "";
@@ -7925,7 +7993,7 @@
             tool("На ярмарку", fairGuide, "link");
           } else if (i !== 2 && t.players.length < 2) {
             tool("Встать из-за стола", () => emit({ op: "stand", kind: a.kind }), "link");
-          } else if (i === 4) tool("Набросить кольцо", submitRing);
+          } else if (i === 4) ringControls(a);
           else if (i === 5) {
             // Timing is judged on first contact. Keyboard and assistive clicks have detail zero.
             const cast = tool("Бросить", (e) => {
@@ -8007,12 +8075,15 @@
         }
         if (idx < 0) {
           note = t ? (cup ? "Кубок" : "Классика") + " · " + tableLabel(t) + ". " + copy : copy;
+          if (i === 4 && !t) note = cup
+            ? "Выбери колышек. Зажми кнопку и отпусти на зелёном. В Кубке метка быстрее, цели перемешаны. Соседняя пара даёт +2."
+            : "Выбери колышек. Зажми кнопку и отпусти на зелёном. Соседняя пара даёт +2. Один раз можно забрать чужой колышек.";
           headline = [
             "Кто первым наберёт 7?",
             "Кто соберёт линию первым?",
             "Башня без предела",
             "Освободи своё поле",
-            "Собери цепочку",
+            "Пять бросков на игрока",
             "Поймай перекладину",
           ][i];
         } else if (t.done) {
@@ -8037,6 +8108,14 @@
               : toss(i) || i >= 4
                 ? "Итог · " + (i === 0 ? t.points : t.frame).join(" — ")
                 : t.message;
+          if (i === 4) {
+            const rival = t.players[1-idx];
+            const name = rival < 0 ? "Бот" : actorName(rival);
+            const pegs = t.field.pegs.reduce((s, p, j) => s + (p.at(-1) === idx ? t.field.values[j] : 0), 0);
+            headline = t.winner === me ? "Победа!" : t.winner ? name + " побеждает" : "Ничья";
+            note = "Ты " + t.frame[idx] + " · " + name + " " + t.frame[1-idx] + ". Твои очки за колышки " +
+              pegs + ", за связи +" + (t.frame[idx] - pegs) + ".";
+          }
           if (a.credited) note += " · " + (a.loot || "Печати " + stampCount() + "/7");
           if (club && i === 3 && !t.shots?.[idx]) note += " Для зачёта сделай хотя бы один бросок.";
           if (cup && party.show && party.elapsed < 10) note += " · Общий салют в парке!";
@@ -8053,11 +8132,11 @@
             const mine = idx === 0 ? "Янтарь" : "Бирюза";
             const frame = t.frame.slice();
             if (flying) {
-              if (ring) {
+              if (ring && last.hit !== false) {
                 const pegs = t.field.pegs.slice();
                 pegs[last.peg] = pegs[last.peg].slice(0, -1);
                 frame.splice(0, 2, ...ringScores({ ...t.field, pegs }));
-              } else frame[last.side] -= last.value;
+              } else if (!ring) frame[last.side] -= last.value;
               headline = "В полёте";
             } else if (t.over) headline = "Итог партии";
             else if (turn === me && !allowedTurn(t)) headline = "Приготовься";
@@ -8073,14 +8152,40 @@
                     free >= 0 ? free : t.field.pegs.findIndex((_, j) => placeRing(t.field, j, idx));
                 }
               }
-              note = t.field.steals[idx]
-                ? "Выбери колышек касанием или стрелками. За соседей +2. Один перехват за партию."
-                : "Перехват потрачен. Укрепляй свои точки или занимай пустые.";
-              if (allowedTurn(t) && t.field.pegs[a.peg].length === 1 && t.field.pegs[a.peg][0] === idx)
-                note = "Второе кольцо защитит точку от перехвата. Каждая связь с соседом даёт +2.";
-              if (active && allowedTurn(t)) {
-                active.textContent = ringChoice(a, t);
-                active.disabled = !placeRing(t.field, a.peg, idx);
+              const thrown = Math.floor((t.step + (idx === (t.starter ?? 0) ? 1 : 0)) / 2);
+              detail = "Кольца " + (5 - thrown) + "/5 · Перехват " + t.field.steals[idx] + "/1";
+              const ui = a.ringUI;
+              const pending = a.pendingStep === t.step && performance.now() - a.sentAt < 2500;
+              if (!pending) a.pendingStep = null;
+              const ready = allowedTurn(t) && !pending;
+              const target = placeRing(t.field, a.peg, idx);
+              ui.fire.disabled = !ready || !target;
+              ui.prev.disabled = ui.next.disabled = !ready;
+              ui.gauge.classList.toggle("inactive", ui.fire.disabled);
+              ui.gauge.style.setProperty("--size", ringWindow(t, a.peg) * 100 + "%");
+              const label = ready ? target ? "Зажми для броска" : "Смени цель"
+                : flying || pending ? "В полёте" : t.over ? "Финиш" : turn === me ? "Приготовься" : "Ход соперника";
+              if (ui.label !== label) {
+                ui.label = label;
+                ui.fire.textContent = label;
+              }
+              const hint = ready ? "Отпусти в зелёной зоне" : "Два соседних колышка дают +2";
+              if (ui.hint.textContent !== hint) ui.hint.textContent = hint;
+              if (ready) {
+                headline = ringChoice(a,t);
+                if (!target) note = "Выбери другой колышек на поле или стрелками.";
+                else {
+                  const after = ringScores(target);
+                  const change = after[idx] - t.frame[idx], loss = t.frame[1-idx] - after[1-idx];
+                  note = loss ? "Если попадёшь, тебе +" + change + ", сопернику −" + loss + "."
+                    : change ? "Попадание принесёт " + change + (change === 1 ? " очко." : change < 5 ? " очка." : " очков.")
+                    : "Второе кольцо защитит колышек от перехвата.";
+                }
+              } else {
+                if (pending) headline = "Бросок";
+                note = flying || pending ? "Очки получит тот, чьё кольцо сверху."
+                  : last?.hit === false ? "Кольцо потеряно. Счёт прежний."
+                  : t.over ? "Все кольца брошены." : "Два кольца на колышке защитят его от перехвата.";
               }
             } else {
               note =
@@ -8090,7 +8195,9 @@
             }
             if (last && !flying && t.now < t.lock) {
               headline = ring
-                ? t.field.pegs[last.peg].length === 1
+                ? last.hit === false
+                  ? "Мимо"
+                  : t.field.pegs[last.peg].length === 1
                   ? "Кольцо на месте"
                   : t.field.pegs[last.peg][0] === last.side
                     ? "Точка защищена"
@@ -8105,7 +8212,7 @@
             }
             if (!flying && last && a.sounded !== t.step) {
               a.sounded = t.step;
-              if (ring || last.value) chime(ring ? 2 : 3 - last.bar);
+              if (ring || last.value) chime(ring ? last.hit === false ? 0 : 2 : 3 - last.bar);
             }
           } else if (toss(i)) {
             const last = t.bags.at(-1);
@@ -8249,9 +8356,11 @@
         }
         if (!allowedTurn(table())) return;
         if (game.i === 4 || game.i === 5) {
+          if (game.i === 4 && ["ringPrev", "ringNext"].includes(e.target.id) &&
+              (v === " " || v === "Enter")) return;
           if (v === " " || v === "Enter") {
             e.preventDefault();
-            if (!e.repeat) (game.i === 4 ? submitRing : throwBola)();
+            if (!e.repeat) game.i === 4 ? beginRing(v) : throwBola();
           }
           if (game.i === 4) {
             if (/^[1-8]$/.test(v)) choosePeg(+v - 1);
@@ -8262,7 +8371,7 @@
                 : 0;
             if (d) {
               e.preventDefault();
-              choosePeg((game.peg + 8 + d) % 8);
+              adjacentPeg(d);
             }
           }
           return;
@@ -8292,6 +8401,8 @@
         }
       }
       window.addEventListener("keyup", (e) => {
+        if (mode === "craft" && game?.kind === "rings" && (e.key === " " || e.key === "Enter"))
+          releaseRing(e.key);
         if (e.key === " " && mode === "craft" && game?.pointer === "keyboard") throwBag();
       });
       // Fixed-resolution stage art. Only actors, throws and the moving crane are repainted.
@@ -8790,11 +8901,11 @@
         return stack.length === 2
           ? "Колышек закрыт"
           : !stack.length
-            ? "Набросить кольцо"
+            ? "Твой ход · выбери колышек"
             : stack[0] === seat(t)
-              ? "Закрепить"
+              ? "Защита колышка"
               : t.field.steals[seat(t)]
-                ? "Перехватить"
+                ? "Перехват колышка"
                 : "Перехват потрачен";
       }
       function drawHoop(x, y, side, height = 8, front = false) {
@@ -8814,14 +8925,28 @@
         }
       }
       function ringGame(t, a, now) {
+        a.seen = now;
         const shot = t?.lastRing,
           f = shot && !reduced ? clamp((now - shot.time) / 0.52, 0, 1) : 1;
         const field = t?.field || sampleField;
-        const stacks = field.pegs.map((s, i) => (f < 1 && shot.peg === i ? s.slice(0, -1) : s));
-        const active = allowedTurn(t),
+        const stacks = field.pegs.map((s, i) => (f < 1 && shot.hit !== false && shot.peg === i ? s.slice(0, -1) : s));
+        const active = allowedTurn(t) && a.pendingStep !== t.step,
           side = seat(t);
         const after = active && placeRing(field, a.peg, side);
-        const frame = ringScores({ ...field, pegs: stacks });
+        const drift = active ? ringDrift(t, now) : 0;
+        const inside = after && Math.abs(drift) <= ringWindow(t, a.peg);
+        if (a.ringUI) {
+          const ui = a.ringUI;
+          ui.mark.style.left = (50 + drift * 50).toFixed(2) + "%";
+          if (ui.ready !== !!inside) {
+            ui.ready = !!inside;
+            ui.gauge.classList.toggle("on-target", ui.ready);
+          }
+          const hold = a.ringHold;
+          const held = !!(after && hold && (!hold.field || performance.now() - hold.start >= 200));
+          const label = held ? "Отпусти на зелёном" : ui.label;
+          if (label && ui.fire.textContent !== label) ui.fire.textContent = label;
+        }
         O(144, 119, 129, 86, "#23153880");
         O(144, 111, 127, 87, dk);
         O(144, 109, 125, 87, bark);
@@ -8862,15 +8987,26 @@
         O(144, 96, 58, 38, bark);
         O(144, 96, 55, 35, "#302344");
         if (active) {
-          fairText(after ? ringChoice(a, t) : "Недоступно", 144, 87, 10);
-          fairText(after ? ringScores(after).join(" : ") : "×", 144, 106, 18, duelColors[side]);
-          fairText(after ? "после хода" : "выбери другой", 144, 119, 9, "#efcfbc");
-        } else if (!t) {
+          fairText("Цель №" + (a.peg + 1), 144, 88, 11);
+          if (after) {
+            const x = 144 + round(drift * 28);
+            const limit = round(ringWindow(t, a.peg) * 28);
+            R(115, 105, 59, 2, "#625375");
+            R(144-limit, 104, limit*2+1, 4, teal);
+            for (const u of [144-limit, 144+limit]) R(u,100,1,12,teal);
+            O(x,106,6,6,dk);
+            O(x,106,5,5,inside ? teal : duelColors[side]);
+            O(x,106,2,2,dk);
+          } else fairText("Закрыта",144,109,12,pink);
+        } else if (!t || t.players.length === 1) {
           fairText("Соседи", 144, 92, 13);
           fairText("+2", 144, 113, 19, gold);
         } else {
-          fairText(t.done ? "Итог" : "Счёт", 144, 90, 11);
-          fairText(frame.join(" : "), 144, 111, 18);
+          const landing = shot && f >= 1 && now < t.lock;
+          const label = t.done ? "Финиш" : f < 1 || a.pendingStep === t.step ? "Бросок"
+            : landing ? shot.hit === false ? "Мимо" : "Попадание!"
+            : t.over ? "Финиш" : t.turn === side ? "Твой ход" : "Соперник";
+          fairText(label, 144, 100, 12, landing && shot.hit === false ? pink : snow);
         }
         ringSpots.forEach(([x, y], i) => {
           const stack = stacks[i],
@@ -8879,8 +9015,14 @@
           O(x, y, 20, 11, bark);
           O(x, y, 18, 9, "#ffcb89");
           if (active && i === a.peg) {
-            O(x, y, 25, 15, after ? snow : pink);
+            const glow = after ? snow : pink;
+            O(x, y, 25, 15, glow);
             O(x, y, 22, 12, bark);
+            for (const dir of [-1,1]) {
+              const at = x + dir * 20;
+              for (let j = 0; j < 7; j++) R(at + j * dir, y - 17 - j, 2, 1 + 2 * j, dk);
+              for (let j = 1; j < 6; j++) R(at + j * dir, y - 16 - j, 1, 2 * j - 1, glow);
+            }
           }
           stack.forEach((v, j) => drawHoop(x, y - 6 * j, v));
           B(x - 5, y - 17, 10, 18, "#b26a42");
@@ -8907,15 +9049,22 @@
             if (j < left) O((d ? 218 : 70) + (d ? -1 : 1) * j * 9, 206, 3, 3, duelColors[d]);
           }
         }
-        if (f < 1) {
+        if (f < 1 || (shot?.hit === false && !reduced && now - shot.time < 0.9)) {
+          const miss = shot.hit === false;
+          const bounce = clamp((now - shot.time - 0.52) / 0.38, 0, 1);
           let [x, y] = ringSpots[shot.peg],
-            u = round((shot.side ? 251 : 37) * (1 - f) + x * f),
+            u = round((shot.side ? 251 : 37) * (1 - f) + x * f +
+              (shot.drift ?? 0) * f * (miss ? 38 + 18 * bounce : 30 * (1 - f))),
             v = round(
-              171 * (1 - f) + (y - 6 * (field.pegs[shot.peg].length - 1)) * f - 195 * f * (1 - f),
+              171 * (1 - f) + (y - (miss ? 0 : 6 * (field.pegs[shot.peg].length - 1))) * f -
+                188 * f * (1 - f) + bounce * 20 - 67 * bounce * (1 - bounce),
             );
           const h = round(2 + 6 * Math.abs(Math.cos(f * 6.28)));
+          g.save();
+          if (miss) g.globalAlpha = 1 - bounce * bounce;
           drawHoop(u, v, shot.side, h);
           drawHoop(u, v, shot.side, h, true);
+          g.restore();
         }
       }
       function bolaBall(x, y, d) {
@@ -9046,11 +9195,30 @@
           }
         }
       }
+      // Packets arrive at uneven intervals. Slew toward server time without
+      // replaying frames, and stop predicting during a network stall.
+      function tableClock(a, t, tower) {
+        const frame = performance.now();
+        const age = Math.max(0, (frame - receive) / 1000);
+        const target = t.now + (tower ? Math.min(0, age - 1 / 15) : Math.min(.16, age));
+        const prev = a.timeline;
+        let time = target;
+        if (prev && prev.id === t.id && prev.round === t.round && frame - prev.frame < 400) {
+          const dt = (frame - prev.frame) / 1000;
+          const error = target - (prev.time + dt);
+          if (error < .3) {
+            const correction = clamp(error * dt * 6, -.16 * dt, .16 * dt);
+            time = Math.max(prev.time, Math.min(t.now + (tower ? 0 : .16), prev.time + dt + correction));
+          }
+        }
+        a.timeline = { id:t.id, round:t.round, time, frame };
+        return time;
+      }
       function fairFrame() {
         const t = table(),
           a = game,
           i = a.i,
-          now = t ? t.now + Math.min(0.12, (performance.now() - receive) / 1000) : 0;
+          now = t ? tableClock(a,t,i===2) : 0;
         withInk(scene, () => {
           g.drawImage(winterSet(i), 0, 0);
           if (i === 0) {
@@ -9059,9 +9227,7 @@
           }
           if (i === 2) {
             // Interpolate behind the most recent server snapshot. Never extrapolate a future drop.
-            const sample = t ? t.now - Math.max(0, 1 / 15 - (performance.now() - receive) / 1000) : 0;
-            a.seen = Math.max(sample, a.lastTowerFrame || 0);
-            a.lastTowerFrame = a.seen;
+            a.seen = now;
             towerGame(t, a, a.seen);
             return;
           }
@@ -9240,35 +9406,69 @@
         pageFest("fair", "Рекорды парка");
         fest.dataset.birds = "scores";
         rankingKey = k;
-        const select = elem("select", "");
-        select.setAttribute("aria-label", "Игра");
+        const options = new Map();
         for (let [kind, name] of Object.entries(scoreNames)) {
           if (kind === "golf" || kind === "rope") {
-            select.add(new Option(name + " · Свободная игра", courseKey(kind, 0)));
-            select.add(new Option(name + " · Трасса дня", courseKey(kind, dayIndex())));
-            if (rankings[kind]) select.add(new Option(name + " · Архив", kind));
-          } else if (trialNames[kind]) select.add(new Option(name, kind));
+            options.set(courseKey(kind, 0), name + " · Свободная игра");
+            options.set(courseKey(kind, dayIndex()), name + " · Трасса дня");
+            if (rankings[kind]) options.set(kind, name + " · Архив");
+          } else if (trialNames[kind]) options.set(kind, name);
           else
             for (let suffix of ["", "Cup"]) {
               const label = name + (suffix ? " · Кубок" : " · Классика");
               const entry = fairKey(kind, Boolean(suffix));
-              select.add(new Option(label, entry));
+              options.set(entry, label);
               if (entry !== kind + suffix && rankings[kind + suffix])
-                select.add(new Option(label + " · Архив", kind + suffix));
+                options.set(kind + suffix, label + " · Архив");
             }
         }
-        select.value = k;
-        select.onchange = () => {
-          rankingKey = select.value;
-          paintScores();
-        };
-        $("copy").append(select);
         const holder = elem("div", "");
         holder.id = "standings";
-        board.append(holder);
+        const picker = elem("div","");
+        picker.id = "score-options";
+        picker.setAttribute("role","group");
+        picker.setAttribute("aria-label","Выбери игру и режим");
+        board.append(picker,holder);
+        const toggle = button($("copy"),"",null,"score-choice");
+        toggle.setAttribute("aria-controls",picker.id);
+        function expand(open, focus = true) {
+          picker.hidden = !open;
+          holder.hidden = open;
+          toggle.setAttribute("aria-expanded",String(open));
+          toggle.textContent = options.get(rankingKey);
+          for(const item of picker.children)
+            item.setAttribute("aria-pressed",String(item.value === rankingKey));
+          if (focus) {
+            const active = open ? picker.querySelector('[aria-pressed="true"]') : toggle;
+            active?.focus({preventScroll:true});
+            active?.scrollIntoView({block:"nearest"});
+          }
+        }
+        toggle.onclick = () => expand(picker.hidden);
+        for (const [value,label] of options) {
+          const option = button(picker,label,()=>{
+            rankingKey = value;
+            expand(false);
+            paintScores();
+          });
+          option.value = value;
+        }
+        picker.onkeydown = e => {
+          const next = e.key === "ArrowDown" ? e.target.nextElementSibling :
+            e.key === "ArrowUp" ? e.target.previousElementSibling :
+            e.key === "Home" ? picker.firstElementChild : e.key === "End" ? picker.lastElementChild : null;
+          if (next) { e.preventDefault(); next.focus(); }
+        };
+        expand(false,false);
         paintScores();
         tool("На ярмарку", fairGuide);
       }
+      fest.addEventListener("cancel", e => {
+        if ($("score-options")?.hidden === false) {
+          e.preventDefault();
+          $("copy").querySelector(".score-choice").click();
+        }
+      });
       function concert() {
         soloGame("stage");
       }

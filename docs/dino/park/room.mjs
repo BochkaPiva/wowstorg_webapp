@@ -78,7 +78,7 @@ export function serve(file) {
         const m = JSON.parse(body);
         if (m.op === "soloStart" || m.op === "soloFinish") ranks.trial(c.p, m);
         else {
-          if (body.length > 512) return end(413);
+          if (body.length > 512 && !(m.op === "turn" && Array.isArray(m.moves))) return end(413);
           park.input(c.p, m);
         }
         return end();

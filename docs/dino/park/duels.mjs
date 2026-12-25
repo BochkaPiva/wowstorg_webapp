@@ -167,8 +167,13 @@ export const tableRules = (() => {
     for (let j = x + 35; j >= 0; j -= 7) if (!cells[j]) return j;
     return -1;
   }
+  function random(t) {
+    if (!t.local) return Math.random();
+    t.local.seed = (Math.imul(t.local.seed, 1664525) + 1013904223) >>> 0;
+    return t.local.seed / 4294967296;
+  }
   function newWind(t) {
-    return (Math.random() - 0.5) * (t.cup ? 0.75 : 0.42);
+    return (random(t) - 0.5) * (t.cup ? 0.75 : 0.42);
   }
   function opening(t, now) {
     return t.cup ? 144 + round(39 * Math.sin((now - t.begin) * 1.65)) : 144;
@@ -232,7 +237,7 @@ export const tableRules = (() => {
       if (t.throws === 8) t.over = now + 1.95;
     } else if (t.kind === "stack") {
       // The client samples a buffered frame. Never silently move a delayed drop to another position.
-      if (Number.isFinite(m.seen) && m.seen < now - 0.35) return;
+      if (Number.isFinite(m.seen) && m.seen < now - 0.9) return;
       const at = Number.isFinite(m.seen) ? clamp(m.seen, t.lock, now) : now;
       const { x, landing, perfect, candidate, slip } = landingAt(t, at);
       t.drop = { x, landing, perfect, at: now, slip };
@@ -262,7 +267,9 @@ export const tableRules = (() => {
       p.dx = slope * speed;
       p.dy = -speed * sign;
       (t.shots ??= [0, 0])[side]++;
-      t.cool[side] = now + 0.22;
+      // Keep the bot's original cadence. For a person only suppress duplicate
+      // releases in the same server frame, not the next deliberate flick.
+      t.cool[side] = now + (t.players[side] === -1 ? .22 : 1 / 30);
     }
     t.activity = now;
     t.step++;
@@ -325,8 +332,290 @@ export const tableRules = (() => {
     if (ps.every((p) => p.y < 110)) settle(t, t.players[0], "На нижнем поле пусто!");
     if (ps.every((p) => p.y > 110)) settle(t, t.players[1], "На верхнем поле пусто!");
   }
-  return { line, slot, newWind, opening, settle, play, slide };
+  return { line, slot, random, newWind, opening, settle, play, slide };
 })();
+
+
+// Run the same bot, collisions and end conditions on both sides. The server
+// owns the seed. A saved checkpoint contains the next random state and bot plan.
+export const fairEngine = (() => {
+  const { abs, max } = Math;
+  const { line, slot, play, settle, opening, slide } = tableRules;
+  const random = tableRules.random;
+  function choose(cells, random) {
+    // Prefer a winning drop, a mandatory block and then safe central lanes.
+    const order = [3, 2, 4, 1, 5, 0, 6].filter((x) => slot(cells, x) >= 0);
+    const win = (color, col) => {
+      let k = slot(cells, col);
+      if (k < 0) return false;
+      cells[k] = color;
+      let yes = line(cells, k);
+      cells[k] = 0;
+      return !!yes;
+    };
+    for (let c of [2, 1]) for (let i of order) if (win(c, i)) return i;
+    let choice = order[0],
+      best = -Infinity;
+    for (let i of order) {
+      const n = slot(cells, i);
+      cells[n] = 2;
+      const score =
+        order.filter((x) => win(2, x)).length * 4 -
+        (order.some((x) => win(1, x)) ? 50 : 0) -
+        abs(i - 3) +
+        random() * 2;
+      cells[n] = 0;
+      if (score > best) {
+        choice = i;
+        best = score;
+      }
+    }
+    return choice;
+  }
+  // The difficult opponent searches alternating drops. Ice blocks are neutral.
+  const lanes = [3, 2, 4, 1, 5, 0, 6];
+  const windows = [];
+  for (let i = 0; i < 42; i++)
+    for (const d of [1, 7, 6, 8]) {
+      if (i + d * 3 >= 42 || (d === 6 && i % 7 < 3) || ((d === 1 || d === 8) && i % 7 > 3)) continue;
+      windows.push([i, i + d, i + 2 * d, i + 3 * d]);
+    }
+  function evaluate(cells) {
+    let total = 0;
+    for (const group of windows) {
+      let us = 0,
+        them = 0;
+      for (const i of group) {
+        if (cells[i] === 3) {
+          us = them = 1;
+          break;
+        }
+        if (cells[i] === 1) them++;
+        if (cells[i] === 2) us++;
+      }
+      if (!them) total += [0, 1, 7, 32][us];
+      if (!us) total -= [0, 1, 7, 32][them];
+    }
+    return total;
+  }
+  function cupMove(cells) {
+    let chosen = -1;
+    function search(depth, sign, alpha, beta) {
+      if (!depth) return sign * evaluate(cells);
+      let best = -Infinity;
+      for (const col of lanes) {
+        const at = slot(cells, col);
+        if (at < 0) continue;
+        cells[at] = sign === 1 ? 2 : 1;
+        const value = line(cells, at) ? 10000 + depth : -search(depth - 1, -sign, -beta, -alpha);
+        cells[at] = 0;
+        if (value > best) {
+          best = value;
+          if (depth === 5) chosen = col;
+        }
+        alpha = max(alpha, best);
+        if (alpha >= beta) break;
+      }
+      return best === -Infinity ? 0 : best;
+    }
+    search(5, 1, -Infinity, Infinity);
+    return chosen;
+  }
+  function botThrow(t) {
+    if (!t.cup)
+      return {
+        angle: -t.wind + (random(t) - 0.5) * 0.6,
+        power: 0.72 + (random(t) - 0.5) * 0.42,
+      };
+    const y = 57;
+    return {
+      angle: -t.wind + (random(t) - 0.5) * 0.32,
+      power: (183 - y) / 169 + (random(t) - 0.5) * 0.18,
+      double: abs(t.wind) < 0.13,
+    };
+  }
+  // Negamax prefers preserving the single steal until it can break a chain.
+  function ringBot(t, random = Math.random) {
+    function choices(field, side, depth, alpha, beta) {
+      const scores = ringScores(field);
+      if (!depth)
+        return scores[side] - scores[1 - side] + 0.85 * (field.steals[side] - field.steals[1 - side]);
+      for (let i = 0; i < 8; i++) {
+        const next = placeRing(field, i, side);
+        if (!next) continue;
+        alpha = Math.max(alpha, -choices(next, 1 - side, depth - 1, -beta, -alpha));
+        if (alpha >= beta) break;
+      }
+      return alpha;
+    }
+    let best = -Infinity,
+      peg;
+    for (let i = 0; i < 8; i++) {
+      const next = placeRing(t.field, i, t.turn);
+      if (!next) continue;
+      const v =
+        -choices(next, 1 - t.turn, Math.min(9 - t.step, t.cup ? 4 : 2), -Infinity, Infinity) +
+        random() * (t.cup ? 2.2 : 4.5);
+      if (v > best) {
+        peg = i;
+        best = v;
+      }
+    }
+    return peg;
+  }
+  function botRing(t, now) {
+    if (t.botPlan?.step !== t.step || t.botPlan.round !== t.round) {
+      // Aim for the first pass through the centre with a small timing error.
+      const at = t.lock + Math.PI / (2 * ringSweep(t));
+      const error = (random(t) - 0.5) * (t.cup ? 0.48 : 0.88);
+      t.botPlan = { step:t.step, round:t.round, at:at + error, peg:ringBot(t, () => random(t)) };
+    }
+    if (now >= t.botPlan.at)
+      play(t, { peg:t.botPlan.peg, release:true, seen:now }, now, 1);
+  }
+  function botCast(t, now) {
+    let plan = t.botPlan;
+    if (!plan || plan.round !== t.round || plan.step !== t.step) {
+      let best = -Infinity;
+      plan = { step: t.step, round: t.round, at: now };
+      for (let dt = 0; dt < 3.6; dt += 0.025) {
+        const shot = castBola(t, now + dt, 1);
+        const fresh = shot.bar >= 0 && !(t.masks[1] & (1 << shot.bar));
+        const v = shot.value + (fresh ? 2.5 : 0) - dt * 0.31 + random(t) * 0.45;
+        if (v > best) {
+          best = v;
+          plan.at = now + dt;
+        }
+      }
+      plan.at += (random(t) - 0.5) * (t.cup ? 0.21 : 0.39);
+      t.botPlan = plan;
+    }
+    if (now >= plan.at) play(t, { release: true }, now, 1);
+  }
+  function advance(t, age, steps = 4) {
+    const kind = t.kind;
+    if (kind === "pucks") {
+      slide(t, age, steps);
+      if (!t.done && age >= t.deadline) {
+        const bottom = t.pucks.filter((p) => p.y > 110).length,
+          top = t.pucks.filter((p) => p.y < 110).length;
+        settle(
+          t,
+          bottom === top ? 0 : t.players[bottom < top ? 0 : 1],
+          "Время вышло. Шайб внизу — " + bottom + ", вверху — " + top + ".",
+        );
+      }
+    }
+    if (t.over && age >= t.over) {
+      const diff = t.frame[0] - t.frame[1];
+      let win = diff >= 0 ? 0 : 1;
+      t.points[win] += abs(diff);
+      if (kind !== "bags" || t.points[win] >= 7)
+        settle(t, diff ? t.players[win] : 0, "Партия окончена");
+      else {
+        t.message = "Раунд " + t.frame.join("– ");
+        t.frame = [0, 0];
+        t.bags = [];
+        t.over = 0;
+        t.throws = 0;
+        t.turn = diff === 0 ? t.turn : win;
+        t.lock = age + 0.5;
+      }
+    }
+    if (t.done || !t.players.includes(-1) || age < t.lock + 0.58 || t.over) return;
+    if (kind === "pucks") {
+      if (age < t.cool[1] + (t.cup ? 0.82 : 1.25)) return;
+      const options = t.pucks
+        .map((p, i) => ({ p, i }))
+        .filter(({ p }) => p.y < 109 && abs(p.dx) + abs(p.dy) < 50);
+      if (t.cup) options.sort((a, b) => abs(a.p.x - opening(t, age)) - abs(b.p.x - opening(t, age)));
+      const i = options[0]?.i ?? -1;
+      if (i >= 0) {
+        const p = t.pucks[i];
+        play(
+          t,
+          {
+            index: i,
+            angle:
+              (opening(t, age + (110 - p.y) / 330) - p.x) / (110 - p.y) + 0.19 * (random(t) - 0.5),
+            power: 0.73,
+          },
+          age,
+          1,
+        );
+      }
+    } else if (t.turn === 1 && kind === "rings") botRing(t, age);
+    else if (t.turn === 1 && kind === "bolas") botCast(t, age);
+    else if (t.turn === 1)
+      play(
+        t,
+        kind === "four" ? { col: t.cup ? cupMove(t.cells) : choose(t.cells, () => random(t)) } : botThrow(t),
+        age,
+        1,
+      );
+  }
+  // One integer clock for both the rendered game and server replay.
+  function run(t, tick) {
+    while (!t.done && t.local.tick < tick) {
+      t.now = t.begin + ++t.local.tick / 60;
+      advance(t, t.now, 2);
+    }
+    if (t.kind === "pucks") t.gate = opening(t, t.now);
+  }
+  function act(t, input) {
+    if (t.done || t.over || t.now < t.lock || (t.kind !== "pucks" && t.turn !== 0)) return false;
+    const before = t.step;
+    play(t, { ...input, seen:t.now }, t.now, 0);
+    if (t.step === before) return false;
+    t.local.seq++;
+    return true;
+  }
+  return { advance, cupMove, ringBot, run, act };
+})();
+
+// Bot games never mix predicted and streamed positions. The stream acknowledges
+// a prefix of this input queue. Retries contain only the unconfirmed suffix.
+export class BotRound {
+  constructor(snapshot, wall) {
+    this.state = structuredClone(snapshot);
+    this.start = wall - snapshot.local.tick / 60;
+    this.queue = [];
+    this.sent = -Infinity;
+    this.dirty = false;
+  }
+  matches(t) {
+    return !!t?.local && t.id === this.state.id && t.round === this.state.round;
+  }
+  acknowledge(t) {
+    if (!this.matches(t)) return;
+    while (this.queue.length && this.queue[0].seq <= t.local.seq) this.queue.shift();
+  }
+  frame(wall) {
+    const t = this.state;
+    const done = t.done;
+    fairEngine.run(t, Math.min(36000, Math.floor((wall - this.start) * 60)));
+    if (!done && t.done) this.dirty = true;
+    return t;
+  }
+  input(move) {
+    const t = this.state;
+    // Use the exact frame under the pointer, including the moving gate/sight.
+    if (!fairEngine.act(t, move)) return false;
+    this.queue.push({ ...move, tick:t.local.tick, seq:t.local.seq });
+    this.dirty = true;
+    return true;
+  }
+  packet(wall) {
+    const t = this.state;
+    const interval = this.dirty ? .06 : (t.done || this.queue.length) ? 1 : 4;
+    if (wall - this.sent < interval || !t.local.tick) return;
+    this.sent = wall;
+    this.dirty = false;
+    const moves = this.queue.slice(0, 48);
+    const until = moves.length < this.queue.length ? moves.at(-1).tick : t.local.tick;
+    return { op:"turn", kind:t.kind, id:t.id, round:t.round, moves, until };
+  }
+}
 
 // A render-only timeline per round. Never feed a preview to the score, turn
 // controls or rewards. Timestamps here are seconds, including the local clock.
@@ -416,7 +705,7 @@ export class TableMotion {
       const job = this.pending;
       if (t.shots?.[job.side] === job.shots) {
         // How far the local throw has travelled beyond its first echo.
-        const serverElapsed = t.now - (t.cool[job.side] - .22);
+        const serverElapsed = t.now - (t.cool[job.side] - 1 / 30);
         this.lead = Math.min(.32, Math.max(0, wall - job.start - serverElapsed));
       }
       this.pending = null;

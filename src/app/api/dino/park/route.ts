@@ -75,5 +75,6 @@ export async function POST(req: Request) {
     if (!action.success) return jsonError(400, "Проверьте данные");
   }
   const accepted = await live.command(auth.user, token, m.data);
+  if (accepted === "missed") return jsonError(422, "Ход не принят");
   return accepted ? jsonOk({ ok: true }) : jsonError(409, "Переподключитесь к парку");
 }

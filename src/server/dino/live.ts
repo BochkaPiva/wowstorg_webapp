@@ -286,15 +286,11 @@ export class Live {
     const room = new Room(version.data);
     const now = Date.now();
     const active = room.park.game || room.park.fair.tables.size;
-    const advanceInterval =
-      room.park.game ||
-      room.park.fair.tables.has("pucks") ||
-      room.park.fair.tables.has("stack") ||
-      room.park.fair.tables.has("rings") ||
-      room.park.fair.tables.has("bolas") ||
-      room.park.fair.tables.has("bags")
-        ? 58
-        : 180;
+    // Bot tables advance on input checkpoints, not on stream polling.
+    const realtime = room.park.game || [...room.park.fair.tables.values()].some(
+      t => !t.local && !t.done && t.kind !== "four",
+    );
+    const advanceInterval = realtime ? 58 : 180;
     if ((active && now - room.time >= advanceInterval) || room.members.some((m) => m.until <= now)) {
       room.advance(now);
       if (room.awards.length) room.board++;
@@ -390,6 +386,15 @@ export class Live {
             key: randomUUID(),
             result: { ...result, kind: msg.kind as Result["kind"], team: true },
           });
+      } else if (msg.op === "turn") {
+        const table = room.park.fair.tables.get(String(msg.kind));
+        if (!table || msg.id !== table.id || msg.round !== table.round || !table.players.includes(member.id))
+          return "missed" as const;
+        const before = table.step;
+        room.park.input(player, msg);
+        if (table.local) {
+          if (!table.done && table.local.tick < Number(msg.until)) return "missed" as const;
+        } else if (table.step === before) return "missed" as const;
       } else room.park.input(player, msg);
       if (!atRink(player)) leaveSignals(room.signals, member.id, Date.now());
       return true;
@@ -506,6 +511,8 @@ export class Live {
             const data: Record<string, unknown> = gameState(room, id);
             if (!room.park.game && !room.park.fair.tables.size)
               delay = room.members.length > 1 ? 140 : 500;
+            else if (!room.park.game && [...room.park.fair.tables.values()].every(t => t.local || t.done))
+              delay = 140;
             if (scores !== lastBoard) {
               const result = await scores.result;
               let own = result.personal.get(number);

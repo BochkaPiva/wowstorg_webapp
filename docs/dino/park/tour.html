@@ -7707,6 +7707,13 @@
       }
       function syncTables(list) {
         rounds = list || [];
+        if (game?.kind) {
+          const shared = rounds.find(q => q.kind === game.kind);
+          if (shared?.local && !shared.done && seat(shared) === 0) {
+            if (!game.bot?.matches(shared)) game.bot = new BotRound(shared, performance.now()/1000);
+            game.bot.acknowledge(shared);
+          } else game.bot = null;
+        }
         receive = performance.now();
         if (mode === "fair" && fest.open && !fest.dataset.birds)
           for (let b of board.children) {
@@ -7742,7 +7749,7 @@
         scene.onpointerdown = scene.onpointermove = scene.onpointerup = scene.onpointercancel = null;
       }
       function table() {
-        return rounds.find((t) => t.kind === game?.kind);
+        return game?.bot?.state ?? rounds.find((t) => t.kind === game?.kind);
       }
       function seat(t) {
         return t ? t.players.indexOf(me) : -1;
@@ -7762,6 +7769,13 @@
       function takeTurn(extra = {}) {
         const t = table();
         if (!allowedTurn(t)) return;
+        if (game.bot) {
+          if (game.bot.input({ ...extra, double:game.double === true })) {
+            flushBot(game.bot, performance.now()/1000);
+            updateTable();
+          }
+          return;
+        }
         const input = {
           op: "turn",
           id: t.id,
@@ -7776,8 +7790,19 @@
         const job = view?.preview(t, input, seat(t), performance.now() / 1000);
         if (view?.matches(t) && !job) return;
         emit(input).then(ok => {
-          if (!ok) view?.cancel(job);
+          if (!ok && game?.motion === view) {
+            view?.cancel(job);
+            game.pendingStep = null;
+            updateTable();
+          }
         });
+      }
+      function flushBot(bot, wall) {
+        if (!token || bot.sending) return;
+        const packet = bot.packet(wall);
+        if (!packet) return;
+        bot.sending = true;
+        emit(packet).finally(() => { bot.sending = false; });
       }
       function choosePeg(index) {
         if (index < 0 || index > 7 || index === game.peg || !allowedTurn(table())) return;
@@ -7947,6 +7972,20 @@
           a = game,
           i = a.i,
           idx = seat(t);
+        // Only the confirmed snapshot may unlock a rematch or show a reward.
+        if (a.bot && t.done) {
+          if (a.menu !== "saving") {
+            a.menu = "saving";
+            a.waitSince = performance.now();
+            releaseInput();
+            $("tools").replaceChildren();
+            words("Партия окончена", "Сохраняем результат…");
+          } else if (performance.now() - a.waitSince > 3500) {
+            a.waitSince = Infinity;
+            words("Ждём подтверждения", "Повторяем отправку. Оставь партию открытой, чтобы сохранить результат.");
+          }
+          return;
+        }
         if (
           i === 2 &&
           idx >= 0 &&
@@ -7989,7 +8028,7 @@
           $("tools").replaceChildren();
           if (idx === -1) {
             if (!t && i !== 2)
-              tool("Играть с ботом", () => emit({ op: "sit", kind: a.kind, cup: cupMode, bot: true }));
+              tool("Играть с ботом", () => emit({ op: "sit", kind: a.kind, cup: cupMode, bot:true, local:true }));
             if (!t || (!t.done && t.players.length < (i === 2 ? 4 : 2)))
               tool(t ? "Присоединиться" : i === 2 ? "Начать игру" : "Позвать соперника", () =>
                 emit({ op: "sit", kind: a.kind, cup: cupMode }),
@@ -9204,10 +9243,22 @@
       }
       function fairFrame() {
         const a = game, i = a.i, snapshot = table(), wall = performance.now() / 1000;
-        if (!snapshot) a.motion = null;
-        else if (!a.motion?.matches(snapshot)) a.motion = new TableMotion(snapshot, wall);
-        const t = snapshot && a.motion.frame(snapshot, wall);
-        const now = a.motion?.clock ?? 0;
+        let t = snapshot, now = 0;
+        if (a.bot) {
+          a.motion = null;
+          const previous = t.step, done = t.done, ready = allowedTurn(t);
+          a.bot.frame(wall);
+          now = t.now;
+          flushBot(a.bot, wall);
+          if (done !== t.done || previous !== t.step || ready !== allowedTurn(t) || wall >= (a.refreshAt ?? 0)) {
+            a.refreshAt = wall + .1;
+            updateTable();
+          }
+        } else if (snapshot) {
+          if (!a.motion?.matches(snapshot)) a.motion = new TableMotion(snapshot, wall);
+          t = a.motion.frame(snapshot, wall);
+          now = a.motion.clock;
+        } else a.motion = null;
         withInk(scene, () => {
           g.drawImage(winterSet(i), 0, 0);
           if (i === 0) {
@@ -10183,12 +10234,16 @@
             signal:AbortSignal.timeout(6000),
             cache: "no-store",
           });
+          if(body.op==="turn" && res.status===422) {
+            if(!body.moves)club?.warn("Ход не принят. Проверь позицию и повтори.");
+            return false;
+          }
           if(!res.ok)throw Error();
           return session===token;
         } catch {
           if(body.op==="walk")lastPos="";
           if(body.op==="pad")padState="";
-          if(!continuous&&session===token&&body.op!=="join")club?.warn("Не удалось выполнить действие. Повтори ещё раз.");
+          if(!continuous&&session===token&&body.op!=="join"&&!body.moves)club?.warn("Не удалось выполнить действие. Повтори ещё раз.");
           return false;
         } finally {
           if(continuous){

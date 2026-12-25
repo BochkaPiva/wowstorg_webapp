@@ -368,6 +368,15 @@ function addCustomersSheet(wb: ExcelJS.Workbook, data: AdminAnalyticsData) {
   );
 }
 
+function addGrinvichSheet(wb: ExcelJS.Workbook, data: AdminAnalyticsData) {
+  const ws = wb.addWorksheet("Grinvich");
+  styleSheet(ws);
+  setCols(ws, [14, 42, 18, 18, 18]);
+  addReportHeader(ws, "Grinvich · топ по количеству заявок", data, 5);
+  addTable(ws, 6, ["Место", "Сотрудник", "Всего заявок", "Закрыто", "В работе"],
+    data.requisites.tops.grinvich.map(row => [row.rank, row.name, row.total, row.closed, row.total - row.closed]));
+}
+
 function addInventoryProfitabilitySheet(wb: ExcelJS.Workbook, data: AdminAnalyticsData) {
   const ws = wb.addWorksheet("Реквизит");
   styleSheet(ws);
@@ -418,12 +427,14 @@ export async function buildAdminAnalyticsXlsx(
     addFactForecastSheet(wb, data);
     addDynamicsSheet(wb, data);
     addRequisitesSheet(wb, data);
+    addGrinvichSheet(wb, data);
     addInventoryProfitabilitySheet(wb, data);
     addProjectsSheet(wb, data);
     addCustomersSheet(wb, data);
     addMethodologySheet(wb, data);
   } else if (section === "requisites") {
     addRequisitesSheet(wb, data);
+    addGrinvichSheet(wb, data);
     addInventoryProfitabilitySheet(wb, data);
     addMethodologySheet(wb, data);
   } else if (section === "projects") {

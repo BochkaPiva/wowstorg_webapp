@@ -69,6 +69,7 @@ export type RequisiteAnalyticsData = {
     revenueByMonth: Array<{ month: string; revenue: number; profit: number; orders: number }>;
   };
   tops: {
+    grinvich: Array<{ userId: string; name: string; total: number; closed: number; rank: number }>;
     topByIssued: Array<{ itemId: string; itemName: string; issuedQty: number }>;
     topByRevenue: Array<{ itemId: string; itemName: string; revenue: number }>;
     topCustomers: Array<{ customerId: string; customerName: string; total: number }>;
@@ -444,7 +445,19 @@ async function getRequisiteAnalytics(scope: AnalyticsScope): Promise<RequisiteAn
     },
   } satisfies Prisma.OrderSelect;
 
-  const [orders, closedOrders, forecastOrders, linkedOrdersExcluded, linkedClosedOrders, catalogItems] = await Promise.all([
+  const [grinvichOrders, orders, closedOrders, forecastOrders, linkedOrdersExcluded, linkedClosedOrders, catalogItems] = await Promise.all([
+    // Activity belongs to the employee even if the warehouse entered the order.
+    // Project orders count here, independently of financial recognition.
+    prisma.order.findMany({
+      where: {
+        ...orderPeriodWhere,
+        source: "GREENWICH_INTERNAL",
+        greenwichUserId: { not: null },
+        parentOrderId: null,
+        status: { not: OrderStatus.CANCELLED },
+      },
+      select: { status: true, greenwichUser: { select: { id: true, displayName: true } } },
+    }),
     prisma.order.findMany({
       where: standaloneOrderWhere,
       select: { id: true, status: true, source: true },
@@ -624,6 +637,21 @@ async function getRequisiteAnalytics(scope: AnalyticsScope): Promise<RequisiteAn
     forecastCustomers.set(order.customerId, customer);
   }
 
+  const byEmployee = new Map<string, RequisiteAnalyticsData["tops"]["grinvich"][number]>();
+  for (const { greenwichUser: user, status } of grinvichOrders) {
+    if (!user) continue;
+    const row = byEmployee.get(user.id) ?? { userId: user.id, name: user.displayName, total: 0, closed: 0, rank: 0 };
+    row.total++;
+    if (status === OrderStatus.CLOSED) row.closed++;
+    byEmployee.set(user.id, row);
+  }
+  const grinvich = [...byEmployee.values()].sort((a, b) =>
+    b.total - a.total || a.name.localeCompare(b.name, "ru") || a.userId.localeCompare(b.userId),
+  );
+  grinvich.forEach((row, i) => {
+    row.rank = i && grinvich[i - 1].total === row.total ? grinvich[i - 1].rank : i + 1;
+  });
+
   const topByIssued = [...itemIssued.entries()]
     .map(([itemId, qty]) => ({ itemId, itemName: itemRevenue.get(itemId)?.name ?? "—", issuedQty: qty }))
     .sort((a, b) => b.issuedQty - a.issuedQty)
@@ -710,6 +738,7 @@ async function getRequisiteAnalytics(scope: AnalyticsScope): Promise<RequisiteAn
       revenueByMonth: analyticsFactTimeline(facts).map(({ month, revenue, profit, orders }) => ({ month, revenue, profit, orders })),
     },
     tops: {
+      grinvich,
       topByIssued,
       topByRevenue,
       topCustomers,
@@ -1404,6 +1433,7 @@ export async function getAdminAnalyticsData(scope: AnalyticsScope): Promise<Admi
     projects,
     customers,
     methodology: [
+      { section: "Заявки Grinvich", rule: "Считаем по сотруднику Grinvich и дате окончания аренды. Включаем заявки в проектах и оформленные складом за сотрудника. Отмены и допвыдачи исключаем. При равном числе заявок место общее." },
       { section: "Реквизит", rule: "Фактическая выручка считается по закрытым заявкам, которые завершились в выбранном периоде. Прогноз включает активные заявки, период аренды которых пересекается с выбранным диапазоном. Скидки и налог берутся из той же формулы, что используется в заявках и сметах." },
       { section: "Проекты", rule: `Финансы считаются по всем версиям смет, включённым в итог проекта. Факт учитывается один раз по дате окончания мероприятия (или начала, если окончания нет). Если обе даты отсутствуют, завершённый проект учитывается по дате закрытия в Омске: архивация, а при её отсутствии — последний переход в статус «Завершён». Прогноз — по пересечению дат мероприятия; активные проекты без дат остаются вне итогов. Отмененные проекты не входят в прогноз выручки и маржи, но остаются в показателях отмен. Комиссия — ${Math.round(PROJECT_ESTIMATE_COMMISSION_RATE * 100)}%, клиентский налог при включении — ${Math.round(PROJECT_ESTIMATE_TAX_RATE * 100)}%, расходный условный налог — ${Math.round(PROJECT_ESTIMATE_TAX_RATE * 100)}%.` },
       { section: "Заказчики", rule: "Выручка клиента — сумма завершённых проектов и самостоятельных закрытых заявок за общий период. Связанные с проектом заявки повторно не прибавляются. Прогноз активных работ показан отдельно; это не LTV за всё время и не поступления на счёт." },

@@ -136,3 +136,27 @@
   .page .metrics .metric{padding:12px}
   .page .metrics .metric:last-child:nth-child(odd){grid-column:1/-1}
 }
+.orderTotal {font-size:13px;font-weight:650;color:var(--wow-purple);background:var(--wow-purple-soft);border-radius:20px;padding:6px 12px}
+.ranking {width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin-bottom:10px}
+.ranking :is(td,th) {padding:9px 0;text-align:right;border-bottom:1px solid var(--wow-line)}
+.ranking thead th {font-size:12px;font-weight:500;color:var(--wow-muted)}
+.ranking :is(td,th):first-child {width:52px;text-align:left}
+.ranking th:nth-child(2) {text-align:left;overflow-wrap:anywhere;padding-right:8px}
+.ranking tbody th {font-weight:600}
+.ranking :is(td,th):nth-child(3) {width:42%}
+.ranking :is(td,th):last-child {width:95px;color:var(--wow-muted)}
+.ranking td:first-child span {display:grid;place-items:center;width:27px;height:27px;border-radius:9px;font-weight:650;background:var(--wow-purple-soft);color:var(--wow-purple)}
+.ranking td:first-child [data-first=true] {background:#ffdf69;color:#483312}
+.orderCount {display:flex;align-items:center;justify-content:flex-end;gap:14px}
+.orderCount strong {min-width:4ch}
+.orderCount span,.orderCount i {height:7px;display:block;border-radius:6px}
+.orderCount span {flex:1;background:var(--wow-purple-soft)}
+.orderCount i {background:var(--wow-purple)}
+@media(max-width:680px) {
+  .ranking {font-size:13px}
+  .ranking thead th {font-size:11px}
+  .ranking :is(td,th):first-child {width:42px}
+  .ranking :is(td,th):nth-child(3) {width:48px}
+  .ranking :is(td,th):last-child {width:62px}
+  .orderCount span {display:none}
+}

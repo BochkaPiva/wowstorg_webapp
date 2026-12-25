@@ -66,6 +66,39 @@ beforeEach(() => {
 });
 
 describe("complete analytics read model and export", () => {
+  it("ranks Grinvich employees once per main order, with ties and the same counts in Excel", async () => {
+    const request = (id: string, displayName: string, day: string) => ({
+      source: "GREENWICH_INTERNAL", status: "CLOSED", greenwichUserId: id,
+      greenwichUser: { id, displayName }, createdById: "warehouse",
+      parentOrderId: null, projectId: null, endDate: at(day),
+    });
+    const first = request("a", "Анна", "2026-08-01");
+    const last = request("b", "Борис", "2026-08-31");
+    const sample = [
+      first, { ...first, projectId: "party", status: "ISSUED" },
+      last, { ...last, createdById: "b" }, request("c", "Анна", "2026-08-15"),
+      { ...first, status: "CANCELLED" }, { ...first, parentOrderId: "original" },
+      { ...last, source: "WOWSTORG_EXTERNAL" }, { ...last, greenwichUserId: null, greenwichUser: null },
+      { ...last, endDate: at("2026-09-01") }, { ...first, endDate: at("2026-07-31") },
+    ];
+    db.order.findMany.mockImplementation(({ where, select }) =>
+      select.greenwichUser ? sample.filter(row => matches(row, where)) : [],
+    );
+    const data = await getAdminAnalyticsData({ from: "2026-08-01", to: "2026-08-31" });
+    expect(data.requisites.tops.grinvich).toEqual([
+      { userId: "a", name: "Анна", total: 2, closed: 1, rank: 1 },
+      { userId: "b", name: "Борис", total: 2, closed: 2, rank: 1 },
+      { userId: "c", name: "Анна", total: 1, closed: 1, rank: 3 },
+    ]);
+    for (const section of ["global", "requisites"] as const) {
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(await buildAdminAnalyticsXlsx(data, section) as unknown as ExcelJS.Buffer);
+      const sheet = wb.getWorksheet("Grinvich")!;
+      expect(["A7", "B7", "C7", "D7", "E7"].map(cell => sheet.getCell(cell).value)).toEqual([1, "Анна", 2, 1, 1]);
+      expect(sheet.getCell("A9").value).toBe(3);
+    }
+  });
+
   it("recognises undated completed projects by closing day, consistently in customers, chart, bonuses and XLSX", async () => {
     const projects = [
       { ...project("archived-close", null, null), archivedAt: new Date("2026-08-31T18:00:00Z") },

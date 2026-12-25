@@ -7762,7 +7762,7 @@
       function takeTurn(extra = {}) {
         const t = table();
         if (!allowedTurn(t)) return;
-        emit({
+        const input = {
           op: "turn",
           id: t.id,
           round: t.round,
@@ -7771,6 +7771,12 @@
           seen: game.seen,
           double: game.double === true,
           ...extra,
+        };
+        const view = game.motion;
+        const job = view?.preview(t, input, seat(t), performance.now() / 1000);
+        if (view?.matches(t) && !job) return;
+        emit(input).then(ok => {
+          if (!ok) view?.cancel(job);
         });
       }
       function choosePeg(index) {
@@ -7888,7 +7894,7 @@
           if (i === 2 && e.isPrimary && e.button === 0) takeTurn();
           if (i === 3) {
             const sign = seat(t) === 1 ? -1 : 1;
-            const nearest = t.pucks
+            const nearest = (a.motion?.matches(t) && a.motion.display || t.pucks)
               .map(({ x: u, y: v }, index) => ({ index, x: u, y: v, d: hyp(x - u, y - v) }))
               .filter((q) => sign * (q.y - 110) > 1 && q.d < 24)
               .sort((a, b) => a.d - b.d)[0];
@@ -7911,7 +7917,8 @@
           game.pointer = null;
           if (i === 4) releaseRing(e.pointerId, ringTarget(...pt(e)) < 0);
           if (i === 3 && game.pull) {
-            const { index, x, y, u, v, sign } = game.pull;
+            const { index, x, y, sign } = game.pull;
+            const [u, v] = pt(e);
             if ((v - y) * sign > 3)
               takeTurn({
                 index,
@@ -8050,28 +8057,28 @@
           const used = t.bags.some((b) => b.side === idx && b.special);
           const last = t.throws >= 6 && !used;
           if (used) a.double = false;
-          bonus.disabled = !allowedTurn(t) || used || last;
-          bonus.textContent = used ? "×2 сыгран" : last || a.double ? "Золотой ×2 ✓" : "Золотой ×2";
-          bonus.setAttribute("aria-pressed", String(last || a.double));
+          const disabled = !allowedTurn(t) || used || last;
+          if (bonus.disabled !== disabled) bonus.disabled = disabled;
+          setGameText(bonus, used ? "×2 сыгран" : last || a.double ? "Золотой ×2 ✓" : "Золотой ×2");
+          const pressed = String(last || a.double);
+          if (bonus.getAttribute("aria-pressed") !== pressed) bonus.setAttribute("aria-pressed", pressed);
         }
         let headline = copy,
           note = t ? tableLabel(t) : "";
         let score = "",
           detail = "";
         const active = $("tools").querySelector(".prime");
-        if (active && idx >= 0 && !t.done && (toss(i) || i === 2 || i >= 4)) {
-          active.disabled = !allowedTurn(t);
-          active.textContent =
+        if (active && idx >= 0 && !t.done && i !== 4 && (toss(i) || i === 2 || i === 5)) {
+          const disabled = !allowedTurn(t);
+          if (active.disabled !== disabled) active.disabled = disabled;
+          setGameText(active,
             t.players[t.turn] !== me
-              ? "Ход соперника"
+              ? i === 2 ? "Ход напарника" : "Ход соперника"
               : i === 2
                 ? "Отпустить кубик"
                 : i === 5
                   ? "Бросить"
-                  : i === 4
-                    ? "Выбор цели"
-                    : "Зажми для броска";
-          if (i === 2 && t.players[t.turn] !== me) active.textContent = "Ход напарника";
+                  : "Зажми для броска");
         }
         if (idx < 0) {
           note = t ? (cup ? "Кубок" : "Классика") + " · " + tableLabel(t) + ". " + copy : copy;
@@ -9195,30 +9202,12 @@
           }
         }
       }
-      // Packets arrive at uneven intervals. Slew toward server time without
-      // replaying frames, and stop predicting during a network stall.
-      function tableClock(a, t, tower) {
-        const frame = performance.now();
-        const age = Math.max(0, (frame - receive) / 1000);
-        const target = t.now + (tower ? Math.min(0, age - 1 / 15) : Math.min(.16, age));
-        const prev = a.timeline;
-        let time = target;
-        if (prev && prev.id === t.id && prev.round === t.round && frame - prev.frame < 400) {
-          const dt = (frame - prev.frame) / 1000;
-          const error = target - (prev.time + dt);
-          if (error < .3) {
-            const correction = clamp(error * dt * 6, -.16 * dt, .16 * dt);
-            time = Math.max(prev.time, Math.min(t.now + (tower ? 0 : .16), prev.time + dt + correction));
-          }
-        }
-        a.timeline = { id:t.id, round:t.round, time, frame };
-        return time;
-      }
       function fairFrame() {
-        const t = table(),
-          a = game,
-          i = a.i,
-          now = t ? tableClock(a,t,i===2) : 0;
+        const a = game, i = a.i, snapshot = table(), wall = performance.now() / 1000;
+        if (!snapshot) a.motion = null;
+        else if (!a.motion?.matches(snapshot)) a.motion = new TableMotion(snapshot, wall);
+        const t = snapshot && a.motion.frame(snapshot, wall);
+        const now = a.motion?.clock ?? 0;
         withInk(scene, () => {
           g.drawImage(winterSet(i), 0, 0);
           if (i === 0) {
@@ -9226,7 +9215,7 @@
             return;
           }
           if (i === 2) {
-            // Interpolate behind the most recent server snapshot. Never extrapolate a future drop.
+            // The server checks the sampled time and computes the actual landing.
             a.seen = now;
             towerGame(t, a, a.seen);
             return;
@@ -9319,7 +9308,7 @@
               O(round(x), round(y) - 2, 7, 7, "#d18347");
               O(round(x), round(y) - 2, 5, 5, "#9e522d");
               O(round(x), round(y) - 2, 4, 4, "#d98747");
-              R(x - 4, y - 8, 5, 1, "#fdda8c");
+              R(round(x) - 4, round(y) - 8, 5, 1, "#fdda8c");
             }
             const p = a.pull;
             if (p) {
@@ -10170,12 +10159,15 @@
       const peersById = new Map();
       const actorName = (id) => (id === me ? "Вы" : id < 0 ? "Бот " + -id : club?.label(id) || "Дино " + id);
       const motion = new Map();
-      let identifyUntil=0, joining, padState="";
-      async function emit(body) {
+      function setGameText(el, value) {
+        if (el.textContent !== value) el.textContent = value;
+      }
+      let identifyUntil=0, joining, padState="", arenaMotion, matchAt=0;
+      async function emit(body, immediate = false) {
         if (!token) return false;
         const session=token;
         const continuous=(body.op==="walk" && !body.wave && body.call==null)||
-          (body.op==="pad" && !body.fire && !body.dash);
+          (body.op==="pad" && !immediate);
         if (continuous) {
           if(motion.has(body.op)){
             motion.set(body.op,body);
@@ -10303,6 +10295,8 @@
       function showMatch(enabled) {
         if (viewMatch === enabled) return;
         viewMatch = enabled;
+        arenaMotion = enabled ? new ArenaMotion() : null;
+        if (motion.has("pad")) motion.set("pad", null);
         document.body.classList.toggle("combat", enabled);
         $("match").hidden = !enabled;
         press = null;
@@ -10340,6 +10334,7 @@
         syncTables(s.fair);
         const old = match;
         match = s.match;
+        if (match && match.t !== old?.t) matchAt = performance.now();
         peers = s.players;
         let msg = club ? peers.length + " в парке" : "В парке " + peers.length;
         if ($("presence").textContent !== msg) $("presence").textContent = msg;
@@ -10363,9 +10358,9 @@
         }
         if (match && !mine && !viewMatch && !old)
           $("jack").title = "Идёт матч. Участвовать или смотреть";
-        $("jack").lastElementChild.textContent = match
+        setGameText($("jack").lastElementChild, match
           ? "Матч · " + match.team.length
-          : "Снежный король";
+          : "Снежный король");
         if ($("arena").open && !result && !!old !== !!match) openArena();
         if ($("atlas").open && performance.now() - lastMap > (showGuests ? 210 : 950)) {
           lastMap = performance.now();
@@ -10394,7 +10389,8 @@
           const dx = x - e.x,
             dy = y - e.y,
             d = hyp(dx, dy);
-          let f = d > 55 ? 1 : 1 - Math.exp(-dt * 19);
+          const local = other.inPlay && id === me && viewMatch;
+          let f = d > 55 || (local && d < 6) ? 1 : 1 - Math.exp(-dt * (local ? 27 : 19));
           e.x += dx * f;
           e.y += dy * f;
           e.moving = d > 0.6;
@@ -10410,14 +10406,19 @@
             if (id !== me && !match?.team.some((v) => v.id === id))
               place(id, skin, x, y, face, { heart, bird });
           }
-        if (match)
-          for (let v of match.team)
+        if (match) {
+          const wall = performance.now() / 1000;
+          for (const actor of match.team) {
+            const v = arenaMotion && actor.id === me
+              ? arenaMotion.project(match, actor, wall, (x, y) => open[idx(x, y)]) : actor;
             place(v.id, v.skin, v.x, v.y, v.face, {
               inPlay: true,
               fast: v.fast,
               ice: v.ice,
               safe: v.safe,
             });
+          }
+        }
         for (let k of peersById.keys()) if (!present.has(k)) peersById.delete(k);
         gameActors = all;
         return viewMatch ? all : [...people, ...all];
@@ -10551,9 +10552,10 @@
         let carrier = gameActors.find((e) => e.inPlay && e.id === match.king);
         if (carrier)
           crown(round(carrier.x) - xoff, round(carrier.y) - yoff - 47 - (carrier.fast ? 5 : 0));
-        for (let [u, v, t] of match.balls) {
-          let x = u - xoff,
-            y = v - yoff;
+        const ahead = Math.min(.1, (performance.now() - matchAt) / 1000);
+        for (let [u, v, t, dx=0, dy=0] of match.balls) {
+          let x = round(u + dx * ahead) - xoff,
+            y = round(v + dy * ahead) - yoff;
           O(x, y, 4, 2, "#38284d70");
           snowball(x, y - 17 - round(Math.abs(Math.sin(t * 5)) * 5), 4);
         }
@@ -10705,19 +10707,23 @@
         const state=x+","+y;
         const now=performance.now();
         if(!fire&&!dash && state===padState && ((!x&&!y)||now-lastPad<210))return;
+        const immediate = fire || dash || (!held && state !== padState);
         padState=state;
         lastPad=now;
-        emit({ op: "pad", x, y, fire, dash, ax, ay });
+        const f = match?.team.find(q => q.id === me);
+        const padNo = arenaMotion.push(x, y, dash && match?.t >= 0, now / 1000, f);
+        if (immediate && motion.has("pad")) motion.set("pad", null);
+        emit({ op: "pad", x, y, fire, dash, ax, ay, padNo, padRun:arenaMotion.run }, immediate);
       }
       function combatTick(t) {
         if (!match) return;
         if (t - lastPad > 100) controls();
         let f = match.team.find((q) => q.id === me);
-        $("combat").hidden = $("stick").hidden = !f;
+        if ($("combat").hidden !== !f) $("combat").hidden = $("stick").hidden = !f;
         if (f) {
-          $("fire").disabled = f.shot > 0.06;
-          $("dodge").disabled = f.dash > 0.06;
-          $("dodge").textContent = f.dash > 0.06 ? f.dash.toFixed(1) : "Рывок";
+          if ($("fire").disabled !== (f.shot > .06)) $("fire").disabled = f.shot > .06;
+          if ($("dodge").disabled !== (f.dash > .06)) $("dodge").disabled = f.dash > .06;
+          setGameText($("dodge"), f.dash > 0.06 ? f.dash.toFixed(1) : "Рывок");
         }
         let sorted = match.team.slice().sort((a, b) => b.score - a.score);
         if (sorted.length > 4) {
@@ -10758,16 +10764,19 @@
                 ? "Корона у тебя"
                 : actorName(match.king) + " с короной";
         if ($("callout").textContent !== prompt) $("callout").textContent = prompt;
-        $("guideGame").textContent = spectate
+        setGameText($("guideGame"), spectate
           ? "Зритель"
           : match.t > 52
             ? "Осталось " + Math.ceil(65 - match.t) + " с"
             : matchMedia("(pointer:coarse)").matches
               ? ""
-              : "Бег • WASD    Бросок • пробел    Рывок • Shift";
+              : "Бег • WASD    Бросок • пробел    Рывок • Shift");
       }
-      $("fire").onclick = () => controls(true);
-      $("dodge").onclick = () => controls(false, true);
+      for (const id of ["fire","dodge"]) {
+        const act = () => controls(id === "fire", id === "dodge");
+        $(id).onpointerdown = e => { if (e.button === 0) act(); };
+        $(id).onclick = e => { if (!e.detail) act(); };
+      }
       function steerMatch(e) {
         if (!held || held.id !== e.pointerId) return;
         let x = e.clientX - held.u,

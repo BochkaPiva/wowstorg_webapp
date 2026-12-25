@@ -1,9 +1,8 @@
-import { blockX, landingAt } from "./duels.mjs";
+import { blockX, tableRules, placeRing, ringScores, ringField, ringSweep, castBola } from "./duels.mjs";
 export { blockX, unstableJoint } from "./duels.mjs";
-import { placeRing, ringScores, ringField, castBola, castRing, ringSweep } from "./duels.mjs";
+const { line, slot, newWind, opening, settle, play, slide } = tableRules;
 // A single physical table per activity in the shared park. Public state contains no session keys.
-const { abs, hypot, round, min, max } = Math;
-const clamp = (v, a, b) => max(a, min(b, v));
+const { abs, hypot, round, max } = Math;
 const games = ["bags", "four", "stack", "pucks", "rings", "bolas"];
 const coordinates = [
   [1260, 304],
@@ -13,30 +12,6 @@ const coordinates = [
   [1260, 640],
   [1812, 640],
 ];
-function line(cells, at) {
-  const x = at % 7,
-    y = Math.floor(at / 7);
-  for (const [dx, dy] of [
-    [1, 0],
-    [0, 1],
-    [1, 1],
-    [1, -1],
-  ]) {
-    const row = [at];
-    for (const sign of [-1, 1])
-      for (let k = 1; k <= 3; k++) {
-        let i = x + sign * dx * k,
-          j = y + sign * dy * k;
-        if (i < 0 || i > 6 || j < 0 || j > 5 || cells[j * 7 + i] !== cells[at]) break;
-        row.push(j * 7 + i);
-      }
-    if (row.length >= 4) return row;
-  }
-}
-function slot(cells, x) {
-  for (let j = x + 35; j >= 0; j -= 7) if (!cells[j]) return j;
-  return -1;
-}
 function choose(cells) {
   // Prefer a winning drop, a mandatory block and then safe central lanes.
   const order = [3, 2, 4, 1, 5, 0, 6].filter((x) => slot(cells, x) >= 0);
@@ -116,12 +91,6 @@ export function cupMove(cells) {
   search(5, 1, -Infinity, Infinity);
   return chosen;
 }
-function newWind(t) {
-  return (Math.random() - 0.5) * (t.cup ? 0.75 : 0.42);
-}
-function opening(t, now) {
-  return t.cup ? 144 + round(39 * Math.sin((now - t.begin) * 1.65)) : 144;
-}
 function reset(table, now) {
   const players = table.players;
   Object.assign(table, {
@@ -173,158 +142,6 @@ function reset(table, now) {
         table.pucks.push({ x: 64 + k * 40, y: 110 + d * (55 + (k % 2) * 18), dx: 0, dy: 0 });
     table.cool = [0, 0];
   }
-}
-function settle(t, winner, message) {
-  t.done = true;
-  t.winner = winner;
-  t.message = message;
-}
-function play(t, m, now, side) {
-  if (t.kind === "four") {
-    if (!Number.isInteger(m.col) || m.col < 0 || m.col > 6) return;
-    const k = slot(t.cells, m.col);
-    if (k < 0) return;
-    t.at = k;
-    t.cells[k] = 1 + side;
-    t.line = line(t.cells, k) || [];
-    if (t.line.length) settle(t, t.players[side], "Четыре фишки в ряд!");
-    else if (t.cells.every(Boolean)) settle(t, 0, "Ничья");
-    t.lock = now + 0.45;
-  } else if (t.kind === "rings") {
-    if (t.over || m.release !== true || !Number.isFinite(m.seen)) return;
-    const at = clamp(m.seen, max(t.lock, now - 0.22), now);
-    const cast = castRing(t, m.peg, at, side);
-    if (!cast) return;
-    t.lastRing = { side, peg: m.peg, time: now, drift: cast.drift, hit: cast.hit };
-    t.field = cast.field;
-    t.frame = ringScores(t.field);
-    t.lock = now + 1.08;
-    if (t.step === 9) t.over = now + 1.55;
-  } else if (t.kind === "bolas") {
-    if (t.over || m.release !== true) return;
-    const at = Number.isFinite(m.seen) ? clamp(m.seen, max(t.lock, now - 0.18), now) : now;
-    const shot = castBola(t, at, side);
-    t.shot = { ...shot, side, time: at };
-    t.frame[side] += shot.value;
-    t.masks[side] = shot.mask;
-    t.lock = at + 1.38;
-    if (t.step === 9) t.over = at + 1.9;
-  } else if (t.kind === "bags") {
-    if (t.over || !Number.isFinite(m.angle) || !Number.isFinite(m.power)) return;
-    let x = 144 + clamp(m.angle, -1, 1) * 85 + t.wind * 85,
-      y = 183 - clamp(m.power, 0, 1) * 169;
-    let v =
-      hypot((x - 144) / 14, (y - 57) / 9) <= 1
-        ? 3
-        : y >= 29 && y <= 130 && abs(x - 144) <= 43 + (y - 29) * 0.19
-          ? 1
-          : 0;
-    let special = false;
-    if (t.cup) {
-      special =
-        !t.bags.some((b) => b.side === side && b.special) && (m.double === true || t.throws >= 6);
-      if (special) v *= 2;
-    }
-    t.frame[side] += v;
-    t.bags.push({ x: round(x), y: round(y), v, side, time: now, special });
-    t.wind = newWind(t);
-    t.lock = now + 1.12;
-    t.throws++;
-    if (t.throws === 8) t.over = now + 1.95;
-  } else if (t.kind === "stack") {
-    // The client samples a buffered frame. Never silently move a delayed drop to another position.
-    if (Number.isFinite(m.seen) && m.seen < now - 0.35) return;
-    const at = Number.isFinite(m.seen) ? clamp(m.seen, t.lock, now) : now;
-    const { x, landing, perfect, candidate, slip } = landingAt(t, at);
-    t.drop = { x, landing, perfect, at: now, slip };
-    if (slip) settle(t, 0, slip.index === t.blocks.length ? "Кубик не удержался" : "Башня перевесила");
-    else {
-      t.blocks = candidate;
-      if (!t.builders.includes(t.players[side])) t.builders.push(t.players[side]);
-      if (t.cup) t.drift = (Math.random() < 0.5 ? -1 : 1) * (6 + Math.floor(Math.random() * 11));
-      if (t.blocks.length === 13) t.message = "12 этажей! Продолжайте строить.";
-    }
-    t.lock = now + 0.61;
-  } else {
-    if (!Number.isInteger(m.index)) return;
-    const p = t.pucks[m.index],
-      sign = side === 0 ? 1 : -1;
-    if (
-      !p ||
-      sign * (p.y - 110) < 1 ||
-      !Number.isFinite(m.angle) ||
-      !Number.isFinite(m.power) ||
-      now < t.cool[side]
-    )
-      return;
-    const slope = clamp(m.angle, -2.35, 2.35);
-    // Keep diagonal shots from gaining unlimited speed.
-    const speed = (235 + clamp(m.power, 0, 1) * 205) * Math.min(1, Math.SQRT2 / Math.hypot(slope, 1));
-    p.dx = slope * speed;
-    p.dy = -speed * sign;
-    (t.shots ??= [0, 0])[side]++;
-    t.cool[side] = now + 0.22;
-  }
-  t.activity = now;
-  t.step++;
-  t.turn = (t.turn + 1) % t.players.length;
-}
-function slide(t, age) {
-  const ps = t.pucks;
-  for (let n = 0; n < 4; n++) {
-    for (let p of ps) {
-      let old = p.y;
-      p.x += p.dx / 120;
-      p.y += p.dy / 120;
-      p.dx *= 0.982;
-      p.dy *= 0.982;
-      if (p.x < 16 || p.x > 272) {
-        p.dx *= -0.78;
-        p.x = clamp(p.x, 16, 272);
-      }
-      if (p.y < 16 || p.y > 204) {
-        p.dy *= -0.78;
-        p.y = clamp(p.y, 16, 204);
-      }
-      // Resolve the round puck against the two ends of the actual 42px gate.
-      // A rectangular exclusion zone also blocked clean diagonal shots.
-      const gate = opening(t, age);
-      const dx = p.x < gate ? max(0, p.x - gate + 21) : min(0, p.x - gate - 21);
-      const dy = p.y - clamp(p.y, 106, 114);
-      const distance = hypot(dx, dy);
-      if (distance < 7.5) {
-        const nx = distance ? dx / distance : 0;
-        const ny = distance ? dy / distance : old < 110 ? -1 : 1;
-        p.x += nx * (7.5 - distance);
-        p.y += ny * (7.5 - distance);
-        const approach = p.dx * nx + p.dy * ny;
-        if (approach < 0) {
-          p.dx -= 1.75 * approach * nx;
-          p.dy -= 1.75 * approach * ny;
-        }
-      }
-    }
-    for (let i = 0; i < ps.length; i++)
-      for (let j = i + 1; j < ps.length; j++) {
-        const p = ps[i],
-          q = ps[j],
-          d = hypot(q.x - p.x, q.y - p.y);
-        if (!d || d >= 15) continue;
-        const x = (q.x - p.x) / d,
-          y = (q.y - p.y) / d,
-          f = max(0, (p.dx - q.dx) * x + (p.dy - q.dy) * y) * 0.88;
-        p.dx -= x * f;
-        p.dy -= y * f;
-        q.dx += x * f;
-        q.dy += y * f;
-        p.x -= (x * (15 - d)) / 2;
-        p.y -= (y * (15 - d)) / 2;
-        q.x += (x * (15 - d)) / 2;
-        q.y += (y * (15 - d)) / 2;
-      }
-  }
-  if (ps.every((p) => p.y < 110)) settle(t, t.players[0], "На нижнем поле пусто!");
-  if (ps.every((p) => p.y > 110)) settle(t, t.players[1], "На верхнем поле пусто!");
 }
 function botThrow(t) {
   if (!t.cup)
@@ -561,7 +378,10 @@ export class Fair {
       gate: t.kind === "pucks" ? opening(t, this.age) : undefined,
       x: t.kind === "stack" ? blockX(t, this.age) : undefined,
       nextX: t.kind === "stack" ? blockX(t, this.age + 0.1) : undefined,
-      pucks: t.pucks?.map(({ x, y }) => ({ x: round(x), y: round(y) })),
+      pucks: t.pucks?.map(({ x, y, dx, dy }) => ({
+        x: round(x * 100) / 100, y: round(y * 100) / 100,
+        dx: round(dx * 100) / 100, dy: round(dy * 100) / 100,
+      })),
     }));
   }
 }

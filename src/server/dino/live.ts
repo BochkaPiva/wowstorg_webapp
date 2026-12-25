@@ -290,6 +290,7 @@ export class Live {
       room.park.game ||
       room.park.fair.tables.has("pucks") ||
       room.park.fair.tables.has("stack") ||
+      room.park.fair.tables.has("rings") ||
       room.park.fair.tables.has("bolas") ||
       room.park.fair.tables.has("bags")
         ? 58

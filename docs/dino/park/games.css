@@ -8,6 +8,9 @@
   background:#0d0b24bc; backdrop-filter:blur(8px);
 }
 #festival[data-dino] [hidden] { display:none!important }
+#festival[data-dino][data-phase=play]::backdrop {
+  background:#0d0b24db; backdrop-filter:none;
+}
 #festival[data-dino][data-mode] #cap {
   position:sticky;top:0;z-index:2;gap:8px;padding:10px var(--dn-gutter);
   background:var(--dn-bg);color:var(--dn-ink);border-bottom:1px solid var(--dn-line);

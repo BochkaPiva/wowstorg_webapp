@@ -181,6 +181,14 @@ export class Park {
     const axis = (n) => (Number.isFinite(n) ? max(-1, min(1, n)) : 0);
     if (f) {
       if (m.op !== "pad") return;
+      // Echo the input marker only. Movement, cooldowns and hits use the server clock.
+      if (Number.isSafeInteger(m.padRun) && Number.isSafeInteger(m.padNo)) {
+        // A stop can overtake an older, coalesced joystick update.
+        if (f.padRun === m.padRun && f.padNo >= m.padNo) return;
+        f.padRun = m.padRun;
+        f.padNo = m.padNo;
+        f.padAt = this.game.t;
+      }
       f.dx = axis(m.x);
       f.dy = axis(m.y);
       f.until = this.age + 0.55;
@@ -424,6 +432,9 @@ export class Park {
               x: round(f.x),
               y: round(f.y),
               face: f.heading,
+              padRun: f.padRun,
+              padNo: f.padNo,
+              padAt: f.padAt,
               score: round(f.score * 10) / 10,
               safe: f.guard > t,
               ice: f.chill > t,
@@ -431,7 +442,7 @@ export class Park {
               shot: max(0, f.ready - t),
               dash: max(0, f.dashAt - t),
             })),
-            balls: a.balls.map((b) => [round(b.x), round(b.y), t - b.born]),
+            balls: a.balls.map((b) => [round(b.x), round(b.y), t - b.born, round(b.dx), round(b.dy)]),
             flakes: a.flakes.map((b) => [round(b.x), round(b.y), t - b.born]),
           }
         : null,
